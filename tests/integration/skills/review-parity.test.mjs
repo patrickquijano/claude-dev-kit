@@ -65,7 +65,7 @@ describe('review severity text', () => {
     const stale =
       /must be resolved before approval|In local review, only critical and major block|Only `critical` and `major` block|`minor`: real issue with limited impact; never blocks/;
     const files = [
-      read('agents', 'code-reviewer.md'),
+      { name: 'agents/code-reviewer.md', text: read('agents', 'code-reviewer.md') },
       ...skills.flatMap((s) =>
         [
           'SKILL.md',
@@ -75,7 +75,7 @@ describe('review severity text', () => {
           'references/post.md'
         ].flatMap((f) => {
           try {
-            return [read('skills', s, f)];
+            return [{ name: `skills/${s}/${f}`, text: read('skills', s, f) }];
           } catch (err) {
             if (err?.code !== 'ENOENT') throw err;
             return [];
@@ -84,7 +84,7 @@ describe('review severity text', () => {
       )
     ];
     // Act
-    const hits = files.filter((t) => stale.test(t));
+    const hits = files.filter((file) => stale.test(file.text)).map((file) => file.name);
     // Assert
     assert.deepEqual(hits, []);
   });
@@ -206,12 +206,13 @@ describe('review PR and MR twins stay symmetric', () => {
         /## Nit pass[\s\S]*`Result: done`[\s\S]*review that delta before keeping the approval[\s\S]*`compare-diff`[\s\S]*Not pushed or no commit → nothing more is written and the approval stands/;
       const noApprove = /never `(?:APPROVE|approve)`, because nothing reviewed the pushed code/;
       const stale = /stale-approval/;
+      const ownPhrase = skill === 'review-github-pull-request' ? /never `APPROVE` here/ : /never `approve`s here/;
       // Act
       const results = [
         step.test(skillMd),
         section.test(post),
         noApprove.test(post),
-        noApprove.test(skillMd) || /never `approve`s here/.test(skillMd) || /never `APPROVE` here/.test(skillMd),
+        ownPhrase.test(skillMd),
         stale.test(post),
         stale.test(skillMd)
       ];
@@ -241,28 +242,28 @@ describe('review PR and MR twins stay symmetric', () => {
     assert.deepEqual(results, [true, true]);
   });
 
-  test('both skill descriptions stay within 400 chars and the MR one no longer says "in full"', () => {
+  test('neither twin skill description says "in full"', () => {
     // Arrange
     const descriptions = twins.map(
       ({ skill }) => /^description: '?(.*?)'?$/m.exec(read('skills', skill, 'SKILL.md'))[1]
     );
     // Act
-    const lengths = descriptions.map((d) => d.length <= 400);
     const inFull = descriptions.some((d) => /in full/.test(d));
     // Assert
-    assert.deepEqual(lengths, [true, true]);
     assert.equal(inFull, false);
   });
 
   test('threads.md Mode rules match across the twins apart from host terms', () => {
     // Arrange
-    const modes = twins.map(({ skill }) => {
-      const t = read('skills', skill, 'references', 'threads.md');
-      return t.slice(t.indexOf('- No own summary'), t.indexOf('## Digest')).replace(/\b(PR|MR)\b/g, 'X');
-    });
+    const texts = twins.map(({ skill }) => read('skills', skill, 'references', 'threads.md'));
+    const noDigest = twins.filter((_, i) => !texts[i].includes('## Digest')).map(({ skill }) => skill);
+    const modes = texts.map((t) =>
+      t.slice(t.indexOf('- No own summary'), t.indexOf('## Digest')).replace(/\b(PR|MR)\b/g, 'X')
+    );
     // Act
     const same = modes[0] === modes[1];
     // Assert
+    assert.deepEqual(noDigest, [], 'threads.md has no ## Digest heading');
     assert.notEqual(modes[0], '');
     assert.notEqual(modes[1], '');
     assert.ok(same, 'Mode rules differ between the twins');

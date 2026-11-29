@@ -145,10 +145,12 @@ describe('decide', () => {
 
   test('the lint and test handlers commit and push before the re-poll', () => {
     // Arrange
-    const lint = decide({ command: 'npm run lint', output: 'x' }, 0).handler.steps;
-    const test = decide({ command: 'npm test', output: 'x' }, 0).handler.steps;
+    const lintFailure = { command: 'npm run lint', output: 'x' };
+    const testFailure = { command: 'npm test', output: 'x' };
     // Act
-    const found = [lint, test].map((t) => t.includes('cdk:commit-changes') && t.includes('cdk:push-commits'));
+    const found = [lintFailure, testFailure]
+      .map((f) => decide(f, 0).handler.steps)
+      .map((s) => s.includes('cdk:commit-changes') && s.includes('cdk:push-commits'));
     // Assert
     assert.deepEqual(found, [true, true]);
   });
@@ -203,10 +205,9 @@ describe('decide', () => {
     // Arrange
     const failure = { command: 'npm test', output: '' };
     // Act
-    const act = () => decide(failure, -1);
+    const acts = [() => decide(failure, -1), () => decide(failure, 1.5)];
     // Assert
-    assert.throws(act, RangeError);
-    assert.throws(() => decide(failure, 1.5), RangeError);
+    for (const act of acts) assert.throws(act, RangeError);
   });
 });
 

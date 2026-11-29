@@ -68,6 +68,17 @@ describe('main', () => {
     const result = run(['--limit', '3'], stdin);
     // Assert
     assert.equal(result.code, 0);
+    assert.deepEqual(JSON.parse(result.logs[0]), { ok: true, words: 3, limit: 3 });
+  });
+
+  test('exits 1 over a custom limit', () => {
+    // Arrange
+    const stdin = 'one two three';
+    // Act
+    const result = run(['--limit', '2'], stdin);
+    // Assert
+    assert.equal(result.code, 1);
+    assert.equal(JSON.parse(result.logs[0]).ok, false);
   });
 
   test('exits 1 over the limit', () => {
@@ -112,8 +123,10 @@ describe('main', () => {
   });
 
   test('exits 2 on --file without a path or with a flag as the path', () => {
+    // Arrange
+    const argvs = [['--file'], ['--file', '--limit', '3']];
     // Act
-    const results = [run(['--file'], 'x'), run(['--file', '--limit', '3'], 'x')];
+    const results = argvs.map((argv) => run(argv, 'x'));
     // Assert
     assert.deepEqual(
       results.map((r) => r.code),

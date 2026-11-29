@@ -24,9 +24,10 @@ describe('upgrade-dependencies policy', () => {
 
   test('passes kind dependencies in the resolver brief without a line cap', () => {
     // Arrange
-    const line = spawnsMd()
-      .split('\n')
-      .find((l) => l.startsWith('- Version resolver (step 3)'));
+    const line =
+      spawnsMd()
+        .split('\n')
+        .find((l) => l.startsWith('- Version resolver (step 3)')) ?? '';
     // Act
     const kind = line.includes('Brief: kind `dependencies`, the project path');
     const stale = line.includes('Brief: the project path');

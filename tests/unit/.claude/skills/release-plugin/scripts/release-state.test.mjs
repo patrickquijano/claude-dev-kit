@@ -78,10 +78,9 @@ describe('markStep and resumePoint', () => {
     // Arrange
     const state = emptyState();
     // Act
-    const bad = () => markStep(state, 18, 'done');
+    const acts = [() => markStep(state, 18, 'done'), () => markStep(state, 1, 'weird')];
     // Assert
-    assert.throws(bad, RangeError);
-    assert.throws(() => markStep(state, 1, 'weird'), RangeError);
+    for (const act of acts) assert.throws(act, RangeError);
   });
 });
 
@@ -108,10 +107,9 @@ describe('cleanValues', () => {
     // Arrange
     const multi = { pr: 'a\nb' };
     // Act
-    const act = () => cleanValues(multi);
+    const acts = [() => cleanValues(multi), () => cleanValues({ pr: 5 })];
     // Assert
-    assert.throws(act, RangeError);
-    assert.throws(() => cleanValues({ pr: 5 }), RangeError);
+    for (const act of acts) assert.throws(act, RangeError);
   });
 
   test('rejects a non-object', () => {
@@ -139,10 +137,10 @@ describe('validateState and migrateLegacy', () => {
     const state = emptyState();
     delete state.steps[5];
     // Act
-    const act = () => validateState(state);
+    const acts = [() => validateState(state), () => validateState({ schema: 2 })];
     // Assert
-    assert.throws(act, /step 5/);
-    assert.throws(() => validateState({ schema: 2 }), TypeError);
+    assert.throws(acts[0], /step 5/);
+    assert.throws(acts[1], TypeError);
   });
 
   test('migrates lastStep 6 to six done steps with the values', () => {
@@ -169,10 +167,9 @@ describe('validateState and migrateLegacy', () => {
     // Arrange
     const legacy = { lastStep: 'x' };
     // Act
-    const act = () => migrateLegacy(legacy);
+    const acts = [() => migrateLegacy(legacy), () => migrateLegacy({ lastStep: 18 })];
     // Assert
-    assert.throws(act, TypeError);
-    assert.throws(() => migrateLegacy({ lastStep: 18 }), TypeError);
+    for (const act of acts) assert.throws(act, TypeError);
   });
 });
 
@@ -190,10 +187,10 @@ describe('inside, loadState, saveState', () => {
     // Arrange
     const file = '../x';
     // Act
-    const act = () => inside(ROOT, file);
+    const acts = [() => inside(ROOT, file), () => inside('repo', 'a')];
     // Assert
-    assert.throws(act, RangeError);
-    assert.throws(() => inside('repo', 'a'), TypeError);
+    assert.throws(acts[0], RangeError);
+    assert.throws(acts[1], TypeError);
   });
 
   test('loadState reads the current file', () => {

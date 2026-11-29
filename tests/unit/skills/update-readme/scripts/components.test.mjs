@@ -25,20 +25,19 @@ function stub(files, dirs = {}) {
 
 describe('isSafePath', () => {
   test('accepts an absolute safe path', () => {
+    // Arrange
+    const paths = ['/a/b', '/x/my-plugin_1', '/My Projects/app', '/é/x'];
     // Act
-    const results = [
-      isSafePath('/a/b'),
-      isSafePath('/x/my-plugin_1'),
-      isSafePath('/My Projects/app'),
-      isSafePath('/é/x')
-    ];
+    const results = paths.map((p) => isSafePath(p));
     // Assert
     assert.deepEqual(results, [true, true, true, true]);
   });
 
   test('rejects relative, dotdot, and control-character paths', () => {
+    // Arrange
+    const paths = ['a', '/a/../b', '/a\nb', '/a\u0000b'];
     // Act
-    const results = [isSafePath('a'), isSafePath('/a/../b'), isSafePath('/a\nb'), isSafePath('/a\u0000b')];
+    const results = paths.map((p) => isSafePath(p));
     // Assert
     assert.deepEqual(results, [false, false, false, false]);
   });
@@ -46,31 +45,41 @@ describe('isSafePath', () => {
 
 describe('frontmatterField', () => {
   test('reads a plain and a quoted value', () => {
+    // Arrange
+    const plainText = '---\nname: x\ndescription: Does it. Use now.\n---\nbody';
+    const quotedText = '---\ndescription: "A: b"\n---\n';
     // Act
-    const plain = frontmatterField('---\nname: x\ndescription: Does it. Use now.\n---\nbody', 'description');
-    const quoted = frontmatterField('---\ndescription: "A: b"\n---\n', 'description');
+    const plain = frontmatterField(plainText, 'description');
+    const quoted = frontmatterField(quotedText, 'description');
     // Assert
     assert.equal(plain, 'Does it. Use now.');
     assert.equal(quoted, 'A: b');
   });
 
   test('joins a block scalar', () => {
+    // Arrange
+    const text = '---\ndescription: >\n  one\n  two\nname: x\n---\n';
     // Act
-    const value = frontmatterField('---\ndescription: >\n  one\n  two\nname: x\n---\n', 'description');
+    const value = frontmatterField(text, 'description');
     // Assert
     assert.equal(value, 'one two');
   });
 
   test('returns empty for a missing key or no frontmatter', () => {
+    // Arrange
+    const noKey = '---\nname: x\n---\n';
+    const noFront = 'no front';
     // Act
-    const results = [frontmatterField('---\nname: x\n---\n', 'description'), frontmatterField('no front', 'name')];
+    const results = [frontmatterField(noKey, 'description'), frontmatterField(noFront, 'name')];
     // Assert
     assert.deepEqual(results, ['', '']);
   });
 
   test('ignores a key that appears only in the body', () => {
+    // Arrange
+    const text = '---\nname: x\n---\ndescription: body\n';
     // Act
-    const value = frontmatterField('---\nname: x\n---\ndescription: body\n', 'description');
+    const value = frontmatterField(text, 'description');
     // Assert
     assert.equal(value, '');
   });
@@ -95,22 +104,28 @@ describe('hookLines', () => {
   });
 
   test('reports an event with no command', () => {
+    // Arrange
+    const json = '{"hooks":{"Stop":[]}}';
     // Act
-    const lines = hookLines('{"hooks":{"Stop":[]}}');
+    const lines = hookLines(json);
     // Assert
     assert.deepEqual(lines, ['Stop — hooks/hooks.json — runs no command']);
   });
 
   test('throws on invalid JSON', () => {
+    // Arrange
+    const json = '{';
     // Act
-    const act = () => hookLines('{');
+    const act = () => hookLines(json);
     // Assert
     assert.throws(act, SyntaxError);
   });
 
   test('throws when there is no hooks object', () => {
+    // Arrange
+    const json = '{}';
     // Act
-    const act = () => hookLines('{}');
+    const act = () => hookLines(json);
     // Assert
     assert.throws(act, /no hooks object/);
   });
@@ -136,8 +151,10 @@ describe('collect', () => {
   };
 
   test('lists every skill and agent sorted, with counts and no hooks file', () => {
+    // Arrange
+    const deps = stub(plugin, dirs);
     // Act
-    const text = collect('/r', stub(plugin, dirs));
+    const text = collect('/r', deps);
     // Assert
     assert.equal(
       text,
@@ -194,8 +211,10 @@ describe('collect', () => {
   });
 
   test('returns null when the root is not a plugin', () => {
+    // Arrange
+    const deps = stub({});
     // Act
-    const text = collect('/r', stub({}));
+    const text = collect('/r', deps);
     // Assert
     assert.equal(text, null);
   });

@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { after, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-const SCRIPT = resolve('skills/review-github-pull-request/scripts/gh-get.mjs');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
+const SCRIPT = resolve(root, 'skills/review-github-pull-request/scripts/gh-get.mjs');
 
 const dirs = [];
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));

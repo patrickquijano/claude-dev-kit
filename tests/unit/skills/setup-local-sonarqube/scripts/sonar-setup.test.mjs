@@ -1216,12 +1216,14 @@ describe('compose', () => {
 
   test('overwrites an existing file with force', async () => {
     // Arrange
+    const fresh = composeDeps();
+    await compose({ root: ROOT }, fresh);
     const deps = composeDeps({ existing: { [COMPOSE_PATH]: 'old' } });
     // Act
     const res = await compose({ root: ROOT, force: true }, deps);
     // Assert
     assert.equal(res.path, COMPOSE_PATH);
-    assert.notEqual(deps.files.get(COMPOSE_PATH), 'old');
+    assert.equal(deps.files.get(COMPOSE_PATH), fresh.files.get(COMPOSE_PATH));
   });
 
   test('writes a server-only file and reports the stack stop for an unsupported stack', async () => {
@@ -1278,13 +1280,15 @@ describe('compose', () => {
 
   test('force replaces a differing file and reports no diff', async () => {
     // Arrange
+    const fresh = composeDeps();
+    await compose({ root: ROOT }, fresh);
     const deps = composeDeps({ existing: { [COMPOSE_PATH]: 'old' } });
     // Act
     const res = await compose({ root: ROOT, force: true }, deps);
     // Assert
     assert.equal(res.existing, undefined);
     assert.equal(res.diff, undefined);
-    assert.notEqual(deps.files.get(COMPOSE_PATH), 'old');
+    assert.equal(deps.files.get(COMPOSE_PATH), fresh.files.get(COMPOSE_PATH));
   });
 
   test('returns the ask before writing', async () => {

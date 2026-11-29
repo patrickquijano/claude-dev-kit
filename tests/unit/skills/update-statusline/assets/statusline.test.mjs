@@ -468,6 +468,32 @@ describe('gitDirty', () => {
     // Assert
     assert.throws(act, { code: 'EACCES' });
   });
+
+  test('reports a dirty tree when git output exceeds the buffer', () => {
+    // Arrange
+    const overflow = () => {
+      throw Object.assign(new Error('spawnSync git ENOBUFS'), { code: 'ENOBUFS' });
+    };
+
+    // Act
+    const dirty = gitDirty('/work/app', overflow);
+
+    // Assert
+    assert.equal(dirty, true);
+  });
+
+  test('still rethrows an unexpected git error', () => {
+    // Arrange
+    const boom = () => {
+      throw Object.assign(new Error('boom'), { code: 'EOTHER' });
+    };
+
+    // Act
+    const act = () => gitDirty('/work/app', boom);
+
+    // Assert
+    assert.throws(act, /boom/);
+  });
 });
 
 describe('autoCompactLimit', () => {

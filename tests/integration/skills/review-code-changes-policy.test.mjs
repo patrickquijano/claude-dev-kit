@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -16,9 +16,11 @@ const skillMd = (skill) => readFileSync(join(root, 'skills', skill, 'SKILL.md'),
 describe('review-code-changes policy', () => {
   test('keeps no fix memory', () => {
     // Arrange
-    const files = mdFiles('review-code-changes').map((p) => readFileSync(p, 'utf8'));
+    const paths = mdFiles('review-code-changes');
     // Act
-    const hits = files.filter((t) => /fix memory|cdk-fix-review|memory fix/i.test(t));
+    const hits = paths
+      .filter((p) => /fix memory|cdk-fix-review|memory fix/i.test(readFileSync(p, 'utf8')))
+      .map((p) => relative(root, p));
     // Assert
     assert.deepEqual(hits, []);
   });
@@ -60,7 +62,9 @@ describe('review-code-changes policy', () => {
     const spec = /7b\. Write `<scratch>\/fix-spec-nits\.md` with only the nit and question findings/.test(skill);
     const stale = /stale item goes under `Open:`/.test(skill);
     // Assert
-    assert.deepEqual([guard, spec, stale], [true, true, true]);
+    assert.ok(guard, 'step 7a no-fixable guard missing');
+    assert.ok(spec, 'step 7b nit spec rule missing');
+    assert.ok(stale, 'stale-item Open rule missing');
   });
 
   test('caps Phase 1 at 3 rounds with no extension ask', () => {
@@ -205,7 +209,7 @@ describe('review-code-changes policy', () => {
     assert.ok(later, 'review.md later-rounds rule missing');
     assert.ok(fixDelta, 'fix.md empty-delta rule missing');
     assert.ok(diffOnly, 'first-review diff-only rule missing');
-    assert.equal(stale, false);
+    assert.equal(stale, false, 'stale Dropped/regression-filter wording present');
   });
 
   test('fences every quoted fix spec field and counts one real Write scope line', () => {

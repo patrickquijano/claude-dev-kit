@@ -44,10 +44,12 @@ test('cli: a legacy file is migrated and removed on the next write', () => {
   // Arrange
   const root = temp();
   writeFileSync(join(root, '.release-state.json'), JSON.stringify({ version: '1.0.0', lastStep: 4 }));
+  const marked = state(root, 'mark', '5', 'done');
   // Act
-  state(root, 'mark', '5', 'done');
+  const r = state(root, 'resume');
   // Assert
-  assert.equal(JSON.parse(state(root, 'resume').stdout).resume, 6);
+  assert.equal(marked.status, 0);
+  assert.equal(JSON.parse(r.stdout).resume, 6);
   assert.equal(existsSync(join(root, '.release-state.json')), false);
 });
 
@@ -65,9 +67,11 @@ test('cli: clear removes the state directory', () => {
   // Arrange
   const root = temp();
   state(root, 'mark', '1', 'done');
+  const before = existsSync(join(root, '.release'));
   // Act
   state(root, 'clear');
   // Assert
+  assert.ok(before);
   assert.equal(existsSync(join(root, '.release')), false);
 });
 

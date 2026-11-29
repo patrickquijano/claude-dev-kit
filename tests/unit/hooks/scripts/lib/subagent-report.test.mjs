@@ -158,6 +158,9 @@ describe('problems', () => {
     // Act
     const found = problems(text);
     // Assert
-    assert.equal(found.length, 2);
+    assert.deepEqual(found, [
+      '`Proof:` tests entry "passed" is not `exit <n>` or `skipped (<reason>)`',
+      '`Proof:` lint entry "skipped" is not `exit <n>` or `skipped (<reason>)`'
+    ]);
   });
 });

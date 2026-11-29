@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { QUERIES, isAllowed, main } from '../../../../../skills/review-github-pull-request/scripts/gh-get.mjs';
+import { harness } from '../../gh-get-harness.mjs';
 
 const SHA_A = 'a'.repeat(40);
 const SHA_B = 'b'.repeat(40);
@@ -30,19 +31,6 @@ const BAD = [
   `repos/acme/app/compare/${SHA_A}....${SHA_B}`,
   `repos/acme/app/compare/${SHA_A}..${SHA_B}`
 ];
-
-const harness = (res = { status: 0, stdout: '{}', stderr: '' }) => {
-  const out = { calls: [], writes: [], errors: [] };
-  const deps = {
-    run: (args) => {
-      out.calls.push(args);
-      return res;
-    },
-    write: (t) => out.writes.push(t),
-    error: (t) => out.errors.push(t)
-  };
-  return { out, deps };
-};
 
 describe('isAllowed', () => {
   test('accepts the read-only endpoints the skill uses', () => {
@@ -136,17 +124,23 @@ describe('main', () => {
     // Arrange
     const { out, deps } = harness({ status: 1, stdout: '', stderr: '\ngh: Not Found (HTTP 404)\nmore' });
     // Act
-    const code = main([OK[2]], deps);
+    const code = main([`repos/acme/app/contents/src/a.mjs?ref=${SHA_A}`], deps);
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(out.errors, ['gh: Not Found (HTTP 404)']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('exits 2 without running gh for a disallowed endpoint', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: '', stderr: '' });
     // Act
-    const codes = [main([BAD[0]], deps), main([BAD[1]], deps), main([BAD[9]], deps), main([BAD[11]], deps)];
+    const codes = [
+      main(['users'], deps),
+      main(['-X'], deps),
+      main([`repos/acme/app/contents/../x?ref=${SHA_A}`], deps),
+      main([`repos/acme/app/contents/src/%2E%2E/x?ref=${SHA_A}`], deps)
+    ];
     // Assert
     assert.deepEqual(codes, [2, 2, 2, 2]);
     assert.deepEqual(out.calls, []);
@@ -240,17 +234,13 @@ describe('main graphql', () => {
 
   test('exits 1 with the first stderr line when gh fails', () => {
     // Arrange
-    const errors = [];
-    const deps = {
-      run: () => ({ status: 1, stdout: '', stderr: 'gh: boom\n' }),
-      write: () => {},
-      error: (t) => errors.push(t)
-    };
+    const { out, deps } = harness({ status: 1, stdout: '', stderr: 'gh: boom\n' });
     // Act
     const code = main(['graphql', 'review-threads', 'acme', 'app', '1'], deps);
     // Assert
     assert.equal(code, 1);
-    assert.deepEqual(errors, ['gh: boom']);
+    assert.deepEqual(out.errors, ['gh: boom']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('every frozen query is a read query', () => {

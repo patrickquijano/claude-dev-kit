@@ -119,12 +119,38 @@ describe('diff-manifest scope', () => {
 
   test('diffs against a previous review commit that is an ancestor of HEAD', () => {
     // Arrange
-    const scratch = makeScratchDir(root, 's-since');
-    const since = git(root, 'rev-parse', 'HEAD').trim();
+    const repo = makeCleanRepo();
+    const since = git(repo, 'rev-parse', 'HEAD').trim();
+    writeFileSync(join(repo, 'b.txt'), 'y\n');
+    git(repo, 'add', 'b.txt');
+    git(repo, 'commit', '-q', '-m', 'second');
+    const scratch = makeScratchDir(repo, 's-since');
     // Act
-    const out = run('scope', '--root', root, '--scratch', scratch, '--since', since);
+    const out = run('scope', '--root', repo, '--scratch', scratch, '--since', since);
     // Assert
-    assert.deepEqual([out.mode, out.sinceStatus, out.base], ['delta', 'used', since]);
+    assert.deepEqual(
+      [out.mode, out.sinceStatus, out.base, out.files.map((f) => f.path)],
+      ['delta', 'used', since, ['b.txt']]
+    );
+  });
+
+  test('falls back to the full scope for an existing commit that is not an ancestor of HEAD', () => {
+    // Arrange
+    const repo = makeCleanRepo();
+    git(repo, 'checkout', '-q', '-b', 'side');
+    writeFileSync(join(repo, 'side.txt'), 's\n');
+    git(repo, 'add', 'side.txt');
+    git(repo, 'commit', '-q', '-m', 'side');
+    const since = git(repo, 'rev-parse', 'HEAD').trim();
+    git(repo, 'checkout', '-q', 'main');
+    writeFileSync(join(repo, 'b.txt'), 'y\n');
+    git(repo, 'add', 'b.txt');
+    git(repo, 'commit', '-q', '-m', 'second');
+    const scratch = makeScratchDir(repo, 's-side');
+    // Act
+    const out = run('scope', '--root', repo, '--scratch', scratch, '--since', since);
+    // Assert
+    assert.deepEqual([out.mode, out.sinceStatus], ['full', 'ignored: not an ancestor of HEAD']);
   });
 
   test('falls back to the full scope for a commit that does not exist', () => {

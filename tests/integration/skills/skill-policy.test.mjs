@@ -49,7 +49,7 @@ describe('skill policy', () => {
 
     test(`${name} does not grant node -e`, () => {
       // Arrange
-      const granted = tools.includes('node -e');
+      const granted = /\bnode\s+(-e|--eval|-p|--print)\b/.test(tools);
       // Act
       const none = !granted;
       // Assert
@@ -382,16 +382,18 @@ describe('skill policy', () => {
 
     test('the Rules-only askers are real skills', () => {
       // Arrange
+      const listed = rulesOnlyAskers;
       // Act
-      const missing = rulesOnlyAskers.filter((name) => !names.includes(name));
+      const missing = listed.filter((name) => !names.includes(name));
       // Assert
       assert.deepEqual(missing, []);
     });
 
     test('the known non-askers are not detected as askers', () => {
       // Arrange
+      const listed = nonAskers;
       // Act
-      const wrong = nonAskers.filter((name) => asksUser(skillText(name)));
+      const wrong = listed.filter((name) => asksUser(skillText(name)));
       // Assert
       assert.deepEqual(wrong, []);
     });

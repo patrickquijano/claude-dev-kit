@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { isAllowed, main } from '../../../../../skills/create-github-issue/scripts/gh-get.mjs';
+import { harness } from '../../gh-get-harness.mjs';
 
 const OK = [
   'user',
@@ -78,19 +79,6 @@ describe('isAllowed', () => {
 });
 
 describe('main', () => {
-  const harness = (res) => {
-    const out = { calls: [], writes: [], errors: [] };
-    const deps = {
-      run: (args) => {
-        out.calls.push(args);
-        return res;
-      },
-      write: (t) => out.writes.push(t),
-      error: (t) => out.errors.push(t)
-    };
-    return { out, deps };
-  };
-
   test('runs gh api with the endpoint alone, so contents stays JSON', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: '[]', stderr: '' });
@@ -109,17 +97,23 @@ describe('main', () => {
     // Arrange
     const { out, deps } = harness({ status: 1, stdout: '', stderr: '\ngh: Not Found (HTTP 404)\nmore' });
     // Act
-    const code = main([OK[2]], deps);
+    const code = main(['repos/acme/app/contents/.github/ISSUE_TEMPLATE/bug_report.md'], deps);
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(out.errors, ['gh: Not Found (HTTP 404)']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('exits 2 without running gh for a disallowed endpoint', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: '', stderr: '' });
     // Act
-    const codes = [main([BAD[0]], deps), main([BAD[1]], deps), main([BAD[5]], deps), main([BAD[7]], deps)];
+    const codes = [
+      main(['users'], deps),
+      main(['-X'], deps),
+      main(['repos/acme/app/contents/../x'], deps),
+      main(['repos/acme/app/contents/a/%2E%2E/x'], deps)
+    ];
     // Assert
     assert.deepEqual(codes, [2, 2, 2, 2]);
     assert.deepEqual(out.calls, []);
