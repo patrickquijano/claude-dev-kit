@@ -42,10 +42,10 @@ Only when no project is named. Schema confirmed by introspection: `ProjectV2Item
 
 ```text
 gh api graphql -f query='query($id:ID!){node(id:$id){... on ProjectV2Item{project{number owner{... on User{login} ... on Organization{login}}}}}}' -f id=<item-node-id>
-gh issue view <n> -R <owner>/<repo> --json projectItems
+gh api graphql -f query='query($url:URI!){resource(url:$url){... on Issue{projectItems(first:20){nodes{project{number owner{... on Organization{login} ... on User{login}}}}}}}}' -f url="$ISSUEURL"
 ```
 
-The first reads an item node id (`PVTI_…`); the second lists the projects of an issue from its URL (live read: `gh issue view --json projectItems` returns only `status` and `title` per item, no project number or owner). Exactly one project → use it; none or several → ask, and under `--yes` stop with `Stopped: 3: no project`.
+The first reads an item node id (`PVTI_…`) and returns `data.node.project.{number,owner.login}`; the second reads the projects of an issue from its URL (`ISSUEURL` set to the issue URL) and returns `data.resource.projectItems.nodes[].project.{number,owner.login}`. `gh issue view --json projectItems` is not used here: it returns only `status` and `title`. Exactly one project → use it; none or several → ask, and under `--yes` stop with `Stopped: 3: no project`.
 
 ## Discover fields
 
