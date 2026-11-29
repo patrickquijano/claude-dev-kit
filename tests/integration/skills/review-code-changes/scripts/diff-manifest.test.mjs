@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -42,6 +42,20 @@ function makeRepo(config = []) {
   mkdirSync(join(root, 'sub'));
   writeFileSync(join(root, 'sub', 'new.txt'), 'fresh\n');
   return root;
+}
+
+// A repo with one committed file and no pending changes.
+function makeCleanRepo() {
+  const clean = mkdtempSync(join(tmpdir(), 'rcc-clean-'));
+  dirs.push(clean);
+  git(clean, 'init', '-q', '-b', 'main');
+  git(clean, 'config', 'user.email', 't@example.com');
+  git(clean, 'config', 'user.name', 't');
+  git(clean, 'config', 'commit.gpgsign', 'false');
+  writeFileSync(join(clean, 'a.txt'), 'x\n');
+  git(clean, 'add', '.');
+  git(clean, 'commit', '-q', '-m', 'init');
+  return clean;
 }
 
 // A scratch directory next to the repo, removed with the other temp dirs.
@@ -103,6 +117,25 @@ describe('diff-manifest scope', () => {
     assert.equal(out.base, out.head);
   });
 
+  test('diffs against a previous review commit that is an ancestor of HEAD', () => {
+    // Arrange
+    const scratch = makeScratchDir(root, 's-since');
+    const since = git(root, 'rev-parse', 'HEAD').trim();
+    // Act
+    const out = run('scope', '--root', root, '--scratch', scratch, '--since', since);
+    // Assert
+    assert.deepEqual([out.mode, out.sinceStatus, out.base], ['delta', 'used', since]);
+  });
+
+  test('falls back to the full scope for a commit that does not exist', () => {
+    // Arrange
+    const scratch = makeScratchDir(root, 's-nosince');
+    // Act
+    const out = run('scope', '--root', root, '--scratch', scratch, '--since', 'c'.repeat(40));
+    // Assert
+    assert.deepEqual([out.mode, out.sinceStatus], ['full', 'ignored: unknown commit']);
+  });
+
   test('skips an untracked .env and never copies it into scratch', () => {
     // Arrange
     const repo = makeRepo();
@@ -119,20 +152,22 @@ describe('diff-manifest scope', () => {
 
   test('reports a clean tree as no files', () => {
     // Arrange
-    const clean = mkdtempSync(join(tmpdir(), 'rcc-clean-'));
-    dirs.push(clean);
-    git(clean, 'init', '-q', '-b', 'main');
-    git(clean, 'config', 'user.email', 't@example.com');
-    git(clean, 'config', 'user.name', 't');
-    git(clean, 'config', 'commit.gpgsign', 'false');
-    writeFileSync(join(clean, 'a.txt'), 'x\n');
-    git(clean, 'add', '.');
-    git(clean, 'commit', '-q', '-m', 'init');
+    const clean = makeCleanRepo();
     // Act
     const out = run('scope', '--root', clean);
     // Assert
     dirs.push(out.scratch);
     assert.deepEqual(out.files, []);
+  });
+
+  test('creates the default scratch under the cdk-rcc-scratch- prefix', () => {
+    // Arrange
+    const clean = makeCleanRepo();
+    // Act
+    const out = run('scope', '--root', clean);
+    // Assert
+    dirs.push(out.scratch);
+    assert.ok(basename(out.scratch).startsWith('cdk-rcc-scratch-'), out.scratch);
   });
 });
 

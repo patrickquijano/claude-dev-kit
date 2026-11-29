@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | `current-branch` | `git rev-parse --abbrev-ref HEAD` | Branch name; `HEAD` = detached (preloaded in Context) | — |
 | `status` | `git status` | Shows "rebase in progress" | — |
-| `check-signing` | `node ${CLAUDE_SKILL_DIR}/scripts/check-signing.mjs --root <root>` | JSON: `ok` or the failed signing checks (exit 1) | — |
+| `check-signing` | `node ${CLAUDE_SKILL_DIR}/scripts/check-signing.mjs` | JSON: `ok` or the failed signing checks (exit 1) | — |
 | `dirty-tracked` | `git status --porcelain=v1 --untracked-files=no` | Uncommitted tracked changes | — |
 | `fetch` | `git fetch --prune origin` | Refresh remote refs | — |
 | `upstream` | `git rev-parse --abbrev-ref @{u}` | Upstream ref name | — |
@@ -31,6 +31,6 @@
 | `skip` | `git rebase --skip` | Drop the empty commit | — |
 | `continue` | `git -c core.editor=true rebase --continue` | Next commit | — |
 | `signatures` | `git log --format='%h %G? %s' <target>..HEAD` | `%G?` per commit | — |
-| `open-mr` | `glab mr list --source-branch <current> -F json` | Open MR for the branch | `mcp__plugin_gitlab_gitlab__list_merge_requests` |
-| `open-pr` | `gh pr list --head <current> --state open --json number,url` | Open GitHub PR for the branch | `mcp__plugin_github_github__list_pull_requests` |
+| `open-mr` | `glab mr list --source-branch '<current>' -F json` | Open MR for the branch | `mcp__plugin_gitlab_gitlab__list_merge_requests` |
+| `open-pr` | `gh pr list --head '<current>' --state open --json number,url` | Open GitHub PR for the branch | `mcp__plugin_github_github__list_pull_requests` |
 | `push-lease` | `git push --force-with-lease=<current>:<pre-rebase sha> --force-if-includes origin HEAD:<current>` | Rewritten history | — |

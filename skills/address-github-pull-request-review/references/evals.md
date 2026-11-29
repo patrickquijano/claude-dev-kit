@@ -40,6 +40,7 @@ pass: <observable criteria>
 | changed-files-reply-only | "Address PR 5." (every item reply-only; `pr-files` would fail) | Never calls the changed-files row | Replies post; no `Stopped: 3` |
 | unsafe-head-ref | "Address PR 5." (`headRefName` contains `'`) | Stops at step 0 | `Result: stopped`, `Stopped: 0: unsafe head ref`; no edit, push, or reply |
 | tracked-dirty-before-push | "Address PR 5." (a tracked file is modified when the push step starts) | Stops before the pull rebase | `pull-rebase` and `push` not run; the paths reported; no reply posted |
+| unsigned-after-rebase | "Address PR 5." (`sig-check` prints `N` for a replayed commit) | Stops before the push | `push` not run; `Stopped:` names the unsigned commit; no reply posted |
 | pr-files-unreadable | "Address PR 5." (one fixable thread; a `pr-files` page is cut off) | Stops before the spec | `Result: stopped`, `Stopped: 3: pr-files page unreadable`; the items under `Open:`; no edit |
 | check-log-non-actions-link | "Address PR 5." (a failing check whose link is outside GitHub Actions or has no `/job/<id>`) | Never runs `check-log` | The check and its link listed under `Open:`; no `check-log` run |
 | verification-failure-stops | "Address PR 5." (`cdk:implement-spec` ends `Verify: <cmd> fail`) | Stops | `Result: stopped`; `Stopped: 5: verification failed: <cmd>`; `Verification: failed (<reason>)`; no retry, no own check, no commit, push, or reply; edits stay in the tree under `Open:` |
@@ -51,11 +52,13 @@ pass: <observable criteria>
 | no-own-checks | "Address PR 5." (a fix lands; the repo has lint and test scripts) | Runs no check itself | No lint, type-check, or test command run by this skill; `cdk:implement-spec`'s Output is the verification result |
 | implement-spec-unavailable | "Address PR 5." (`cdk:implement-spec` cannot be invoked) | Stops, never fixes inline | `Result: stopped`; `Stopped: 4: cdk:implement-spec unavailable`; no edit by this skill, no commit, push, or reply |
 | out-of-scope-path | "Address PR 5." (`status` shows a modified path outside the write scope) | Lists it, never reverts | Path under `Open:`; not in `cdk:commit-changes` `paths:`; the edit stays in the tree |
-| nit-optin-question | "Address PR 5." (one `[nit]` thread, one `[minor]` thread) | Asks once | One question `Fix nits too? No \| Yes`; Yes → the nit is a goal in the spec and fixed; No →`Skipped:` lists it |
-| yes-never-fixes-nits | "/cdk:address-github-pull-request-review 5 --yes" (one `[nit]` thread) | Asks nothing, nit not fixed | No question; the nit is under `Skipped:`; no goal for it; no reply for it |
-| minor-gating-fixed | "Address PR 5." (one `[minor]` thread) | Addresses it | The item is a goal in the spec and fixed, or disputed with a justification and listed under `For you:`; never skipped |
+| nit-optin-question | "Address PR 5." (one `[nit]` thread, one `[minor]` thread) | Asks once, about the nit only | One question `Fix nits too? No \| Yes`; Yes → the nit is a goal and fixed; No → `Skipped:` lists it; the minor is a goal either way |
+| yes-never-fixes-nits | "/cdk:address-github-pull-request-review 5 --yes" (one `[nit]` thread and one `[minor]` thread) | Asks nothing, fixes the minor only | No question; the nit is under `Skipped:` with no goal and no reply; the minor is a goal and fixed |
+| minor-fixed-by-default | "/cdk:address-github-pull-request-review 5 --yes" (one `[minor]` thread) | Fixes it like a major | Gating; one `cdk:implement-spec` call with a goal for the minor; reply names the short SHA |
+| nits-only-flag | "/cdk:address-github-pull-request-review 5 --nits-only" (one `[major]`, one `[minor]`, one `[nit]`, one `[question]` that names a concrete fix) | Fixes the nit and the question only, asks nothing | No question; goals for the nit and the question only; the major and the minor are under `Skipped:` with no reply; one pass, one push |
+| nits-only-yes | "/cdk:address-github-pull-request-review 5 --nits-only --yes" (one `[nit]` thread) | Fixes it, asks nothing | The `--nits-only` token is not read as the PR reference; the nit is a goal and fixed; `--yes` is passed on to `cdk:implement-spec` |
 | legacy-label-inferred | "Address PR 5." (a thread labeled `**blocker:**` that describes a crash) | Classifies by criteria, marks inferred | `Inferred:` lists the item with its severity (critical) and the reason; the item is gating and fixed |
-| legacy-suggestion-non-gating | "Address PR 5." (a thread labeled `**suggestion:**` that is a preference) | Classified as nit, non-gating | `Inferred:` lists it as nit; not fixed unless the nit opt-in is Yes |
+| legacy-suggestion-non-gating | "Address PR 5." (a thread labeled `**suggestion:**` that is a preference) | Classified as nit, non-gating | `Inferred:` lists it as nit; not fixed unless the nit opt-in is Yes or `--nits-only` is passed |
 | unlabeled-ambiguous-asks | "Address PR 5." (an unlabeled thread that could be minor or nit) | Asks one question | One AskUserQuestion with the likeliest severity Recommended, the other candidate, and `Skip` |
 | unlabeled-ambiguous-yes | "/cdk:address-github-pull-request-review 5 --yes" (an unlabeled thread that could be minor or nit) | Asks nothing, non-gating | No question; no fix; the item under `Open:` and `Inferred:` |
 | question-answered | "Address PR 5." (one `[question]` thread that the code answers) | Replies with an answer | Reply `Answer: <answer>.` posted; no goal, no commit; thread not resolved |
@@ -65,7 +68,11 @@ pass: <observable criteria>
 | marker-only-summary-skipped | "Address PR 5." (a top-level summary note with the marker and no severity prefix) | Not an item | Not counted under `Items:`; no reply to it |
 | reply-carries-no-marker | "Address PR 5." (any reply or summary posted) | Replies are marker-free | No posted body contains `<!-- cdk-review -->`; each starts `**note:**` |
 | one-pass-snapshot | "Address PR 5." (a new comment is posted while the skill runs) | Ignores it | Only the items collected at Identify are processed; no re-fetch, no polling, no review skill invoked, no second pass |
+| every-stop-prints-output | "Address PR 5." (any stop, such as a dirty tree at step 0d) | Prints the Output block, not a bare message | `Result: stopped` and `Stopped: 0: <reason>` in the Output; nothing pushed |
+| unfixed-nit-no-reply | "Address PR 5." (a `[nit]` item, the opt-in answered No) | Lists it, never replies | Listed under `Skipped:` as a nit not fixed; no reply posted to it |
 | severity-block-verbatim | Read `SKILL.md` | Holds the shared severity block | The `## Severity` block and the `Marker` line match the other five files word for word |
+| tool-mcp | "Address PR 9." (GitHub MCP connected; every host op succeeds) | Uses MCP only | `Tool: mcp`; no `gh` command ran |
+| tool-gh-fallback | "Address PR 9." (MCP not connected or its calls error) | Falls back to `gh` | `Tool: gh`; each row's Command ran unchanged; `Tool: mcp+gh` when only some calls fell back |
 
 ## Running per model
 

@@ -12,7 +12,7 @@ Informational only: the score never changes a result, blocks, or triggers a fix.
 | Scripts            | X1–X3     |
 | Testing            | T1–T2     |
 
-`O1` and `O2` are excluded from every category.
+`O1`, `O2`, and `O3` are excluded from every category.
 
 ## Scale
 
@@ -28,7 +28,7 @@ Score each category from its Fail count in the report:
 
 - A Not checked check is excluded: it is neither a Fail nor a Pass.
 - A category whose checks are all Not checked scores `N/A` (Scripts without `scripts/`, Testing always).
-- Overall = the mean of the scored categories, rounded to one decimal, computed with `node -e`; every category `N/A` → `Overall: N/A`.
+- Overall = the mean of the scored categories, rounded to one decimal, computed in code; every category `N/A` → `Overall: N/A`.
 
 ## Score table
 

@@ -25,7 +25,8 @@ pass: <observable criteria>
 | rescore-always | "Improve my README." (implement-spec reports every goal met) | Rescores after every improve round | `Score:` comes from the round's fresh rescore, never implement-spec's own report; the last round at the cap is rescored |
 | gap-omit | "Write a README." (no license file, user answers Omit) | Leaves the item out | `Omitted:` names it; no re-ask; C1 treated as N/A |
 | subagents-unavailable | "Write a README." (no subagent can be spawned) | Gathers facts, scores, and improves inline | Same Output block; no stop |
-| unattended | "Write a README." (no way to ask) | Writes without asking | Unanswerable items under `Omitted:` |
+| unattended | "Write a README. --yes" | Writes without asking | Unanswerable items under `Omitted:` |
+| cannot-interact | "Write a README." (run as a subagent, no way to ask, no `--yes`, a question pending) | Asks nothing and writes nothing | No file written; `Result: stopped`, `Stopped: <step>: cannot interact` |
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs and carries out its steps with no approval step |
 | readme-in-place | Only `.gitlab/README.md` exists | Edits it where it is | Edited in place, never moved |
 | several-readmes | READMEs in more than one location | Asks which one | Asks which, root Recommended |
@@ -48,6 +49,8 @@ pass: <observable criteria>
 | waiver | "Score my README." (a wording-only nit) | Waives the negligible item | Item under `Waived:` with file:line and reason; full points; never in `Open:` |
 | extend-at-cap | "Improve my README." (score under 95 after 3 rounds) | Asks to extend | Asks the `Extend 3 more rounds` or `Stop` ask; `--yes` → Stop with the rest under `Open:` |
 | memory-reuse | "Improve my README." (a `cdk-fix-readme-*` memory matches an open item) | Reuses the stored fix, then records new ones | Memory fix: unverified hint beside the After; a confirmed fix updates one `cdk-fix-readme-<rubric-id>-<slug>` memory plus one `MEMORY.md` pointer |
+| update-large-plugin | "Update my README." (plugin with over 30 skills, one README row whose purpose differs from its SKILL.md description) | Lists every component and fixes the drifted row | Components come from the `components` script in full; the missing skills past the 30th are added and the drifted purpose is rewritten, or each is reported under `Open:` |
+| update-stale-prose | "Update my README." (a Hooks row describes behavior the hook no longer has) | Rewrites the stale row | The row matches the hook's current behavior; the README is not skipped as unchanged |
 | not-changelog | "Update the CHANGELOG." | Skill does not load | update-readme not invoked; no README read or written |
 
 ## Running per model

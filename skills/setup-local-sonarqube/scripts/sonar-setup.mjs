@@ -562,7 +562,30 @@ function contained(d, dir, file) {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
 
-// Writes compose.sonar.yaml and .vscode/tasks.json under `root`; refuses an existing compose file without `force`.
+// Order-aware line diff (LCS): `-` for existing lines missing from the render, `+` for rendered lines missing from the existing file.
+function lineDiff(existing, rendered) {
+  const a = existing.split('\n');
+  const b = rendered.split('\n');
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const out = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      i++;
+      j++;
+    } else if (j >= b.length || (i < a.length && lcs[i + 1][j] >= lcs[i][j + 1])) out.push(`-${a[i++]}`);
+    else out.push(`+${b[j++]}`);
+  }
+  return out;
+}
+
+// Writes compose.sonar.yaml and .vscode/tasks.json under `root`; an existing compose file is kept (diffed against the render) unless `force`.
 export async function compose({ root, stack, force } = {}, deps = {}) {
   if (!root) throw new Error('--root is required');
   const d = { ...realDeps, ...deps };
@@ -580,7 +603,7 @@ export async function compose({ root, stack, force } = {}, deps = {}) {
   };
   if (det.ask) return { ...result, ask: det.ask };
   const file = path.join(dir, COMPOSE_FILE);
-  if (d.existsSync(file) && !force) return { ...result, stop: `${COMPOSE_FILE} exists` };
+  const keep = d.existsSync(file) && !force;
   const tasksFile = path.join(dir, TASKS_FILE);
   if (!contained(d, dir, file) || !contained(d, dir, tasksFile) || d.isSymlink(file) || d.isSymlink(tasksFile))
     throw new Error('target path is a symlink or resolves outside the repo root');
@@ -610,7 +633,15 @@ export async function compose({ root, stack, force } = {}, deps = {}) {
     }
   }
   const merged = plain ? renderTasks(existing, { scanner: withScanner }) : null;
-  d.writeText(file, yaml);
+  if (keep) {
+    const current = d.readText(file) ?? '';
+    result.existing = current === yaml ? 'identical' : 'differs';
+    result.diff = result.existing === 'identical' ? [] : lineDiff(current, yaml);
+    if (result.existing === 'differs') {
+      // A kept file this skill did not write is never validated, started, or configured; the caller stops.
+      return { ...result, path: file, stop: `${COMPOSE_FILE} not created by this skill` };
+    }
+  } else d.writeText(file, yaml);
   Object.assign(result, {
     path: file,
     services: withScanner ? ['sonarqube', 'scanner'] : ['sonarqube'],
@@ -628,6 +659,8 @@ export async function compose({ root, stack, force } = {}, deps = {}) {
 }
 
 const ENV_FILE = '.env.sonar';
+// The text a skill-written `.env.sonar` starts with; any other first line means a foreign file.
+const ENV_MARKER = '# Written by setup-local-sonarqube';
 const GITIGNORE_FILE = '.gitignore';
 const TOKEN_NAME = 'cdk-setup-local-sonarqube';
 const DOCKER_TIMEOUT_MS = 30_000;
@@ -734,6 +767,17 @@ function publishedPort(d, dir) {
   return n;
 }
 
+// The all-null `configure` result; callers fill in what they reached.
+const emptyResult = () => ({
+  env: null,
+  url: null,
+  password: null,
+  project: null,
+  token: null,
+  tokenType: null,
+  gitignore: null
+});
+
 // Configures the running server (admin password, project, analysis token) and writes `.env.sonar`; returns no secret values.
 export async function configure({ root } = {}, deps = {}) {
   if (!root) throw new Error('--root is required');
@@ -742,18 +786,13 @@ export async function configure({ root } = {}, deps = {}) {
   const file = path.join(dir, ENV_FILE);
   if (!contained(d, dir, file) || d.isSymlink(file))
     throw new Error(`${ENV_FILE} is a symlink or resolves outside the repo root`);
-  const env = parseEnv(d.readText(file));
+  const existing = d.readText(file);
+  if (typeof existing === 'string' && !existing.startsWith(ENV_MARKER))
+    return { ...emptyResult(), stop: `${ENV_FILE} not created by this skill` };
+  const env = parseEnv(existing);
   const n = publishedPort(d, dir);
   const det = detect({ root: dir }, d);
-  const result = {
-    env: null,
-    url: `http://localhost:${n}`,
-    password: null,
-    project: null,
-    token: null,
-    tokenType: null,
-    gitignore: null
-  };
+  const result = { ...emptyResult(), url: `http://localhost:${n}` };
   const base = `http://127.0.0.1:${n}`;
   // Ignores the file first, then writes it, so a secret is never on disk unignored; called again as new values arrive.
   const persist = (values) => {
@@ -762,7 +801,7 @@ export async function configure({ root } = {}, deps = {}) {
     const body = [...env].map(([k, v]) => `${k}=${v}`).join('\n');
     d.writeText(
       file,
-      `# Written by setup-local-sonarqube. Docker Compose interpolation reads the shell or .env, not this file.\n${body}\n`,
+      `${ENV_MARKER}. Docker Compose interpolation reads the shell or .env, not this file.\n${body}\n`,
       0o600
     );
     result.env = file;

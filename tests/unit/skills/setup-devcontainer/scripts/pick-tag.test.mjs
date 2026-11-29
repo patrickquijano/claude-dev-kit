@@ -154,6 +154,60 @@ describe('main', () => {
     assert.match(JSON.parse(s.out.logs[0]).error, /503/);
   });
 
+  const failures = [
+    [
+      'a network failure',
+      async () => {
+        throw new TypeError('fetch failed');
+      },
+      /fetch failed/
+    ],
+    [
+      'a timeout',
+      async () => {
+        throw Object.assign(new Error('The operation timed out'), { name: 'TimeoutError' });
+      },
+      /timed out/
+    ],
+    [
+      'a bad JSON body',
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError('Unexpected token');
+        }
+      }),
+      /Unexpected token/
+    ]
+  ];
+  for (const [name, fetch, message] of failures) {
+    test(`${name} exits 1 with ok:false and its message on stdout`, async () => {
+      // Arrange
+      const argv = ['--image', 'python', '--runtime', '3.12', '--mode', 'image'];
+      const s = stubs();
+      // Act
+      const code = await main(argv, { fetch, log: s.log, error: s.error });
+      // Assert
+      assert.equal(code, 1);
+      const result = JSON.parse(s.out.logs[0]);
+      assert.equal(result.ok, false);
+      assert.match(result.error, message);
+    });
+  }
+
+  test('rethrows an unexpected fetch error', async () => {
+    // Arrange
+    const s = stubs();
+    const fetchStub = async () => {
+      throw new RangeError('boom');
+    };
+    // Act
+    const act = main(['--image', 'python', '--mode', 'image'], { fetch: fetchStub, log: s.log, error: s.error });
+    // Assert
+    await assert.rejects(act, /boom/);
+  });
+
   test('an unknown mode exits 2', async () => {
     // Arrange
     const s = stubs();

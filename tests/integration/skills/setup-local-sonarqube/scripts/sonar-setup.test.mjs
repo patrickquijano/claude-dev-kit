@@ -210,19 +210,36 @@ describe('sonar-setup compose', () => {
     assert.ok(yaml.includes('path: .env.sonar'));
   });
 
-  test('refuses a second run without --force and overwrites with it', () => {
+  test('keeps an edited file on a second run and overwrites with --force', () => {
     // Arrange
     const dir = gitRepo({ 'package.json': '{}' });
     const env = cachedTags();
     run(['compose', '--root', dir], env);
     writeFileSync(path.join(dir, 'compose.sonar.yaml'), 'edited');
     // Act
-    const refused = run(['compose', '--root', dir], env);
+    const second = run(['compose', '--root', dir], env);
+    const kept = readFileSync(path.join(dir, 'compose.sonar.yaml'), 'utf8');
     const forced = run(['compose', '--root', dir, '--force'], env);
     // Assert
-    assert.equal(JSON.parse(refused.stdout).stop, 'compose.sonar.yaml exists');
-    assert.equal(readFileSync(path.join(dir, 'compose.sonar.yaml'), 'utf8') === 'edited', false);
+    assert.equal(kept, 'edited');
+    assert.equal(JSON.parse(second.stdout).existing, 'differs');
+    assert.equal(JSON.parse(second.stdout).stop, 'compose.sonar.yaml not created by this skill');
+    assert.ok(JSON.parse(second.stdout).diff.length > 0);
     assert.equal(JSON.parse(forced.stdout).stop, undefined);
+    assert.equal(readFileSync(path.join(dir, 'compose.sonar.yaml'), 'utf8') === 'edited', false);
+  });
+
+  test('reports an unchanged file on a second run as identical with an empty diff', () => {
+    // Arrange
+    const dir = gitRepo({ 'package.json': '{}' });
+    const env = cachedTags();
+    run(['compose', '--root', dir], env);
+    // Act
+    const second = JSON.parse(run(['compose', '--root', dir], env).stdout);
+    // Assert
+    assert.equal(second.existing, 'identical');
+    assert.deepEqual(second.diff, []);
+    assert.equal(second.stop, undefined);
   });
 
   test('leaves a JSONC tasks file untouched', () => {

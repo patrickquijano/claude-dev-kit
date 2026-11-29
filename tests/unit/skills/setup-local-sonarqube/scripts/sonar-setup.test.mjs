@@ -1237,16 +1237,54 @@ describe('compose', () => {
     assert.deepEqual(res.taskLabels, ['sonar: start', 'sonar: stop']);
   });
 
-  test('refuses an existing file without force and writes nothing', async () => {
+  test('keeps a differing existing file, reports the diff, stops, and writes no tasks', async () => {
     // Arrange
     const deps = composeDeps({ existing: { [COMPOSE_PATH]: 'old' } });
     // Act
     const res = await compose({ root: ROOT }, deps);
     // Assert
-    assert.equal(res.stop, 'compose.sonar.yaml exists');
-    assert.equal(res.path, null);
+    assert.equal(res.stop, 'compose.sonar.yaml not created by this skill');
+    assert.equal(res.existing, 'differs');
+    assert.equal(res.path, COMPOSE_PATH);
+    assert.ok(res.diff.includes('-old'));
+    assert.ok(res.diff.some((l) => l.startsWith('+') && l.includes('sonarqube')));
     assert.equal(deps.files.get(COMPOSE_PATH), 'old');
+    assert.equal(res.tasks, null);
     assert.equal(deps.files.has(TASKS_FILE_PATH), false);
+  });
+
+  test('reports an existing file identical to the render with an empty diff', async () => {
+    // Arrange
+    const fresh = composeDeps();
+    await compose({ root: ROOT }, fresh);
+    const deps = composeDeps({ existing: { [COMPOSE_PATH]: fresh.files.get(COMPOSE_PATH) } });
+    // Act
+    const res = await compose({ root: ROOT }, deps);
+    // Assert
+    assert.equal(res.existing, 'identical');
+    assert.deepEqual(res.diff, []);
+    assert.equal(deps.files.get(COMPOSE_PATH), fresh.files.get(COMPOSE_PATH));
+  });
+
+  test('reports no existing status when the file is absent', async () => {
+    // Arrange
+    const deps = composeDeps();
+    // Act
+    const res = await compose({ root: ROOT }, deps);
+    // Assert
+    assert.equal(res.existing, undefined);
+    assert.equal(res.diff, undefined);
+  });
+
+  test('force replaces a differing file and reports no diff', async () => {
+    // Arrange
+    const deps = composeDeps({ existing: { [COMPOSE_PATH]: 'old' } });
+    // Act
+    const res = await compose({ root: ROOT, force: true }, deps);
+    // Assert
+    assert.equal(res.existing, undefined);
+    assert.equal(res.diff, undefined);
+    assert.notEqual(deps.files.get(COMPOSE_PATH), 'old');
   });
 
   test('returns the ask before writing', async () => {
@@ -1474,6 +1512,7 @@ describe('configure', () => {
     assert.equal(res.env, ENV_PATH);
     assert.equal(deps.modes.get(ENV_PATH), 0o600);
     const env = deps.files.get(ENV_PATH);
+    assert.ok(env.startsWith('# Written by setup-local-sonarqube'));
     assert.ok(env.includes(`SONAR_TOKEN=${SECRET}\n`));
     assert.ok(env.includes('SONAR_HOST_URL=http://localhost:9000\n'));
     assert.ok(!env.includes('SONAR_PORT'));
@@ -1502,7 +1541,10 @@ describe('configure', () => {
 
   test('reuses the file password, keeps unknown keys, and rotates the token on a rerun', async () => {
     // Arrange
-    const existing = { [ENV_PATH]: 'SONAR_ADMIN_PASSWORD=Known-Pass-1234\nCUSTOM=1\nSONAR_PORT=9100\n' };
+    const existing = {
+      [ENV_PATH]:
+        '# Written by setup-local-sonarqube. Docker Compose interpolation reads the shell or .env, not this file.\nSONAR_ADMIN_PASSWORD=Known-Pass-1234\nCUSTOM=1\nSONAR_PORT=9100\n'
+    };
     const deps = configureDeps({
       existing,
       docker: '0.0.0.0:9123\n',
@@ -1522,6 +1564,74 @@ describe('configure', () => {
     assert.ok(deps.files.get(ENV_PATH).includes('SONAR_PORT=9100\n'));
     assert.ok(!deps.calls.some((c) => c.endpoint === 'api/users/change_password'));
     assert.equal(deps.files.has(IGNORE_PATH), false);
+  });
+
+  test('stops without a request or write when .env.sonar lacks the skill marker', async () => {
+    // Arrange
+    const foreign = '# my own file\nSONAR_ADMIN_PASSWORD=Known-Pass-1234\n';
+    const deps = configureDeps({ existing: { [ENV_PATH]: foreign } });
+    // Act
+    const res = await configure({ root: ROOT }, deps);
+    // Assert
+    assert.equal(res.stop, '.env.sonar not created by this skill');
+    assert.equal(res.env, null);
+    assert.deepEqual(deps.calls, []);
+    assert.deepEqual(deps.dockerCalls, []);
+    assert.equal(deps.files.get(ENV_PATH), foreign);
+  });
+
+  test('does not stop on the file it wrote itself on a second run', async () => {
+    // Arrange
+    const deps = configureDeps();
+    await configure({ root: ROOT }, deps);
+    // Act
+    const second = await configure({ root: ROOT }, deps);
+    // Assert
+    assert.equal(second.stop, undefined);
+    assert.equal(second.password, 'reused');
+  });
+
+  test('stops when the marker is on a later line, not the first', async () => {
+    // Arrange
+    const later =
+      '# my own file\n# Written by setup-local-sonarqube. Any suffix.\nSONAR_ADMIN_PASSWORD=Known-Pass-1234\n';
+    const deps = configureDeps({ existing: { [ENV_PATH]: later } });
+    // Act
+    const res = await configure({ root: ROOT }, deps);
+    // Assert
+    assert.equal(res.stop, '.env.sonar not created by this skill');
+    assert.deepEqual(deps.calls, []);
+    assert.equal(deps.files.get(ENV_PATH), later);
+  });
+
+  test('stops without a write when .env.sonar is empty, as it lacks the marker', async () => {
+    // Arrange
+    const empty = configureDeps({ existing: { [ENV_PATH]: '' } });
+    // Act
+    const res = await configure({ root: ROOT }, empty);
+    // Assert
+    assert.equal(res.stop, '.env.sonar not created by this skill');
+    assert.equal(empty.files.get(ENV_PATH), '');
+  });
+
+  test('stops without a write when .env.sonar is whitespace-only, as it lacks the marker', async () => {
+    // Arrange
+    const blank = configureDeps({ existing: { [ENV_PATH]: '\n' } });
+    // Act
+    const res = await configure({ root: ROOT }, blank);
+    // Assert
+    assert.equal(res.stop, '.env.sonar not created by this skill');
+    assert.equal(blank.files.get(ENV_PATH), '\n');
+  });
+
+  test('treats a marker line with a suffix as skill-written', async () => {
+    // Arrange
+    const marked = configureDeps({ existing: { [ENV_PATH]: '# Written by setup-local-sonarqube. Any suffix.\n' } });
+    // Act
+    const markedRes = await configure({ root: ROOT }, marked);
+    // Assert
+    assert.equal(markedRes.stop, undefined);
+    assert.equal(markedRes.token, 'created');
   });
 
   test('writes a global token for a server-only repo and appends to an existing .gitignore', async () => {

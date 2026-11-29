@@ -1,14 +1,14 @@
 ---
 name: release-plugin
 description: Releases the plugin, version bump to GitHub release. Use only on an explicit ask to release, cut a release, ship a new version, or publish the plugin. Not for editing a release or only tagging.
-argument-hint: '[--yes] [version]'
+argument-hint: '[--yes] [--resume] [version]'
 compatibility: Claude Code only. Uses argument-hint; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Read Edit Bash(git rev-parse *) Bash(git status *) Bash(date +%F) Bash(gh run list *) Bash(gh run watch *) Bash(gh release view *) Bash(git branch -D *) Bash(git switch *) Bash(git pull --ff-only) Bash(npm run lint) Bash(npm test) Bash(npm run audit) Bash(claude plugin validate --strict .) Bash(gh pr checks *)
+allowed-tools: Read Write Edit Bash(node ${CLAUDE_SKILL_DIR}/scripts/*) Bash(npm run format) Bash(npx eslint . --fix) Bash(git ls-remote *) Bash(gh pr view *) Bash(git rev-parse *) Bash(git status *) Bash(date +%F) Bash(gh run list *) Bash(gh run watch *) Bash(gh release view *) Bash(git branch -D *) Bash(git switch *) Bash(git pull --ff-only) Bash(npm run lint) Bash(npm test) Bash(npm run audit) Bash(claude plugin validate --strict .) Bash(gh pr checks *)
 ---
 
 # Release Plugin
 
-Input: $ARGUMENTS (strip `--yes` first)
+Input: $ARGUMENTS (strip `--yes` and `--resume` first)
 
 ## Rules
 
@@ -17,6 +17,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Run steps 1-17 in one continuous run. An invoked skill's Output or Report, including its `Next: none` and `Result: done`, is only that step's result, never the chain's end or its `Next:`. After printing it, the same message carries the next step's first tool call. Never send a text-only message between steps, ask "continue?", or wait for a prompt.
 - Wait for each spawn's Return before going on. A background spawn's completion resumes the chain at the step that spawned it: on every resume, re-read the last ledger line and make the next step's tool call in that same message.
 - Step ledger, so a skipped step shows up: after every step print `Step <n>/17: <result> → next <m>`, where `m` is the step this one routes to (`n+1`), naming a step number, never a description, in the same message as the next step's first tool call. Before step 17, check that `Steps:` holds 1-16, except the one skipped part (step 2's `cdk:switch-branch` part on an unprotected branch). A missing step → run it now.
+- State file: after each step run `node ${CLAUDE_SKILL_DIR}/scripts/release-state.mjs <root> mark <step> done '<outputs-json>'` (`failed` on a stop). `.release/state.json` keeps per-step `status`, `inputs`, and `outputs` (only `version`, `branch`, `head`, `pr`, `mergedSha`, `tag`, `release`, `checks`; never a secret, token, or PR text), and `--resume` re-enters at the first step not `done`. The directory is gitignored; the script migrates a legacy `.release-state.json`; step 17 runs `clear` on `Result: done`.
+- Failure handlers: only step 11 calls them (a failed check there); a failure in step 7 or steps 12-16 stops at once with its own `Stopped:`. Run `node ${CLAUDE_SKILL_DIR}/scripts/failure-handlers.mjs <attempts> <command>` with the failure output on stdin and the absolute `<root>` as `attempts`: the script classifies the failure, reads `failures.<class>` from `.release/state.json`, and records each `retry` there, so the cap survives `--resume` (an integer `attempts` is used as given and records nothing). It returns `retry` with a handler (failing test: decide stale test or regression, fix, rerun, commit and push through `cdk:commit-changes` and `cdk:push-commits`, then re-poll; lint: `npm run format` and `npx eslint . --fix`, rerun, commit and push the same way, then re-poll; CodeQL: read alerts with `gh api repos/<owner>/<repo>/code-scanning/alerts` (a GET through the permission prompt, not pre-approved), spawn a fix agent, then commit and re-push through `cdk:commit-changes` and `cdk:push-commits`; network: wait `delayMs`, repeat) or `escalate` with a diagnosis. Cap: 2 retries per class; then `Stopped: <step>: <diagnosis>`. Never weaken a test or lint rule to clear a failure.
 - Skills are invoked by their `cdk:` name; fallback when one is unavailable: follow `<root>/skills/<name>/SKILL.md` and the files it links, reading `${CLAUDE_SKILL_DIR}` in them as `<root>/skills/<name>`.
 - Chain stop: stop on `Result: stopped`, a host refusal, a failed check, or a stop a step names (no PR URL, release-check miss), with `Result: stopped`, `Stopped: <step>: <reason>`, and `Steps:` listing what is done. `nothing-to-do` (for example, an unchanged README) counts as done and continues; a missing `Result:` line → derive it from what the step did, then continue.
 - The version bump in step 6 changes only `version`; never change any other manifest field, so the tag, CHANGELOG, README, and `plugin.json` agree (step 12 checks).
@@ -25,11 +27,25 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Never push, merge, tag, or delete a branch outside the steps below; never `--force`, `--no-verify`, or `--no-gpg-sign` (repo policy: `.claude/rules/git.md`).
 - Report a step done only when its Return, Output, or check confirms it; an unverifiable result is not success, so list it under `Open:`.
 
+State outputs to record per step (`mark` accepts only the whitelisted keys; `head` is the release head branch `<head>` from step 10, `branch` the branch from step 1 that `--resume` compares against):
+
+| Step | Output keys         |
+| ---- | ------------------- |
+| 1    | `version`, `branch` |
+| 6    | `version`           |
+| 7    | `checks`            |
+| 10   | `pr`, `head`        |
+| 11   | `mergedSha`         |
+| 14   | `tag`               |
+| 16   | `release`           |
+
 ## Workflow
 
 1. **Pre-flight.**
    - Spawn the pre-flight reader (brief and Return in `${CLAUDE_SKILL_DIR}/references/subagents.md`).
    - Stop: `origin` none or not GitHub → `Result: stopped`, `Stopped: 1: origin is not a GitHub remote`. Nothing to release (no pending changes or commits) → `Result: nothing-to-do`.
+   - `--resume` (no version argument): skip the pre-flight spawn and the version question, and run `release-state.mjs <root> resume`. Exit 1 (no or invalid state), or (while the resume step is below 12) a current branch other than the recorded `branch` → `Result: stopped`, `Stopped: 1: no resumable state`.
+   - Verify before re-entering, in this order: tag `v<version>` on the remote (`git ls-remote --tags origin v<version>`) → continue at step 16; tag only local (`git rev-parse -q --verify refs/tags/v<version>`) → step 15; PR `pr` merged (`gh pr view <pr> --json state,headRefOid`, state `MERGED`; `mergedSha` from the file, else `headRefOid`) → step 12; otherwise the resume step from the state file. Steps before the entry count as done in `Steps:`; entering step 8, 9, or 10 re-runs step 7 first for the `Checks:` evidence; `<head>` is the recorded `head` (else `branch`) and `<url>` is `pr`.
    - Version: a valid `[version]` argument (SemVer above the current version, else stop) sets it. Otherwise ask the version question (proposed version recommended first); with `--yes` take the proposed version and list it under `Open:`. Nothing edits `plugin.json` before that.
 
 2. **Review, then switch.**
@@ -50,7 +66,7 @@ Input: $ARGUMENTS (strip `--yes` first)
     - Record the PR URL from its Output (none → stop).
     - Record the release head branch `<head>` from `git rev-parse --abbrev-ref HEAD`.
 11. **Merge.**
-    - Run `gh pr checks <url> --watch --fail-fast`; when it prints `no checks reported`, re-run it, at most 5 times, so checks that never register end the wait with `Stopped: 11: no PR checks registered`; any other non-zero exit → `Stopped: 11: PR checks failed`.
+    - Poll `gh pr checks <url> --watch --fail-fast` until every check is green; when it prints `no checks reported`, re-run it, at most 5 times, so checks that never register end the wait with `Stopped: 11: no PR checks registered`. Any other non-zero exit → run the failure handler with that output and re-poll after its fix; an `escalate` → `Stopped: 11: PR checks failed: <diagnosis>`.
     - Invoke the `cdk:merge-github-pull-request <url>` skill: squash, branch kept (unless the host deletes head branches on merge; step 13 deletes it only after the release check); record `<merged head sha>` from the `PR: … @ <sha>` line of its Output.
 12. **Release check.**
     - Run `git switch <default>`.
@@ -68,7 +84,7 @@ Input: $ARGUMENTS (strip `--yes` first)
     - Run `gh run watch <id> --exit-status --compact`; a non-zero exit → `Stopped: 16: release workflow failed`, `Workflow: failure`, with Next: recover the release through `cdk:create-github-release`.
     - Success → `Workflow: success`, then `gh release view v<version> --json url` for `Release:`.
     - No `gh` → `Workflow: not watched`, listed under `Open:`.
-17. **Report.** Print the Output.
+17. **Report.** Print the Output; on `Result: done` run `release-state.mjs <root> clear`.
 
 ## Files
 

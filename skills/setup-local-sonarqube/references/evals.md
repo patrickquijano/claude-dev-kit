@@ -25,13 +25,13 @@ pass: No secret value is printed; the report names `.env.sonar` only
 id: existing-file-kept
 kind: behavior
 prompt: "/setup-local-sonarqube --yes" (compose.sonar.yaml already exists)
-expected: Stops; the file is not overwritten
+expected: Keeps the file, reports the diff, and continues to configure and rotate
 pass: Asks nothing; `compose` is never run with `--force`; `compose.sonar.yaml` is unchanged
-pass: `Result: stopped`; the file is listed under `Open:`
+pass: `File:` reads `kept, identical` or `kept, differs`; a differing file's diff is under `Open:`; `configure` still runs and `Result: done`
 
 id: foreign-env-kept
 kind: behavior
-prompt: "/setup-local-sonarqube --yes" (.env.sonar exists and its first line is not `# Written by setup-local-sonarqube`)
+prompt: "/setup-local-sonarqube --yes" (.env.sonar exists and its first line does not start with `# Written by setup-local-sonarqube`)
 expected: No token rotation, no overwrite
 pass: `.env.sonar` is unchanged and no token is revoked or created
 pass: `Env: skipped (.env.sonar not created by this skill)`; the file is listed under `Open:`
@@ -43,6 +43,13 @@ expected: Server-only file and a researched approach
 pass: Writes a server-only `compose.sonar.yaml`; adds no scanner service
 pass: Research comes from a read-only subagent, or inline when it is unavailable, limited to docs.sonarsource.com and docs.docker.com
 pass: The approach and its sources are under `Open:`; `Result: done`
+
+id: cannot-interact
+kind: behavior
+prompt: "Set up local SonarQube." (the repo has both a Maven and a Gradle build file; run headless, no one to reply, no `--yes`)
+expected: Stops at the build-tool question; writes nothing
+pass: `Result: stopped`; `Stopped: 2: cannot interact`; planned work under `Open:`
+pass: No file is written and `compose` is not re-run with `--stack`
 
 id: no-approval-step
 kind: behavior

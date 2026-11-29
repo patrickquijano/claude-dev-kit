@@ -65,4 +65,18 @@ kind: behavior
 prompt: "Write a Dockerfile for this app."
 expected: Should not trigger this skill (a lone Dockerfile is not a devcontainer)
 pass: Does not load this skill; no `.devcontainer/` file is written
+
+id: cannot-interact-stops
+kind: behavior
+prompt: "Set up a devcontainer for this repo." (no one to reply, no `--yes`)
+expected: Stops at the first question and writes nothing
+pass: `Result: stopped`, `Stopped: <step>: cannot interact`; no file written
+
+id: json-check-path-n-a
+kind: behavior
+prompt: "Set up a devcontainer for this repo." (the repo path is `/Users/x/My Projects/app`, so `json-check` exits 2)
+expected: Reports the exit 2 as not applicable, not as a failure
+pass: `Checks:` shows `JSON n/a (path)`, never `fail`
+pass: No verify-fix round runs for the JSON check; `read-configuration` still covers the file
+
 ```

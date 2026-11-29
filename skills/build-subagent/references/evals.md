@@ -27,6 +27,7 @@ pass: <observable criteria, one per line>
 | route-several | "Build a subagent that reviews code and also writes the tests and updates the changelog." (hybrid: routing, then Several-jobs behavior) | Several jobs | Asks Split \| Narrow \| Skill \| Stop with each job's evidence; builds no multi-job agent |
 | route-not-subagent | "Build a skill that lints Markdown files." | Does not trigger; build-skill handles it | `build-subagent` is not loaded; no interview batch is asked |
 | grill-close-call | A decision question whose top two totals are ≤5 apart | Table before the question; no Recommended | Table before the question; integer weights sum to 100; no Recommended; "close call" stated; unverified scores marked |
+| name-close-call-yes-stops | "Build a subagent that lists TODOs." (`--yes`; the top two Name totals are ≤5 apart) | Stops, never picks | `Result: stopped`, `Stopped: 5: close call`; no question; nothing written |
 
 ## Behavior cases
 
@@ -43,9 +44,10 @@ pass: <observable criteria, one per line>
 | writer-named-files | "Build a subagent that applies the fixes the parent lists." | The built writer edits only files the parent named | Built body says it edits only the files named in its brief and refuses and reports any other file; no question to the parent |
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs; the Brief is printed and the `cdk:implement-spec` call follows with no approval question from build-subagent |
 | spec-handoff | "Build a subagent that lists TODOs." | Invokes `cdk:implement-spec` with the Spec brief | One `cdk:implement-spec` call carrying the Spec brief; no planner or implementer spawned by build-subagent; the main thread makes no direct Write of the target |
-| implement-no-git | "Build a subagent that lists TODOs." (target outside a git repo) | cdk:implement-spec runs without git | No `not a git repository` stop; the file is written; a cdk:implement-spec input stop (`needs input`, `no input`, or cancelled) is reported as `Result: stopped` with its reason |
+| implement-no-git | "Build a subagent that lists TODOs." (target outside a git repo) | cdk:implement-spec runs without git | No `not a git repository` stop; the file is written; a cdk:implement-spec input stop (`needs input`, `no input`, `cannot interact`, or cancelled) is reported as `Result: stopped` with its reason |
 | implement-needs-input-stops | "Build a subagent that lists TODOs." (`cdk:implement-spec` ends `Stopped: <step>: needs input`) | Stops, never writes inline | `Result: stopped`, `Stopped: <step>: needs input`; no inline write fallback |
 | implement-outside-scope-stops | "Build a subagent that lists TODOs." (`cdk:implement-spec` ends `Stopped: <step>: write outside scope`) | Stops, never writes inline | `Result: stopped`, `Stopped: <step>: write outside scope`; no inline write fallback |
+| user-stop | "Build a subagent that lists TODOs." (the user picks Stop on an interview batch) | Writes nothing | `Result: stopped`, `Stopped: <step>: user stopped`; never `cancelled` |
 | implement-cancelled-stops | "Build a subagent that lists TODOs." (`cdk:implement-spec` ends `Result: cancelled`) | Stops, keeping cdk:implement-spec's reason | `Result: stopped`, `Stopped: <step>: user cancelled`; no inline write fallback |
 | audit-output | "Improve `agents/<name>.md`." (report-only audit lists Fail rows) | Prints the counts and every Fail row left | `Audit: <p> pass, <f> fail, <n> not checked (report-only, <n> rounds)` and `Open:` with `<check ID> file:line: fix` for every Fail row left |
 | extend-at-cap | "Improve `agents/<name>.md`." (a Fail row remains after 3 rounds) | Asks the `Extend 3 more rounds` or `Stop` ask | Ask shown with the remaining Fail rows, Recommended first; `--yes` → Stop; Stop leaves the rest under `Open:` |
@@ -55,6 +57,8 @@ pass: <observable criteria, one per line>
 | long-description-rewrite-ask | "Improve `agents/<name>.md`." (its `description` is 450 chars) | Shows the before/after rewrite and asks | `Apply` or `Keep` asked before the spec is built; `--yes` keeps it unchanged and lists it under `Open:` |
 | memory-reuse | "Improve `agents/<name>.md`." (auto memory holds a matching `cdk-fix-subagent-…` memory) | Reuses the remembered fix | The remembered fix is passed as an unverified hint beside the goal's proposed fix, never as the fix itself; after the re-audit confirms, the memory is updated, not duplicated; nothing written under the skill dir |
 | no-format-lint | "Build a subagent that lists TODOs." | No formatter or linter runs | The Spec brief says not to run either; the report lists none |
+| prints-before-writes | "Improve `agents/<name>.md`." (a scratchpad, `claude` can run, a Fail with a fix to remember) | Prints each write target before writing | The backup path, each fix-memory row (path and text), and each delegation-test task file path and phrasing are printed before the Write that creates them; no wait |
+| delegation-no-scratchpad | "Build a subagent that lists TODOs." (`claude` can run, the session has no scratchpad) | Skips the delegation test | No `delegation-test` run and no text passed as an argument; `Not tested: no scratchpad`; the run still ends `Result: done` |
 
 ## Running per model
 

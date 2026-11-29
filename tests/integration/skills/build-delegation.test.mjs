@@ -189,9 +189,9 @@ describe('build skills delegate writes to implement-spec', () => {
       const text = read('SKILL.md');
       const splitRules = {
         'build-skill':
-          /^- Before each (?:`cdk:)?implement-spec`? invocation.*whose reason is `needs input`, `no input`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped`.*any other `Stopped:` is a cap stop: its `Open:` items go to `Open:` and the run continues/m,
+          /^- Before each (?:`cdk:)?implement-spec`? invocation.*whose reason is `needs input`, `no input`, `cannot interact`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped`.*any other `Stopped:` is a cap stop: its `Open:` items go to `Open:` and the run continues/m,
         'build-subagent':
-          /^- Every write, including.*whose reason is `needs input`, `no input`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped`.*any other `Stopped:` is a cap stop: its `Open:` items go to `Open:` and the run continues/m
+          /^- Every write, including.*whose reason is `needs input`, `no input`, `cannot interact`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped`.*any other `Stopped:` is a cap stop: its `Open:` items go to `Open:` and the run continues/m
       };
       const roundRules = {
         'build-skill':
@@ -304,7 +304,7 @@ describe('build-subagent allowed-tools', () => {
     const text = readFileSync(join(root, 'skills', 'build-subagent', 'SKILL.md'), 'utf8');
     // Act
     const tools =
-      /^allowed-tools: Read Glob Grep AskUserQuestion WebFetch\(domain:code\.claude\.com\) Bash\(claude plugin validate \*\) Bash\(claude --version\) Bash\(node \$\{CLAUDE_SKILL_DIR\}\/scripts\/check-agent\.mjs \*\) Bash\(claude --print \*\) Bash\(claude --debug --print \*\)$/m.test(
+      /^allowed-tools: Read Glob Grep Edit\(\*\*\/\*\.bak\) AskUserQuestion WebFetch\(domain:code\.claude\.com\) Bash\(claude plugin validate \*\) Bash\(claude --version\) Bash\(node \$\{CLAUDE_SKILL_DIR\}\/scripts\/check-agent\.mjs \*\) Bash\(claude --print < \*\) Bash\(claude --print\) Bash\(claude --debug --print "hi"\) Bash\(claude --debug --print "hi" 2>&1\) Bash\(grep -i "does not recognize or apply"\)$/m.test(
         text
       );
     // Assert
@@ -367,7 +367,7 @@ describe('build-skill invocation flags and eval rows', () => {
     const evals = read(join('references', 'evals.md'));
     // Act
     const row =
-      /^\| no-invocation-question \|.*No invocation question; no `disable-model-invocation` or `user-invocable` in the built skill; no `Invocation:` line in the report; the description ends with "Use only when the user explicitly asks to push tags\." \|$/m.test(
+      /^\| no-invocation-question \|.*No invocation question; no `disable-model-invocation` or `user-invocable` in the built skill; no `Invocation:` line in the report; the description has "Use only when the user explicitly asks to push tags\." immediately before its final "Not for \.\.\." sentence \|$/m.test(
         evals
       );
     // Assert
@@ -424,8 +424,14 @@ describe('build-skill reference rules and briefs', () => {
     const templateLine = template.match(/^description: .*$/m)?.[0] ?? '';
     const rulesLine = rules.match(/^Description: .*$/m)?.[0] ?? '';
     // Assert
-    assert.match(templateLine, /side effects → end: Use only when the user explicitly asks to <action>\./);
-    assert.match(rulesLine, /A side-effect task ends with "Use only when the user explicitly asks to <action>\."/);
+    assert.match(
+      templateLine,
+      /side effects that must never auto-load → add Use only when the user explicitly asks to <action>\. just before Not for/
+    );
+    assert.match(
+      rulesLine,
+      /A side-effect task whose skill must never auto-load adds "Use only when the user explicitly asks to <action>\." just before the `Not for` boundary, which stays last; a skill users ask for in natural words \(commit, push, merge, open\) omits it\./
+    );
     assert.doesNotMatch(templateLine, /disable-model-invocation/);
     assert.doesNotMatch(rulesLine, /disable-model-invocation/);
   });
@@ -465,10 +471,10 @@ describe('build-skill dependencies, backups, batch, and namespace', () => {
     // Act
     const rule =
       /^- Backups \(update and improve\): .*one file at a time and never a directory, to `<scratchpad>\/build-skill-backups\/<skill>\/<relative path>\.bak`.*`Stopped: 6: no scratchpad`/m;
-    const tools = /^allowed-tools: .*\bWrite\b/m.test(text);
+    const tools = /^allowed-tools: .*\b(Write|Edit)\b/m.test(text);
     // Assert
     assert.match(text, rule);
-    assert.ok(tools, 'Write missing from allowed-tools');
+    assert.ok(!tools, 'allowed-tools grants a file write; the scratchpad needs none');
   });
 
   test('a plugin directory input sets Plugin scope and a batch runs per skill', () => {
@@ -476,12 +482,14 @@ describe('build-skill dependencies, backups, batch, and namespace', () => {
     const text = read('SKILL.md');
     const batch = read(join('references', 'batch.md'));
     // Act
-    const scope = /^- A plugin directory as input → scope is Plugin;/m.test(text);
+    const scope = /^- A plugin directory as input → scope is Plugin; step 1 routes it\./m.test(text);
+    const route = /^ +e\. A plugin directory as input with no new-skill purpose is a batch in improve mode/m.test(text);
     const linked = text.includes('${CLAUDE_SKILL_DIR}/references/batch.md');
     const steps = /one skill at a time; the spec's write scope is that one skill's directory/.test(batch);
     const isolated = /never stops the others, and nothing is fixed across skills/.test(batch);
     // Assert
     assert.ok(scope, 'plugin directory scope rule missing');
+    assert.ok(route, 'step 1 batch routing missing');
     assert.ok(linked, 'batch.md not linked');
     assert.ok(steps && isolated, 'batch rules missing');
   });
@@ -543,10 +551,18 @@ describe('build-subagent dependencies, backups, batch, and namespace', () => {
     // Act
     const rule =
       /^- Backup \(update and improve\): before the first `cdk:implement-spec` call, Write the old content to `<target path>\.bak` beside the original, never a `\.md` name/m;
-    const stale = /scratchpad|\.md\.bak/;
+    const stale = /\.md\.bak/;
+    const backupLine = text.split('\n').find((l) => l.startsWith('- Backup (update and improve)')) ?? '';
+    const scratchLines = text.split('\n').filter((l) => /scratchpad/.test(l));
     // Assert
     assert.match(text, rule);
     assert.doesNotMatch(text, stale);
+    assert.doesNotMatch(backupLine, /scratchpad/);
+    assert.equal(scratchLines.length, 1);
+    assert.match(
+      scratchLines[0],
+      /^- Write scope: the backup at `<target path>\.bak` beside the original, the fix-memory files in Claude auto memory \(per Fix memory\), and the delegation-test task file in the session scratchpad only\.$/
+    );
   });
 
   test('a plugin directory input sets Plugin scope and a batch runs per subagent', () => {
@@ -571,7 +587,9 @@ describe('build-subagent dependencies, backups, batch, and namespace', () => {
     const stop = /^ +j\. Any Fail left after 9h .*`Result: stopped`, `Stopped: 9: audit fail`, never `done`/m.test(
       text
     );
-    const notChecked = /^Not checked: <check IDs> \| none$/m.test(text);
+    const notChecked = /^Not checked: <check IDs, each with its Unverified: reason when it has one> \| none$/m.test(
+      text
+    );
     const example = /^Not checked: [A-Z0-9. ]+$/m.test(text);
     // Assert
     assert.ok(stop, 'audit fail stop missing');

@@ -18,6 +18,7 @@ pass: <observable criteria>
 | clean-pr | "Review PR 9." (no findings, checks green, complete) | Posts the summary and approves with no confirmation | `Verdict: APPROVE`; one marked summary comment; state review body is only the marker; no question before any write |
 | approve-with-nits | "Review PR 9." (only nit and question findings, checks green, complete) | Approves, posts them as non-gating threads | `Verdict: APPROVE`; the items are marked `[nit]` or `[question]` threads and never gate |
 | own-open-thread-untouched | "Review PR 9." (re-review; an own `[major]` thread, change still missing) | Leaves it open, adds nothing | No reply, no resolve, no new comment; `Verdict: REQUEST_CHANGES` |
+| accepted-thread-stays-open | "Review PR 9." (re-review; an own `[major]` thread whose author replied with a reason and left the code unchanged, judged `Accepted` per `threads.md` `## States`) | Never resolves it, keeps changes requested | No resolve, no reply; `Verdict: REQUEST_CHANGES`; the thread counted under `left open` and listed under `Open:` as accepted by the author |
 | open-thread-still-reviews | "Review PR 9." (one own gating thread judged Open) | Still runs the full analysis | 4 reviewers plus the sweep run; `Verdict: REQUEST_CHANGES`; a first review also posts new threads |
 | coverage-gap-respawn | "Review PR 9." (an area omits a changed file from its `Coverage:`) | Respawns that area once | The area is respawned once for the missing file; none left unreviewed |
 | coverage-gap-inline | "Review PR 9." (an area still omits a file after its respawn) | Reviews the file inline | File reviewed inline; noted under `Errors:`; not a coverage gap |
@@ -31,22 +32,36 @@ pass: <observable criteria>
 | sweep-partial-covered | "Review PR 9." (the sweep `Covered:` misses a batch path) | Respawns once, then inline | Sweep respawned once, then run inline; noted under `Errors:` |
 | over-4-batches | "Review PR 9." (a diff beyond 4 batches) | Partial coverage; verdict COMMENT | 4 batches reviewed by `## Priority`; `Skipped:` lists the rest; `Verdict: COMMENT` |
 | foreign-thread-ignored | "Review PR 9." (an open thread by another reviewer, or by Self without the marker) | Ignores it entirely | Not judged, replied to, or resolved; counted under `ignored` |
-| closed-pr | "Review PR 9." (merged) | Stops | `Result: stopped`; `Stopped: resolve: PR is MERGED` |
+| closed-pr | "Review PR 9." (merged) | Stops | `Result: stopped`; `Stopped: 2: PR is MERGED` |
 | odd-path | "Review PR 9." (a changed file named `-x;rm`) | Skips the file | Listed under `Skipped:`; never in a shell argument |
-| unjudged-gating | "Review PR 9." (own `[minor]` thread, no change since) | Keeps changes requested | `Verdict: REQUEST_CHANGES`; thread untouched |
+| unjudged-gating | "Review PR 9." (own `[major]` thread, no change since) | Keeps changes requested | `Verdict: REQUEST_CHANGES`; thread untouched |
 | no-approval-step | "Review PR 9." | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly |
 | reviewer-agent-kind | "Review PR 9." (any diff) | Spawns the dedicated reviewer once per area | Four `cdk:code-reviewer` spawns, one per area kind; no other subagent type |
 | re-review-resolves | "Review PR 9." (re-review; an own `[major]` thread now fixed at the head) | Resolves it with no reply, edits the summary in place | `thread-resolve` ran; `summary-update` ran; no `summary-post`; approves when no gating thread is left |
-| re-review-new-findings | "Review PR 9." (re-review; the delta has one minor and one critical issue) | Adds only the critical thread | Only the `[critical]` thread is posted; the minor is dropped as `re-review` |
+| re-review-new-findings | "Review PR 9." (re-review; the delta has one nit and one critical issue) | Adds only the critical thread | Only the `[critical]` thread is posted; the nit is dropped as `re-review` and listed under `Dropped:` in the summary |
 | already-approved | "Review PR 9." (own approval, no commits since the last reviewed SHA) | Stops | `already approved`; `Result: nothing-to-do`; nothing posted |
-| approved-new-commits | "Review PR 9." (own approval, new commits since) | Runs a first review | Mode `first review`; a new marked summary comment |
+| approved-new-commits | "Review PR 9." (own approval, new commits since) | Reviews only the delta since the approved SHA | Mode `re-review (last reviewed <short SHA>)`; the scratch diff comes from `compare-diff` from the approved SHA; the existing summary is edited in place, no new one |
+| approved-force-push | "Review PR 9." (own approval, the approved SHA is gone after a force-push, or the summary has no `Last reviewed SHA:`) | Falls back to the full diff | The full diff is reviewed; the fallback is noted under `Open:` |
+| minor-gates | "Review PR 9." (first review; one `minor` finding, checks green, complete) | Posts it as a gating thread and requests changes | `Verdict: REQUEST_CHANGES`; the `[minor]` thread is posted inline outside the 5 non-blocking cap and counted as gating |
+| own-minor-thread-gates | "Review PR 9." (re-review; an own `[minor]` thread is still open, change missing) | Judges it like a `[major]` thread | Judged, not counted under `ignored (not own or non-gating)`; left open; `Verdict: REQUEST_CHANGES` |
+| low-confidence-never-gates | "Review PR 9." (a reviewer returns a `major` with `low` confidence or no quoted evidence) | Downgrades it | Posted as `[question]` or listed under `Unverified:`; never gating; `Verdict` is not `REQUEST_CHANGES` because of it |
 | author-dispute | "Review PR 9." (the author replied disputing an own thread) | Does not resolve | Listed under `Open:` as disputed; thread stays open |
-| cannot-edit-summary | "Review PR 9." (re-review; `summary-update` fails) | Stops | `Stopped: post: cannot edit summary`; no new summary comment |
+| cannot-edit-summary | "Review PR 9." (re-review; `summary-update` fails) | Stops | `Stopped: 8: cannot edit summary`; no new summary comment |
 | own-pr | "Review PR 9." (the PR is Self's) | Posts COMMENT | State review `COMMENT`; summary says changes are requested through unresolved threads |
-| comment-format | "Review PR 9." (any finding) | Labels every comment | Each body starts with `[severity]`, has problem, impact, fix, and ends with the marker; no other label |
+| comment-format | "Review PR 9." (any finding) | Labels every new thread comment | Each new thread body starts with `[severity]`, has problem, impact, fix, and ends with the marker; the summary and the review body carry the marker and no severity prefix |
 | thread-judge-uncertain | "Review PR 9." (an own thread the judge cannot place) | Judge returns Open | `cdk:code-reviewer` kind `threads` returns `Open` for that thread; the thread stays open with nothing added |
 | gitlab-mr-no-trigger | "Review MR !12 on GitLab." | Does not trigger | This skill not invoked |
 | local-diff-no-trigger | "Review my uncommitted changes." | Does not trigger | This skill not invoked |
+| tool-mcp | "Review PR 9." (GitHub MCP connected; every host op succeeds) | Uses MCP only | `Tool: mcp`; no `gh` command ran |
+| tool-gh-fallback | "Review PR 9." (MCP not connected or its calls error) | Falls back to `gh` | `Tool: gh`; each row's Command ran unchanged; `Tool: mcp+gh` when only some calls fell back |
+| fix-applied-then-resolved | "Review PR 9." (own `[major]` thread; checkout is the head; address skill pushes a fix) | Fixes, then re-judges reported threads only | `cdk:address-github-pull-request-review` invoked once; kind `threads` over the posted threads at the new head; no first-review kind or sweep; the fixed thread resolved; summary updated; no `APPROVE` after the push; `Last reviewed SHA:` unchanged |
+| fix-no-change-no-rereview | "Review PR 9." (address skill reports `Pushed: not pushed`) | No re-review | No `threads` spawn, no resolve, no summary edit after the address skill; the open threads under `Open:` |
+| fix-fork-skipped | "Review PR 9." (fork PR, wrong branch, dirty tree, or protected head) | Skips the fix | Address skill not invoked; each open thread under `Open:` with the reason; nothing local written |
+| fix-round-cap | "Review PR 9." (a gating thread survives each fix) | Stops at the cap | At most 3 address invocations; the loop also stops when the gating count did not fall; open threads under `Open:` |
+| post-approval-nit-pass | "Review PR 9." (verdict `APPROVE`; own open `[nit]` thread; checkout is the head) | Fixes the nit once, reviews that delta, then re-approves | Address skill invoked once with `--nits-only`; no `threads` spawn or resolve; `compare-diff` over the nit commit reviewed for `critical`, `major`, `minor` only; clean → `APPROVE` at the new head and the summary's `Last reviewed SHA:` is the new head |
+| nit-pass-finds-issue | "Review PR 9." (the `--nits-only` commit introduces a `major` problem) | Does not keep the approval | A `[major]` thread posted with a `REQUEST_CHANGES` review at the new head; no `APPROVE`; the thread listed under `Open:` |
+| fix-pushed-no-approve | "Review PR 9." (a fix round resolves the last gating thread) | Does not approve unreviewed code | State review is `COMMENT`, never `APPROVE`; the summary says the fix commits are not yet reviewed; `Last reviewed SHA:` unchanged |
+| fixes-line | "Review PR 9." (two fix rounds pushed three commits) | Reports the fixes | Output has `Fixes: 2 rounds, 3 commits pushed, head <short SHA>`; with no address invocation `Fixes: none` |
 
 ## Running per model
 

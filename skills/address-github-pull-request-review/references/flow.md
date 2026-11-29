@@ -7,7 +7,7 @@
 ## Input
 
 1. Run `auth-status`; failure → stop with the error.
-2. Run `parse-ref` on the argument (the first token that is not `--dry-run`). A bare number needs `origin` as `--remote`. No argument → ask for the PR (AskUserQuestion, recommended option first); with `--yes` → `Result: stopped`, `Stopped: 0: no PR reference`. Exit 1 or 2, or a 404 from `pr-view` → stop and ask (`--yes` → `Result: stopped`, `Stopped: 0: invalid PR reference`); make no edits.
+2. Run `parse-ref` on the argument (the first token that is not `--dry-run` or `--nits-only`). A bare number needs `origin` as `--remote`. No argument → ask for the PR (AskUserQuestion, recommended option first); with `--yes` → `Result: stopped`, `Stopped: 0: no PR reference`. Exit 1 or 2, or a 404 from `pr-view` → stop and ask (`--yes` → `Result: stopped`, `Stopped: 0: invalid PR reference`); make no edits.
 3. Run `pr-view`. `state` not `OPEN` → stop and report.
 4. Local checks: `origin` owner and repo equal `headRepositoryOwner` and `headRepository` (a fork PR → stop, the push target is not `origin`); `branch` equals `headRefName`; `status` is empty; `headRefName` is not `baseRefName`, the `repo-default` output, `main`, `master`, `develop`, or `release/*` (a protected head → stop, the push is refused by the rules). `headRefName` contains `'` or a control character → `Result: stopped`, `Stopped: 0: unsafe head ref`. Any mismatch → stop and report which.
 
@@ -27,9 +27,9 @@
 
 Read each item's severity from the prefix of its comment text, after stripping the marker.
 
-- `[critical]`, `[major]`, `[minor]`: gating, must be addressed. Fix via `cdk:implement-spec`, or, when the code or requirement contradicts the item, dispute it with a justification and flag it under `For you:`. Reply on the thread; never resolve it.
-- `[nit]`: not fixed by default; listed under `Skipped:` with no reply. Fixed only on the nit opt-in below.
-- `[question]`: answered in a reply. Code changes only when the answer reveals a needed fix; that fix is a goal whose severity is inferred from the criteria in `SKILL.md` `## Severity`.
+- `[critical]`, `[major]`, `[minor]`: gating, must be addressed (under `--nits-only` they are skipped, because the review skill already settled them). Fix via `cdk:implement-spec`, or, when the code or requirement contradicts the item, dispute it with a justification and flag it under `For you:`. Reply on the thread; never resolve it.
+- `[nit]`: optional and never gating; not fixed by default, listed under `Skipped:` with no reply. Fixed only on the opt-in below or under `--nits-only`.
+- `[question]`: answered in a reply. Code changes only when the answer reveals a needed fix (under `--nits-only`, only when it names a concrete fix); that fix is a goal whose severity is inferred from the criteria in `SKILL.md` `## Severity`.
 
 Dispositions that replace a fix, whatever the severity:
 
@@ -41,7 +41,8 @@ Rules:
 
 - Unlabeled or differently labeled items (a human reviewer, or a legacy label such as `blocker`, `suggestion`, `nitpick`): classify by the severity criteria, never by the label's name, and mark the classification inferred (`Inferred:`). Treat such an item as gating only when it is marked blocking (a `blocker` or `blocking` label, or text that says it blocks) or clearly meets the critical, major, or minor criteria. Ambiguous → ask (AskUserQuestion, one question per item, at most 4 per call: the likeliest severity as Recommended, the other candidate, `Skip`); `--yes` → non-gating, no fix, listed under `Open:`.
 - A failing check is classified by the criteria from its log (usually major) and marked inferred.
-- Nits, labeled or inferred: when any exist, ask once `Fix nits too? No | Yes`, Recommended No. `--yes` is No and never fixes nits. Yes → each nit is a fixable item; No → each is listed under `Skipped:`.
+- Nits, labeled or inferred: when any exist and no `--nits-only`, ask once `Fix nits too? No | Yes`, Recommended No. `--yes` is No and never fixes them. Yes → each is a fixable item; No → each is listed under `Skipped:`.
+- `--nits-only`: no question; each nit and each fix-bearing question is a fixable item, every other item is reply-only or listed under `Skipped:`, and a failing check is listed under `Skipped:`.
 - Each item carries evidence as `path:line`. A fix that needs a new dependency, a public-interface change, or a weakened test is still asked first.
 - A disputed reply cites its evidence; a needs-clarification reply holds one question; neither is implemented. Disputed, needs-clarification, and ambiguous items are listed under `For you:`.
 - An already-fixed item is listed under `Skipped:` as already fixed, because `Severity:` counts only items with a severity.
@@ -98,17 +99,17 @@ This skill never stages or commits; the `cdk:commit-changes` skill makes every c
 
 ## Ledger
 
-Run before step 8, right after Commit: every identified item must end as exactly one of: fixed `<sha>`, already fixed at `<path:line>`, disputed (reply planned), answer-only (reply planned), needs-clarification (reply planned), nit not fixed (listed), or Open (with the reason). The item count must equal the outcome count; a mismatch → `Result: stopped`, `Stopped: 7: ledger mismatch`, the missing item under `Open:`; no push and no replies.
+Run before step 8, right after Commit: every identified item must end as exactly one of: fixed `<sha>`, already fixed at `<path:line>`, disputed (reply planned), answer-only (reply planned), needs-clarification (reply planned), minor or nit not fixed (listed), or Open (with the reason). The item count must equal the outcome count; a mismatch → `Result: stopped`, `Stopped: 7: ledger mismatch`, the missing item under `Open:`; no push and no replies.
 
 ## Push
 
-No commits → skip. `--dry-run` → print the `pull-rebase`, `push`, `thread-reply`, and `pr-comment` commands, ask nothing, run none. Otherwise require `status-tracked` (`--untracked-files=no`) to be empty (else stop and report the paths: a pull rebase refuses tracked changes unless autostash is set), then run `pull-rebase`, then `push`. After both succeed, re-run `log-paths` per fixed item; those SHAs replace the provisional ones. A conflict or rejection → stop and report; no retry, no force.
+No commits → skip. `--dry-run` → print the `pull-rebase`, `push`, `thread-reply`, and `pr-comment` commands, ask nothing, run none. Otherwise require `status-tracked` (`--untracked-files=no`) to be empty (else stop and report the paths: a pull rebase refuses tracked changes unless autostash is set), then run `pull-rebase`, then `sig-check` (any commit other than `G` or `U` → stop and report, no push, because commits here are signed), then `push`. After all succeed, re-run `log-paths` per fixed item; those SHAs replace the provisional ones. A conflict or rejection → stop and report; no retry, no force.
 
 ## Reply
 
 Write each body to a scratch file. Replies post only after the push succeeded, because a reply names a SHA that must exist on the remote, or, when no commit was made, as `## Commit` says. Every reply starts with `**note:**` and never carries the marker. Fixed replies cite the post-push `log-paths` SHA; `--dry-run` prints the provisional one. Never resolve a thread: the review skill verifies each reply against the fix and resolves.
 
-- Threads: run `thread-reply` with the thread's `id` (MCP: the first comment's `databaseId`). Fixed → `Addressed in <short sha>: <what changed>.` An already-fixed outdated one → `Already fixed at <path:line>.` Disputed → `Not changed: <justification, evidence path:line>.` Question → `Answer: <answer>.`, plus `Addressed in <short sha>: <what changed>.` when the answer led to a fix. Needs-clarification → `Question: <one question>`. An unfixed nit gets no reply.
+- Threads: run `thread-reply` with the thread's `id` (MCP: the first comment's `databaseId`). Fixed → `Addressed in <short sha>: <what changed>.` An already-fixed outdated one → `Already fixed at <path:line>.` Disputed → `Not changed: <justification, evidence path:line>.` Question → `Answer: <answer>.`, plus `Addressed in <short sha>: <what changed>.` when the answer led to a fix. Needs-clarification → `Question: <one question>`. An unfixed nit, or a minor skipped under `--nits-only`, gets no reply.
 - Review-body items: one PR comment starting `**note:** Review feedback summary:` and listing each item and its outcome, run `pr-comment`.
 
 ## Delivery

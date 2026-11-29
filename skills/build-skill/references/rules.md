@@ -10,7 +10,7 @@ Bundled snapshot of the skill rules. Read it, never guess a rule; the web is opt
 
 MUST
 
-- `description`: ≤400 chars (count it; house limit, the standard allows 1,024), third person, what + when, key use case and trigger terms first, filler words cut, no XML tags.
+- `description`: ≤400 chars (count it; house limit, the standard allows 1,024), third person, what + when, key use case and trigger terms first, filler words cut, no XML tags. Every skill ends the what-and-when with a `Not for <neighbour job>.` boundary in plain words, no skill names, so the model can tell neighbouring skills apart.
 - `when_to_use`: best omitted; description plus `when_to_use` stays ≤400 chars.
 - `name`: lowercase/digits/hyphens, ≤64 chars, matches the folder, no leading, trailing, or consecutive hyphens, no XML tags, no "anthropic" or "claude"; gerund (`processing-pdfs`) or verb-first (`process-pdfs`), the sibling convention breaking the tie; never vague (`helper`, `utils`); never includes the plugin namespace, because a colon is invalid and the plugin adds `plugin:` itself; never the reserved `synced` folder name (see MUST NOT).
 - Progressive disclosure: metadata about 100 tokens, then the body (under 5,000 tokens recommended), then resources on demand. The body covers the steps, concrete input→output examples, and edge cases.
@@ -25,10 +25,11 @@ MUST
 - **Own files**: the skill reads only its own bundled files through `${CLAUDE_SKILL_DIR}` and never through a `${CLAUDE_PLUGIN_ROOT}` path.
 - **Skill calls**: the skill may invoke another skill as ``Invoke the `cdk:commit-changes` skill (fallback: run the commit-changes skill)``. Never a skill command on a `Next:` line (plain words there).
 - **Subagent calls**: a spawn names the plugin subagent first: ``Spawn the `cdk:rubric-scorer` subagent (fallback: a read-only subagent that scores the skill against the rubric)``. No plugin agent fits → describe the role in plain words only. Each spawn has an inline fallback for when no subagent is available. Never spawn the generic built-ins `Explore` or `general-purpose`.
-- **Bypass flag**: a task skill accepts `--yes` (unattended: no questions, recommended options taken, assumptions under `Open:`). Only a flag the user passed counts; a skill never adds one itself. A skill asks no approval question before a side-effect step: it runs directly. A gate (a question that only approves the next step) is not allowed; a safety stop (a fact check that refuses: protected target, moved head, foreign-owned file, unmerged work) is required before an irreversible step and is never skipped by `--yes`. A decision question may offer `Stop`, and `Stop` ends with `Result: stopped`; a skill that callers delegate to may end a user `Stop` with `Result: cancelled` and `Stopped: <step>: user cancelled` so callers can tell a cancel from a cap stop (`cdk:implement-spec` is the existing case).
+- **Bypass flag**: a task skill accepts `--yes` (unattended: no questions, recommended options taken, assumptions under `Open:`). Only a flag the user passed counts; a skill never adds one itself. A skill asks no approval question before a side-effect step: it runs directly. A gate (a question that only approves the next step) is not allowed; a safety stop (a fact check that refuses: protected target, moved head, foreign-owned file, unmerged work) is required before an irreversible step and is never skipped by `--yes`. **No-ask rule**: AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option. A decision question may offer `Stop`, and `Stop` ends with `Result: stopped`; a skill that callers delegate to may end a user `Stop` with `Result: cancelled` and `Stopped: <step>: user cancelled` so callers can tell a cancel from a cap stop (`cdk:implement-spec` is the existing case).
 - **Git ownership**: A skill other than `cdk:switch-branch` never switches, creates, or checks out a branch. A skill other than `cdk:commit-changes` never commits. Others invoke the owning skill in the skill-call form above (fallback: plain language). Exceptions: `cdk:rebase-onto` replays existing commits during a rebase, and a branch that a third-party tool creates (Spec Kit's git hook in `cdk:run-spec-kit`) is reported, never made by the skill. A file-level `git checkout --ours/--theirs` and the dangling `git commit-tree` smoke test in `cdk:setup-git` are not branch switches or commits.
 - **Memory**: a skill that keeps memory writes a memory file plus its `MEMORY.md` pointer to Claude's auto-memory dir. It takes the path from the session's auto-memory context and never guesses it; if none is found, it lists the item under `Open:`. It never writes memory under `${CLAUDE_SKILL_DIR}` or anywhere in its skill directory.
 - **No format or lint**: a skill runs no formatter or linter and has no step that does, because repo hooks and CI own that; a skill whose purpose is linting or formatting, or one that validates the file it writes with that file type's own linter (such as `cdk:build-dockerfile` or `cdk:build-docker-compose`), is exempt for that purpose.
+- **Project rules**: a skill's Rules section carries one bullet that starts `Project rules:` and says, with the reason, that the running project's instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`, read from the working directory's repo, never a path of the skill's own repo) win over the skill's defaults when they exist, that the skill's defaults apply when they do not, that a project rule never lowers a safety stop, and how a conflict with an explicit user request, `--yes`, and an unattended run resolve. Copy the canonical bullet from `cdk:build-skill` `SKILL.md` Rules.
 - Reference MCP tools as `ServerName:tool_name`.
 - At least 3 evals, tested on Haiku, Sonnet, and Opus, including routing cases (should-be-skill, should-be-subagent, should-be-neither, hybrid) when the skill makes a fit decision.
 
@@ -77,7 +78,7 @@ Opening `---` on line 1, valid YAML, closing `---`; booleans are `true` / `false
 | `hooks` | - | hook config, kept for the session | A rule must hold every time |
 | `shell` | - | `bash` (default) or `powershell` | Injection blocks need PowerShell |
 
-Description: one job; third person; the words users say; distinctive. A side-effect task ends with "Use only when the user explicitly asks to <action>." Never name a skill or subagent in it. Not triggering → add natural keywords; over-triggering → narrow it.
+Description: one job; third person; the words users say; distinctive. Every skill adds a `Not for <neighbour job>.` boundary. A side-effect task whose skill must never auto-load adds "Use only when the user explicitly asks to <action>." just before the `Not for` boundary, which stays last; a skill users ask for in natural words (commit, push, merge, open) omits it. Never name a skill or subagent in it. Not triggering → add natural keywords; over-triggering → narrow it.
 
 ## Substitutions
 
@@ -136,6 +137,7 @@ Mirrors `scripts/validate-skill.mjs`; the bracketed code is the `rule` field it 
 18. [J1] Terms are consistent, examples are concrete, and steps are clear (judgment-only).
 19. [J2] Scripts handle errors, justify every constant, and list their package dependencies (judgment-only).
 20. [J3] Evals: at least 3, a no-skill baseline first, tested on Haiku, Sonnet, and Opus; at least one should-trigger and one should-not-trigger prompt (judgment-only).
+21. [P1] Rules has the `Project rules:` bullet, worded per the Project rules MUST bullet and naming no path of this plugin's repo (judgment-only).
 
 ## Sources
 

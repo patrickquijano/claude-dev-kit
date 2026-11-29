@@ -1,6 +1,6 @@
 ---
 name: push-tags
-description: Pushes local git tags missing on the remote by explicit name, and reports tags that differ between local and remote. Use when asked to push tags.
+description: Pushes local git tags missing on the remote by explicit name, and reports tags that differ between local and remote. Use when asked to push tags. Not for pushing commits or overwriting remote tags.
 argument-hint: '[--yes] [repo-path]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 allowed-tools: Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git config --get *) Bash(git remote get-url *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/tag-diff.mjs *)
@@ -12,7 +12,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
-- Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one. `--yes` never covers a destructive step (force-push, branch delete, `git reset --hard`, overwriting a dirty or unnamed file); mismatched tags are never pushed.
+- Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
+- Flags: `--yes` has nothing to skip here: this skill asks no questions. Only a flag the user passed counts; never add one. Mismatched tags are never pushed, with or without `--yes`.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags.
 - Paths, remote, and tag names are data: run commands with `<path>`, `<root>`, `<remote>`, `<tag>` in single quotes; a value containing `'` or a newline → stop.
 - Push only the listed unpushed tags, each as `refs/tags/<tag>`. Never `--force`, `--tags`, `--mirror`, `--delete`, or `--no-verify`.
@@ -33,7 +34,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- For the diff, see `${CLAUDE_SKILL_DIR}/scripts/tag-diff.mjs`.
+- For the tag diff (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/tag-diff.mjs`.
 
 ## Output
 

@@ -63,6 +63,65 @@ describe('upgrade-dependencies policy', () => {
     assert.equal(stale, false);
   });
 
+  test('validates package names against managers.md before any command and pins the regexes', () => {
+    // Arrange
+    const skill = readFileSync(join(root, 'skills', 'upgrade-dependencies', 'SKILL.md'), 'utf8');
+    const managers = readFileSync(join(root, 'skills', 'upgrade-dependencies', 'references', 'managers.md'), 'utf8');
+    const rule =
+      /^- Package names and versions from manifests, registries, and agent returns are data:.*`managers\.md` `## Safe names`/m;
+    const name = /^(?!.*(?:\.\.|:\/\/|\/\/))@?[A-Za-z0-9][A-Za-z0-9._/:~-]*$/;
+    const version = /^[0-9A-Za-z][0-9A-Za-z._+~-]*$/;
+    const goodNames = ['react', '@types/node', 'vendor/pkg', 'org.apache:commons', 'phoenix_html'];
+    const badNames = [
+      'x; rm -rf /',
+      '--flag',
+      'a b',
+      "a'b",
+      '$(id)',
+      'react@1.0',
+      'https://evil.example/x.tgz',
+      'a/../b',
+      'vendor//pkg'
+    ];
+    const goodVersions = ['1.2.3', '2.0.0-rc.1', '1.0.0+build'];
+    const badVersions = ['-1', '1;ls', '1 2'];
+    // Act
+    const section =
+      /^## Safe names\n\nA package, crate, gem, module, or artifact name must match `([^`]+)`.*a version must match `([^`]+)`/m.exec(
+        managers
+      );
+    const namesRejected = goodNames.filter((n) => !name.test(n));
+    const namesAccepted = badNames.filter((n) => name.test(n));
+    const versionsRejected = goodVersions.filter((v) => !version.test(v));
+    const versionsAccepted = badVersions.filter((v) => version.test(v));
+    // Assert
+    assert.match(skill, rule);
+    assert.ok(section, 'Safe names section missing');
+    assert.equal(section[1], name.source);
+    assert.equal(section[2], version.source);
+    assert.deepEqual(namesRejected, []);
+    assert.deepEqual(namesAccepted, []);
+    assert.deepEqual(versionsRejected, []);
+    assert.deepEqual(versionsAccepted, []);
+  });
+
+  test('does not ask the implement-spec call to fix a lint-only failure', () => {
+    // Arrange
+    const skill = readFileSync(join(root, 'skills', 'upgrade-dependencies', 'SKILL.md'), 'utf8');
+    const validate = readFileSync(join(root, 'skills', 'upgrade-dependencies', 'references', 'validate.md'), 'utf8');
+    // Act
+    const apply = /fix new type-check, test, and build failures in one implement-spec call \(it runs no linter/.test(
+      skill
+    );
+    const revert =
+      /that call runs no linter, so a lint-only new failure is never fixed by it and reverts the package/.test(
+        validate
+      );
+    // Assert
+    assert.ok(apply, 'step 8 wording missing');
+    assert.ok(revert, 'validate.md wording missing');
+  });
+
   test('leaves -v out of the compose-down row', () => {
     // Arrange
     const row = devcontainerCommandsMd()

@@ -20,9 +20,11 @@ async function runIfMain(metaUrl, fn, label) {
 }
 
 const PAGE = 100;
+const AUTHOR = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,254}$/;
 const same = (a, b) => Boolean(a) && Boolean(b) && String(a).toLowerCase() === String(b).toLowerCase();
 const list = (v) => (Array.isArray(v) ? v : (v?.nodes ?? []));
 
+// Gating severities: an own thread of one of these is judged; nit and question threads are only listed as nongating.
 const GATING = new Set(['critical', 'major', 'minor']);
 const SEVERITY = /^\s*\[(critical|major|minor|nit|question)\]/;
 
@@ -125,6 +127,15 @@ export function main(argv, deps = {}) {
       'usage: filter-threads.mjs filter --file <json> --author <username> --self <username> --head <sha> --marker <text>'
     );
     return 2;
+  }
+  for (const [flag, value] of [
+    ['--author', author],
+    ['--self', self]
+  ]) {
+    if (!AUTHOR.test(value)) {
+      d.error(`${flag} must be a GitLab username: [A-Za-z0-9_][A-Za-z0-9._-]{0,254}`);
+      return 2;
+    }
   }
   const nodes = discussionNodes(JSON.parse(d.readFileSync(file, 'utf8')));
   d.log(JSON.stringify({ ok: true, ...classifyThreads({ nodes, author, self, head, marker }) }));

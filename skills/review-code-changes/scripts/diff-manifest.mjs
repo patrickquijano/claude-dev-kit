@@ -1,5 +1,5 @@
 // Deterministic diff manifest for review-code-changes: scope, snapshot, delta, and verify over local git changes.
-// CLI: `scope --root <dir> [--scratch <dir>]`, `snapshot --root <dir> --scratch <dir> --paths <file>`,
+// CLI: `scope --root <dir> [--scratch <dir>] [--since <sha>]`, `snapshot --root <dir> --scratch <dir> --paths <file>`,
 // `delta --root <dir> --scratch <dir> --paths <file> --round <n>`, `verify --root <dir> --scratch <dir> --paths <file>`.
 import {
   copyFileSync,
@@ -143,7 +143,7 @@ const realDeps = {
   realpathSync,
   rmSync,
   writeFileSync,
-  makeScratch: () => mkdtempSync(join(tmpdir(), 'review-code-')),
+  makeScratch: () => mkdtempSync(join(tmpdir(), 'cdk-rcc-scratch-')),
   log: (text) => console.log(text),
   error: (text) => console.error(text)
 };
@@ -298,13 +298,32 @@ function untrackedSkip(d, root, path) {
   }
 }
 
-// scope: the round-1 manifest of everything since the base plus staged, unstaged, and untracked files.
+// A previous review commit usable as the diff base: a full sha that exists, is an ancestor of HEAD, and shares HEAD's merge base with the default branch (else a default-branch merge would put upstream commits in the delta); otherwise the reason it is ignored.
+export function resolveSince(git, since, resolved = {}) {
+  if (since === undefined) return { since: null, sinceStatus: 'none' };
+  if (!/^[0-9a-f]{40}$/.test(since)) return { since: null, sinceStatus: 'ignored: not a full sha' };
+  if (git(['cat-file', '-e', `${since}^{commit}`], { okStatuses: [0, 1, 128] }).status !== 0)
+    return { since: null, sinceStatus: 'ignored: unknown commit' };
+  if (git(['merge-base', '--is-ancestor', since, 'HEAD'], { okStatuses: [0, 1] }).status !== 0)
+    return { since: null, sinceStatus: 'ignored: not an ancestor of HEAD' };
+  if (resolved.defaultBranch && resolved.base !== resolved.head) {
+    const mb = git(['merge-base', since, resolved.defaultBranch], { okStatuses: [0, 1] });
+    if (mb.status !== 0 || mb.stdout.trim() !== resolved.base)
+      return { since: null, sinceStatus: 'ignored: default branch merged since' };
+  }
+  return { since, sinceStatus: 'used' };
+}
+
+// scope: the round-1 manifest of everything since the base (or the usable `--since` commit) plus staged, unstaged, and untracked files.
 export function scope(argv, d) {
   const rootArg = arg(argv, '--root');
-  if (!rootArg) throw new Error('usage: scope --root <dir> [--scratch <dir>]');
+  if (!rootArg) throw new Error('usage: scope --root <dir> [--scratch <dir>] [--since <sha>]');
   const root = resolve(rootArg);
   const git = makeGit(d, root);
-  const { head, base, defaultBranch } = resolveBase(git);
+  const resolved = resolveBase(git);
+  const { head, defaultBranch } = resolved;
+  const { since, sinceStatus } = resolveSince(git, arg(argv, '--since'), resolved);
+  const base = since ?? resolved.base;
   const scratchArg = arg(argv, '--scratch');
   const scratch = resolve(scratchArg ?? d.makeScratch());
   if (scratchArg) assertScratch(root, scratch);
@@ -369,6 +388,8 @@ export function scope(argv, d) {
     head,
     base,
     defaultBranch,
+    mode: since ? 'delta' : 'full',
+    sinceStatus,
     scratch,
     sha256: sha256(patch),
     files: files.map((f) => ({ path: f.path, hunks: f.hunks })),

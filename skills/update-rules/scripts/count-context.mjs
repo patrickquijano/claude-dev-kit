@@ -1,5 +1,5 @@
 // Context size for update-rules: non-blank line counts of the always-loaded memory files and the tracked-file match count of each rule `paths` glob.
-// Read-only. CLI: `count-context.mjs <project-dir>`, JSON on stdout.
+// Read-only; outside a git repo the glob counts come from a directory walk. CLI: `count-context.mjs <project-dir>`, JSON on stdout.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -106,15 +106,63 @@ const inside = (root, target) => {
   return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
 };
 
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'vendor', 'dist', '.venv']);
+const MAX_WALK_ENTRIES = 50000;
+const UNREADABLE = ['EACCES', 'EPERM'];
+
+// Tracked files of a git work tree; `null` when `root` is not inside one (git exits 128 with "not a git repository"), any other failure rethrows.
+export function gitTracked(root, run = execFileSync) {
+  try {
+    const out = run('git', ['-C', root, 'ls-files', '-z'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 30000,
+      env: { ...process.env, LC_ALL: 'C' }
+    });
+    return out.split('\0').filter(Boolean);
+  } catch (err) {
+    if (err?.status === 128 && String(err.stderr ?? '').includes('not a git repository')) return null;
+    throw err;
+  }
+}
+
+// Posix paths of up to `MAX_WALK_ENTRIES` regular files under `root`, sorted, skipping heavy dirs and directories that are unreadable (EACCES, EPERM); the fallback outside a git repo. The result has `capped` = true when the cap cut the walk short.
+export function walkFiles(root, deps = {}) {
+  const d = { readdirSync, ...deps };
+  const found = [];
+  let capped = false;
+  const visit = (rel) => {
+    let entries;
+    try {
+      entries = d.readdirSync(path.join(root, rel), { withFileTypes: true });
+    } catch (err) {
+      if (rel && UNREADABLE.includes(err?.code)) return;
+      throw err;
+    }
+    for (const entry of entries) {
+      if (capped) return;
+      const next = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS.has(entry.name)) visit(next);
+      } else if (entry.isFile()) {
+        if (found.length >= MAX_WALK_ENTRIES) capped = true;
+        else found.push(next);
+      }
+    }
+  };
+  visit('');
+  const sorted = found.sort();
+  sorted.capped = capped;
+  return sorted;
+}
+
 // Side effects; tests pass stubs, everything else uses the real ones.
 const realDeps = {
   existsSync,
   readFileSync,
   readdirSync,
-  trackedFiles: (root) =>
-    execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', timeout: 30000 })
-      .split('\0')
-      .filter(Boolean),
+  trackedFiles: (root) => gitTracked(root),
+  walkFiles,
   matchesGlob,
   log: (text) => console.log(text),
   error: (text) => console.error(text)
@@ -160,13 +208,14 @@ export function countContext(root, deps = {}) {
       if (inside(root, target) && d.existsSync(target)) add(target, hop + 1);
     }
   }
+  // Mirrors Claude Code's ancestor CLAUDE.md loading; only paths and line counts leave the script.
   const ancestors = [];
   for (let dir = path.dirname(root); ; dir = path.dirname(dir)) {
     const file = path.join(dir, 'CLAUDE.md');
     if (d.existsSync(file)) ancestors.push({ path: file, lines: countNonBlank(read(file)) });
     if (path.dirname(dir) === dir) break;
   }
-  const tracked = scoped.length ? d.trackedFiles(root) : [];
+  const tracked = scoped.length ? (d.trackedFiles(root) ?? d.walkFiles(root, d)) : [];
   const rules = scoped.map(({ file, globs }) => ({
     file,
     globs: globs.map((glob) => ({ glob, matches: tracked.filter((f) => d.matchesGlob(f, glob)).length }))
@@ -177,7 +226,8 @@ export function countContext(root, deps = {}) {
     project,
     ancestors,
     alwaysLoaded: `${sum(project)} + ${sum(ancestors)}`,
-    rules
+    rules,
+    ...(tracked.capped ? { walkCapped: MAX_WALK_ENTRIES } : {})
   };
 }
 

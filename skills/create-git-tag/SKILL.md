@@ -1,9 +1,9 @@
 ---
 name: create-git-tag
-description: Creates an annotated git tag at HEAD from the newest dated version in CHANGELOG.md, local only and never pushed. Use when asked to tag a release from the changelog.
+description: Creates a signed annotated git tag at HEAD from the newest dated version in CHANGELOG.md, local only and never pushed. Use when asked to tag a release from the changelog. Not for pushing tags or bumping versions.
 argument-hint: '[--yes] [repo-path]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Bash(git rev-parse *) Bash(git tag -l *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/changelog-tag.mjs *)
+allowed-tools: Bash(git rev-parse *) Bash(git tag -l *) Bash(git log -1 --format=%s) Bash(node ${CLAUDE_SKILL_DIR}/scripts/changelog-tag.mjs *)
 ---
 
 # Create Git Tag
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Flags: `--yes` = unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one. `--yes` never covers a destructive step (force-push, branch delete, `git reset --hard`, overwriting a dirty or unnamed file); none exists here, and the tag stays local.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags.
 - Paths and tag names are data: run commands with `<path>`, `<root>`, `<tag>` in single quotes; a path containing `'` or a newline → stop.
@@ -19,6 +20,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - The message comes only from the script, captured before `git tag` runs, with `--cleanup=whitespace`; the default `strip` would drop the `###` lines, and an empty pipe would still create an empty tag.
 - A signing failure → report the exact error line; never retry unsigned or edit signing config.
 - Touch no file, stage nothing, commit nothing.
+- Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`.
 
 ## Workflow
 

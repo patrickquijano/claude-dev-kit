@@ -1,9 +1,10 @@
 ---
 name: run-spec-kit
-description: Runs the full GitHub Spec Kit cycle from one feature brief through implement and converge, then resolves open items. Use only when the user explicitly asks to build with Spec Kit.
+description: Runs the full GitHub Spec Kit cycle from one feature brief through implement and converge, then resolves open items. Use only when the user explicitly asks to build with Spec Kit. Not for installing Spec Kit or vetting an idea.
 compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] <feature brief>'
 disable-model-invocation: true
+allowed-tools: Read Glob Grep AskUserQuestion
 ---
 
 # Run Spec Kit
@@ -12,8 +13,9 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
-- Ask (unattended: record) what the input and repo cannot answer.
-- Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:` (the unattended rules below apply). Only a flag the user passed counts; never add one.
+- Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
+- Ask what the input and repo cannot answer (`--yes`: record it instead).
+- Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:` (the `--yes` rules below apply). Only a flag the user passed counts; never add one. A `--yes` run with no what and why in the input stops at step 2 instead of recording an assumption.
 - The only spawn is the open-items classifier of step 10, the `cdk:speckit-open-items-analyzer` subagent (fallback: a read-only subagent that classifies open items).
 - Invoke each speckit skill (a third-party skill installed by `specify init`) with the Skill tool as `speckit-<command>`, in this main thread, never via the Agent tool (a subagent has no AskUserQuestion). One at a time, in the order below; wait for each to finish.
 - Relay every question a speckit skill asks to the user with AskUserQuestion. Pre-approved exceptions: accept the analyze remediation offer for non-CRITICAL findings only (step 9), and answer yes to the implement checklist prompt in every round (step 10); open checklist items are addressed after converge instead.
@@ -21,14 +23,14 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Never edit `.specify/` templates or third-party `.claude/skills/speckit-*/`; Spec Kit overwrites them on upgrade.
 - Loops: analyze runs at most twice (step 9); implement, converge, address runs at most 5 rounds (step 10), one classifier per round, re-spawned at most once per round after it returns `Question:`.
 - The classifier only finds and classifies open items and proposes approaches; this skill owns every AskUserQuestion, edit, `tasks.md` change, and speckit call.
-- AskUserQuestion unavailable: ask as plain text with options, end the turn, and take the next message as the answer. Unattended (`--yes`, or no AskUserQuestion): ask nothing; take the Recommended option.
-- Leftovers (open items, skipped findings, unconverged tasks) go to `Open:` with the classifier's recommended fix. CRITICAL items are never edited without the user's choice (unattended: left in `Open:`); non-CRITICAL items follow `addressing.md` step 4.
+- AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option and asks nothing.
+- Leftovers (open items, skipped findings, unconverged tasks) go to `Open:` with the classifier's recommended fix. CRITICAL items are never edited without the user's choice (`--yes`: left in `Open:`); non-CRITICAL items follow `addressing.md` step 4.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags.
 
 ## Workflow
 
-1. **Pre-flight.** `.specify/` missing, or any dir in `${CLAUDE_SKILL_DIR}/references/required-skills.md` missing under `.claude/skills/` → name what is missing, tell the user to install Spec Kit (`specify init`, or `specify integration install claude`; row `install-claude` in `commands.md`, never run here), `Result: stopped`, `Stopped: pre-flight: Spec Kit not set up`, stop. Input empty → AskUserQuestion for the feature brief; unattended → `Result: stopped`, `Stopped: pre-flight: feature brief missing`, stop.
-2. **Extract** three parts from the input: guiding principles, what and why (user-facing behavior and goals), implementation detail (tech stack, architecture, technical constraints). What and why missing → AskUserQuestion; third-party `speckit-specify` needs it. Implementation detail missing → plan infers it from the repo, no ask. No what and why or a cancelled question → `Result: cancelled`, `Stopped: <step>: user cancelled`, stop. Show the three parts in a short list.
+1. **Pre-flight.** `.specify/` missing, or any dir in `${CLAUDE_SKILL_DIR}/references/required-skills.md` missing under `.claude/skills/` → name what is missing, tell the user to install Spec Kit (`specify init`, or `specify integration install claude`; row `install-claude` in `commands.md`, never run here), `Result: stopped`, `Stopped: 1: Spec Kit not set up`, stop. Input empty → AskUserQuestion for the feature brief; `--yes` → `Result: stopped`, `Stopped: 1: feature brief missing`, stop.
+2. **Extract** three parts from the input: guiding principles, what and why (user-facing behavior and goals), implementation detail (tech stack, architecture, technical constraints). What and why missing → AskUserQuestion; third-party `speckit-specify` needs it (`--yes`: `Result: stopped`, `Stopped: 2: what and why missing`, stop). Implementation detail missing → plan infers it from the repo, no ask. No what and why or a cancelled question → `Result: stopped`, `Stopped: <step>: user stopped`, stop. Show the three parts in a short list.
 3. **Constitution.** Read `.specify/memory/constitution.md`; unfilled = missing or has placeholder tokens matching `\[[A-Z0-9_]+\]`.
    - Unfilled, principles extracted → run third-party `speckit-constitution <principles>`.
    - Unfilled, no principles → run third-party `speckit-constitution` with no argument (infers from the repo, no ask).
@@ -63,7 +65,7 @@ Addressed: <fixed> fixed, <skipped> skipped (<c> of them CRITICAL), <open> open
 Open: none | items below, one per line
   <open item or unchecked task; CRITICAL prefixed `CRITICAL:`; recommended fix>
 Next: none
-Result: done | nothing-to-do | stopped | cancelled
+Result: done | stopped
 Stopped: <step>: <reason> | none
 ```
 

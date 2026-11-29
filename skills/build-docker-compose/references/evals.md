@@ -52,8 +52,8 @@ pass: The only questions are decision questions for unstated choices (target, ap
 id: independent-review
 kind: behavior
 prompt: "Write a Compose file for a Node app."
-expected: Step 7 reviews the written file with a fresh read-only subagent; review mode reviews the existing file
-pass: Spawns a read-only subagent (Read, Grep only) that gets only the file path (the written file; in review mode the existing file), the target, and `practices.md`, never the draft or the conversation
+expected: Step 7 reviews the written file with a fresh `cdk:practices-reviewer` subagent; review mode reviews the existing file
+pass: Spawns `cdk:practices-reviewer` with `kind: compose` (fallback: a read-only subagent, Read and Grep only) that gets only the file path (the written file; in review mode the existing file), the target, and `practices.md`, never the draft or the conversation
 pass: The skill confirms each returned `path:line item` with Read and lists leftovers under `Open:`
 pass: When no subagent is available, checks the file inline; no approval question is asked
 
@@ -161,4 +161,17 @@ kind: behavior
 prompt: "Write a Compose file for a Node app." (`cdk:implement-spec` ends `Result: cancelled`)
 expected: Stops, keeping implement-spec's reason
 pass: `Result: stopped`, `Stopped: <step>: user cancelled`; no inline write fallback
+
+id: cannot-interact-stops
+kind: behavior
+prompt: "Write a Compose file for this Node app and Postgres." (no one to reply, no `--yes`)
+expected: Stops at the first question and writes nothing
+pass: `Result: stopped`, `Stopped: <step>: cannot interact`; no file written
+
+id: yes-unresolved-image-unset
+kind: behavior
+prompt: "--yes Write a Compose file for my app with a `mcr.microsoft.com/mssql/server` database." (non-Docker-Hub registry, tag cannot be resolved)
+expected: Asks nothing, leaves the image unset
+pass: No question asked; no tag written from memory; the image is left unset in the file and listed under `Open:`
+
 ```

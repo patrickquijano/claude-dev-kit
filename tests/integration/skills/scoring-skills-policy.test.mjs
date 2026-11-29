@@ -63,7 +63,7 @@ describe('scoring skills share one policy', () => {
         const openLines = {
           'audit-skill': /^Open: <skill check file:line: proposed fix>, … \| none$/m,
           'audit-subagent': /^Open: <subagent check file:line: proposed fix>, … \| none$/m,
-          'build-skill': /^Open: <check ID file:line: fix, … \| none>$/m,
+          'build-skill': /^Open: <source check ID file:line: fix, … \| none>$/m,
           'build-subagent': /^Open: <check ID file:line: fix, … \| none>$/m
         };
         const open = (openLines[skill] ?? /^Open: <ID \(lost pts\) file:line: fix, … \| none>$/m).test(output);
@@ -125,7 +125,7 @@ describe('rubrics waive negligible items', () => {
     });
   }
 
-  test('audit-skill checks.md lists 32 checks across six groups and the rubric scales them 1-5', () => {
+  test('audit-skill checks.md lists 33 checks across six groups and the rubric scales them 1-5', () => {
     // Arrange
     const checks = readFileSync(join(root, 'skills/audit-skill/references/checks.md'), 'utf8');
     const rubric = readFileSync(join(root, 'skills/audit-skill/references/rubric.md'), 'utf8');
@@ -133,7 +133,7 @@ describe('rubrics waive negligible items', () => {
     const rows = [...new Set([...checks.matchAll(/^\| ([FSQXTO]\d) +\|/gm)].map((m) => m[1]))];
     const counts = ['F', 'S', 'Q', 'X', 'T', 'O'].map((letter) => rows.filter((id) => id.startsWith(letter)).length);
     // Assert
-    assert.deepEqual(counts, [9, 8, 8, 3, 2, 2]);
+    assert.deepEqual(counts, [9, 8, 8, 3, 2, 3]);
     assert.match(rubric, /^# Skill Score Rubric \(1–5\)$/m);
   });
 
@@ -209,7 +209,7 @@ describe('rubrics waive negligible items', () => {
     assert.deepEqual(kinds, ['skill-checklist', 'subagent-checklist', 'readme', 'project-instructions']);
     assert.match(
       text,
-      /^description: Scores a skill or subagent checklist report 1–5 per category, or README\.md or CLAUDE\.md and rules against its 100-point rubric, verifying commands, paths, and links\. Read-only\.$/m
+      /^description: Use when an audit or update skill needs a checklist report scored 1–5 per category, or README\.md or CLAUDE\.md and rules scored against its 100-point rubric, verifying commands, paths, and links\. Read-only; not for reviewing a diff\.$/m
     );
     assert.doesNotMatch(text, /^### agent$/m);
     assert.doesNotMatch(text, /^### skill$/m);
@@ -349,7 +349,7 @@ describe('implement-spec stops are split into input stops and cap stops', () => 
       // Act
       const cap = /^- Every write .*any other `Stopped:` is a cap stop: its `Open:` joins `Open:`/m;
       const input =
-        /^- Every write .*whose reason is `needs input`, `no input`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped`/m;
+        /^- Every write .*whose reason is `needs input`, `no input`, `cannot interact`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped`/m;
       const stale = /Its `Stopped:` becomes/;
       // Assert
       assert.match(text, cap, 'cap-stop rule missing');
@@ -454,12 +454,13 @@ describe('update-readme scorer runs command -v on a safe name only', () => {
     // Arrange
     const text = readRel('skills/update-readme/references/spawns.md');
     // Act
-    const spawn = /^Spawn the `cdk:rubric-scorer` subagent .*Bash for `command -v <tool>` only\)\./m;
+    const spawn =
+      /^Spawn the `cdk:rubric-scorer` subagent .*Bash for `command -v <tool>` and the `node -e` sum only\)\./m;
     const check =
       /^- A1: .*run only when the tool name matches `\^\[A-Za-z0-9\._\+\]\[A-Za-z0-9\._\+-\]\*\$`, otherwise mark A1 unverified\)\./m;
     const old = /\^\[A-Za-z0-9\._\+-\]\+\$/;
     // Assert
-    assert.match(text, spawn, 'spawn line should end at command -v only');
+    assert.match(text, spawn, 'spawn line should end at command -v and the node -e sum only');
     assert.match(text, check, 'name check on command -v missing at A1');
     assert.doesNotMatch(text, old, 'old name pattern still present');
   });
@@ -486,7 +487,7 @@ describe('update-rules flow.md ties --yes choices to Open and defines the step 5
     const text = readRel('skills/update-rules/references/flow.md');
     // Act
     const rule =
-      /^- `--yes` or unattended runs follow the SKILL\.md Rules: a choice takes the Recommended option \(the tie-break: the first-listed one\) and goes under `Open:`; fact gaps go to `Omitted:`/m;
+      /^- `--yes` runs follow the SKILL\.md Rules \(headless without `--yes` stops with `Stopped: 8: cannot interact`\): a choice takes the Recommended option \(the tie-break: the first-listed one\) and goes under `Open:`; fact gaps go to `Omitted:`/m;
     // Assert
     assert.match(text, rule);
   });
@@ -676,7 +677,7 @@ describe('update-readme flow.md resolves fact gaps before implement-spec', () =>
     const text = readRel('skills/update-readme/references/flow.md');
     // Act
     const rule =
-      /^- Before invoking implement-spec, resolve each fact gap \(license, URL, version, contact, badge\) → AskUserQuestion with an "Omit" option \(max 4 per call\)\. `--yes` or unattended runs ask nothing: add it to `Omitted:`\./m;
+      /^- Before invoking implement-spec, resolve each fact gap \(license, URL, version, contact, badge\) → AskUserQuestion with an "Omit" option \(max 4 per call\)\. `--yes` runs ask nothing: add it to `Omitted:`; headless without `--yes` → write nothing, `Result: stopped`, `Stopped: 15: cannot interact`\./m;
     // Assert
     assert.match(text, rule);
   });
@@ -719,9 +720,9 @@ describe('build-skill evals.md aligns dirty-tracked-edit with the audit dirty-ta
 });
 
 describe('memory-reuse evals pass the remembered fix as a hint', () => {
-  const evalFiles = ['build-skill', 'build-subagent', 'update-readme', 'update-rules', 'review-code-changes'];
+  const evalFiles = ['build-skill', 'build-subagent', 'update-readme', 'update-rules'];
 
-  for (const skill of ['audit-skill', 'audit-subagent']) {
+  for (const skill of ['audit-skill', 'audit-subagent', 'review-code-changes']) {
     test(`${skill} keeps no memory-reuse row`, () => {
       // Arrange
       const text = readRel(`skills/${skill}/references/evals.md`);

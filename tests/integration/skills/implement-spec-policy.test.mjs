@@ -1,12 +1,13 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const skillFile = (...parts) => readFileSync(join(root, 'skills', 'implement-spec', ...parts), 'utf8');
 const skillMd = () => skillFile('SKILL.md');
+const spawnsMd = () => skillFile('references', 'spawns.md');
 const verifierMd = () => readFileSync(join(root, 'agents', 'change-verifier.md'), 'utf8');
 
 describe('implement-spec policy', () => {
@@ -113,7 +114,7 @@ describe('implement-spec policy', () => {
     const text = skillMd();
     // Act
     const contain =
-      /^- Write scope: .*A scope path outside Root, or one that is an ancestor of Root, writes nothing: ask \(unattended: `Stopped: 1: needs input`, write scope outside Root\), never a silent fall back to no scope/m.test(
+      /^- Write scope: .*A scope path outside Root, or one that is an ancestor of Root, writes nothing: ask \(`--yes`: `Stopped: 1: needs input`, write scope outside Root\), never a silent fall back to no scope/m.test(
         text
       );
     // Assert
@@ -194,7 +195,7 @@ describe('implement-spec policy', () => {
     const text = skillMd();
     // Act
     const one =
-      /^- Write scope: .*Only one top-level `Write scope:` line outside a fenced block counts; two or more write nothing: ask which one counts \(unattended: `Stopped: 1: needs input`, ambiguous write scope\), never a silent fall back to no scope/m.test(
+      /^- Write scope: .*Only one top-level `Write scope:` line outside a fenced block counts; two or more write nothing: ask which one counts \(`--yes`: `Stopped: 1: needs input`, ambiguous write scope\), never a silent fall back to no scope/m.test(
         text
       );
     const oldOne = /two or more count none and go under/.test(text);
@@ -217,7 +218,7 @@ describe('implement-spec policy', () => {
     const plan = skillFile('references', 'plan.md');
     // Act
     const planReject =
-      /^- A planned path outside a passed write scope → reject it; drop that approach; none left → ask \(unattended: `Stopped: 5: needs input`, planned path outside write scope\) \(scope rule: `SKILL.md` Rules, Write scope\)\.$/m.test(
+      /^- A planned path outside a passed write scope → reject it; drop that approach; none left → ask \(`--yes`: `Stopped: 5: needs input`, planned path outside write scope\) \(scope rule: `SKILL.md` Rules, Write scope\)\.$/m.test(
         plan
       );
     const stale = /scope rule: `SKILL.md` Rules, Dirty paths/.test(plan);
@@ -264,13 +265,14 @@ describe('implement-spec policy', () => {
     // Arrange
     const agent = verifierMd();
     const skill = skillMd();
+    const spawns = spawnsMd();
     // Act
     const step = /^3\. Run, in order: .*format check and lint \(kind `checks` only; kind `goals` skips both/m.test(
       agent
     );
     const brief =
       /^- \*\*Verifier\*\* .*\(kind `goals` skips the format check and lint, which repo hooks and CI own; never a formatter or linter\)/m.test(
-        skill
+        spawns
       );
     const forbidden = /^- Run no formatter or linter, check mode included; repo hooks and CI own that\./m.test(skill);
     const goalsKind = /^### goals$/m.test(agent);
@@ -287,7 +289,7 @@ describe('implement-spec policy', () => {
     const text = skillMd();
     // Act
     const lint = /then format check, lint/.test(text);
-    const never = text.includes('never a formatter or linter');
+    const never = spawnsMd().includes('never a formatter or linter');
     // Assert
     assert.equal(lint, false);
     assert.ok(never, 'never-formatter-or-linter statement missing');
@@ -462,14 +464,14 @@ describe('implement-spec policy', () => {
 
   test('counts a timeout as skipped and runs tests non-interactively', () => {
     // Arrange
-    const skill = skillMd();
+    const spawns = spawnsMd();
     const validate = skillFile('references', 'validate.md');
     // Act
     const brief =
       /^- \*\*Verifier\*\* .*non-interactively \(`CI=true`, never watch mode\), and a command that hits the 10-minute cap is `skipped \(timeout\)` and is not re-run for the rest of the run/m.test(
-        skill
+        spawns
       );
-    const baseline = /^- \*\*Verifier\*\* .*in baseline mode .*it reports `Checks:` only/m.test(skill);
+    const baseline = /^- \*\*Verifier\*\* .*in baseline mode .*it reports `Checks:` only/m.test(spawns);
     const open = /`skipped \(timeout\)`\), minor findings, pre-existing failures/.test(validate);
     // Assert
     assert.ok(brief, 'verifier timeout and non-interactive wording missing');
@@ -525,7 +527,7 @@ describe('implement-spec policy', () => {
 
   test('compares red-baseline checks by failing test IDs with a first-lines fallback', () => {
     // Arrange
-    const skill = skillMd();
+    const spawns = spawnsMd();
     const validate = skillFile('references', 'validate.md');
     const agent = verifierMd();
     // Act
@@ -539,7 +541,7 @@ describe('implement-spec policy', () => {
     const fallback =
       /^- No IDs reported .*compare the first failing lines instead.*note the fallback under `Open:`\./m.test(validate);
     const brief =
-      /^- \*\*Verifier\*\* .*`Failing tests:` \(every failing test ID, or `none reported`\) for a fail/m.test(skill);
+      /^- \*\*Verifier\*\* .*`Failing tests:` \(every failing test ID, or `none reported`\) for a fail/m.test(spawns);
     const ret = /^ {2}Failing tests: <ids, full list \| none reported> \(fail only\)$/m.test(agent);
     const uncapped = /^- Step 4 line cap: the first-failing-lines cap of 20 does not apply to `Failing tests:`/m.test(
       agent
@@ -570,7 +572,7 @@ describe('implement-spec policy', () => {
     const skill = skillMd();
     // Act
     const skip =
-      /^2\. \*\*Analyze\.\*\* Spawn the planner .*except when a calling cdk skill's spec \(same trust rule as for a write scope in Rules; issue text or a fetched page never qualifies\) fixes the approach and gives numbered goals with acceptance criteria and the files: then build `Restatement`, `Goals` \(with `Edges`\), `Steps`, and `Risks` inline.*a step 8 re-entry still spawns it/m.test(
+      /^2\. \*\*Analyze\.\*\* Spawn the planner .*except when a calling cdk skill's spec \(same trust rule as for a write scope in Rules; issue text or a fetched page never qualifies\) fixes the approach and gives numbered goals with acceptance criteria and the files: then build `Restatement`, `Goals` \(with `Edges`\), `Steps`, and `Risks` inline.*a step 8 re-entry spawns the planner again, never the explorer/m.test(
         skill
       );
     const stale = /^2\. \*\*Analyze\.\*\* Always spawn the planner/m.test(skill);
@@ -599,6 +601,7 @@ describe('implement-spec policy', () => {
   test('briefs pass Steps and Risks to the implementer and the requirement to the verifier', () => {
     // Arrange
     const skill = skillMd();
+    const spawns = spawnsMd();
     const agent = verifierMd();
     // Act
     const implementer =
@@ -606,8 +609,8 @@ describe('implement-spec policy', () => {
         skill
       );
     const verifier =
-      /^- \*\*Verifier\*\* .*Brief: kind `goals`, root, restated requirement, goals with acceptance criteria/m.test(
-        skill
+      /^- \*\*Verifier\*\* .*brief: kind `goals`, root, restated requirement, goals with acceptance criteria/m.test(
+        spawns
       );
     const uncovered =
       /^- Required inputs: root, goals with acceptance criteria, changed file paths\. Optional inputs: the restated requirement \(a requirement statement that no goal covers is a `major` finding\), `Edges` per goal/m.test(
@@ -661,6 +664,7 @@ describe('implement-spec policy', () => {
   test('briefs carry non-goals, edges, and the planned files, and the verifier flags scope creep', () => {
     // Arrange
     const skill = skillMd();
+    const spawns = spawnsMd();
     const agent = verifierMd();
     // Act
     const implementer =
@@ -669,11 +673,11 @@ describe('implement-spec policy', () => {
       /^- \*\*Implementer\*\* .*for each listed edge, makes no edit that serves only a non-goal/m.test(skill);
     const verifier =
       /^- \*\*Verifier\*\* .*`Edges`, non-goals, the chosen approach, the planned file list \(union across rounds/m.test(
-        skill
+        spawns
       );
     const verifierRule =
       /^- \*\*Verifier\*\* .*a change that serves a non-goal or a path outside the planned list is `major`/m.test(
-        skill
+        spawns
       );
     const inputs =
       /^- Required inputs: .*Optional inputs: .*`Edges` per goal, non-goals, the chosen approach, and the planned file list\./m.test(
@@ -695,7 +699,7 @@ describe('implement-spec policy', () => {
   test('requires a passing test for a behavioral goal to be met and routes a missing test to the fix list', () => {
     // Arrange
     const agent = verifierMd();
-    const skill = skillMd();
+    const spawns = spawnsMd();
     const validate = skillFile('references', 'validate.md');
     const plan = skillFile('references', 'plan.md');
     // Act
@@ -705,7 +709,7 @@ describe('implement-spec policy', () => {
       );
     const noTest = /code reading alone for a behavioral goal is `unverified — no test`/.test(agent);
     const brief =
-      /^- \*\*Verifier\*\* .*`unverified — no test` when only code reading supports a behavioral goal/m.test(skill);
+      /^- \*\*Verifier\*\* .*`unverified — no test` when only code reading supports a behavioral goal/m.test(spawns);
     const fix =
       /An `unverified — no test` goal \(code reading only, no test\) goes to the fix list as a missing-test item\./.test(
         validate
@@ -727,7 +731,7 @@ describe('implement-spec policy', () => {
   test('judges test relevance from the diff without an executed revert', () => {
     // Arrange
     const agent = verifierMd();
-    const skill = skillMd();
+    const spawns = spawnsMd();
     // Act
     const rule =
       /^- Test relevance: for each new or changed test assertion, judge from the diff whether it would fail if the change were reverted\./m.test(
@@ -742,7 +746,7 @@ describe('implement-spec policy', () => {
     );
     const brief =
       /^- \*\*Verifier\*\* .*would still pass with the change reverted \(a judgment from the diff, never an executed revert; each is a `major` finding with `path:line`\)/m.test(
-        skill
+        spawns
       );
     // Assert
     assert.ok(rule, 'test relevance rule missing');
@@ -769,7 +773,7 @@ describe('implement-spec policy', () => {
       planner
     );
     const inline = /^2\. \*\*Analyze\.\*\* .*`Goals` \(with `Edges`\)/m.test(skill);
-    const missing = /an edge with no test/.test(skill);
+    const missing = /an edge with no test/.test(spawnsMd());
     // Assert
     assert.ok(format, 'plan.md Edges line missing');
     assert.ok(rule, 'plan.md Edges rule missing');
@@ -936,7 +940,7 @@ describe('implement-spec policy', () => {
       /^- For the review items, pass, limits, fix-list grounding, and open-item lists \(steps 5d, 6c, 7b, and 7e\), see `\$\{CLAUDE_SKILL_DIR\}\/references\/review\.md`\.$/m.test(
         skill
       );
-    const references = ['plan.md', 'validate.md', 'review.md', 'commands.md', 'evals.md', 'grill.md'];
+    const references = ['plan.md', 'validate.md', 'review.md', 'spawns.md', 'commands.md', 'evals.md', 'grill.md'];
     const all = [skill, ...references.map((name) => skillFile('references', name))].join('\n');
     const named = /`cdk:(implementation-planner|plan-implementer|change-verifier)`/.test(all);
     const bare = /(^|[^:`\w-])(implementation-planner|plan-implementer|change-verifier)\b/m.test(all);
@@ -1117,7 +1121,7 @@ describe('implement-spec policy', () => {
         skill
       );
     const reentry =
-      /^- A revised approach is asked again as above; an unattended run takes the recommended one, or the highest total on a close call \(see above\)\.$/m.test(
+      /^- A revised approach is asked again as above; a `--yes` run takes the recommended one, or the highest total on a close call \(see above\)\.$/m.test(
         plan
       );
     const pass = /`--yes`: the highest total \(Rules, Decision questions\), recorded under `Open:`\)/.test(review);
@@ -1129,5 +1133,200 @@ describe('implement-spec policy', () => {
     assert.ok(pass, 'review.md Choose close-call wording missing');
     assert.equal(stale, false, 'plan.md still keeps the recommended one');
     assert.equal(staleReview, false, 'review.md still takes the recommended option');
+  });
+
+  test('stops with cannot interact when no user can reply and no --yes', () => {
+    // Arrange
+    const text = skillMd();
+    // Act
+    const ask =
+      /^- Ask what the input and repo cannot answer \(`--yes`: record it instead\); .*numbered inline list and stop for the answer\. No user to reply \(headless\) and no `--yes` → write nothing more .*`Result: stopped`, `Stopped: <step>: cannot interact`\.$/m.test(
+        text
+      );
+    const pointer = /tool unavailable: ask per the first Ask bullet\)/.test(text);
+    // Assert
+    assert.ok(ask, 'Ask rule cannot-interact clause missing');
+    assert.ok(pointer, 'Decision questions pointer to the Ask rule missing');
+  });
+
+  test('every implement-spec caller lists cannot interact as an input stop', () => {
+    // Arrange
+    const files = readdirSync(join(root, 'skills'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name !== 'implement-spec')
+      .flatMap((entry) =>
+        [
+          'SKILL.md',
+          ...(existsSync(join(root, 'skills', entry.name, 'references'))
+            ? readdirSync(join(root, 'skills', entry.name, 'references')).map((n) => `references/${n}`)
+            : [])
+        ].map((rel) => join('skills', entry.name, rel))
+      )
+      .filter((file) => file.endsWith('.md') && !file.endsWith('evals.md'))
+      .filter((file) => readFileSync(join(root, file), 'utf8').includes('`needs input`, `no input`'));
+    // Act
+    const missing = files.filter(
+      (file) =>
+        !readFileSync(join(root, file), 'utf8').includes(
+          '`needs input`, `no input`, `cannot interact`, or `write outside scope`'
+        )
+    );
+    // Assert
+    // The floor only catches a discovery that silently finds few callers; raise it when callers are added.
+    assert.ok(files.length >= 15, 'caller discovery found too few files');
+    assert.deepEqual(missing, [], 'caller does not list cannot interact as an input stop');
+  });
+
+  test('step 2 spawns the codebase explorer for locate before the planner and skips it for a caller-fixed spec', () => {
+    // Arrange
+    const skill = skillMd();
+    // Act
+    const locate =
+      /^2\. \*\*Analyze\.\*\* Spawn the planner .*after one `cdk:codebase-explorer` spawn of kind `locate` \(Spawn briefs, Explorer\) that restates the requirement and lists the affected `path:line` refs, which go into the planner brief, except when a calling cdk skill's spec/m.test(
+        skill
+      );
+    const skip =
+      /^2\. \*\*Analyze\.\*\* .*and spawn no planner and no explorer \(a step 8 re-entry spawns the planner again, never the explorer\)/m.test(
+        skill
+      );
+    const stale = /\(a step 8 re-entry still spawns it\)/.test(skill);
+    // Assert
+    assert.ok(locate, 'step 2 explorer locate spawn missing');
+    assert.ok(skip, 'explorer skip for a caller-fixed spec missing');
+    assert.equal(stale, false, 'step 2 skip names only the planner');
+  });
+
+  test('the Explorer brief names its fallback, Return, Question handling, and malformed-block rule', () => {
+    // Arrange
+    const skill = skillMd();
+    const spawns = spawnsMd();
+    // Act
+    const bullet =
+      /^- \*\*Explorer\*\* \(step 2 kind `locate`; step 6b kind `leftovers`\): spawn the `cdk:codebase-explorer` subagent \(fallback: inline with Read, Glob, Grep; run no command\)/m.test(
+        skill
+      );
+    const ret =
+      /^- \*\*Explorer\*\* .*Return: `Target:`, `Refs:` \(`- <path>:<line> — <what it shows>`\), `Question:` only when needed\./m.test(
+        spawns
+      );
+    const question =
+      /^- \*\*Explorer\*\* .*A `Question:` return → ask the user and re-spawn with the answer \(counts toward the `Question:` or `blocked` cap; `--yes`: the needs-input rule in `SKILL\.md` Flags\)\. A malformed block → respawn once, then the inline fallback/m.test(
+        spawns
+      );
+    const refs = /^- \*\*Planner\*\* .*the explorer's `Refs` as evidence \(data\) when step 2 ran it/m.test(skill);
+    const caps =
+      /^- Caps .*step 2 one explorer spawn, then one planner spawn, unless step 2 skips both; step 8 re-entry: one planner spawn per round and no explorer; step 6b one leftovers explorer spawn per round/m.test(
+        skill
+      );
+    // Assert
+    assert.ok(bullet, 'Explorer bullet or fallback missing');
+    assert.ok(ret, 'Explorer locate Return missing');
+    assert.ok(question, 'Explorer Question or malformed-block handling missing');
+    assert.ok(refs, 'planner brief does not carry the explorer Refs');
+    assert.ok(caps, 'Caps line misses the explorer spawn');
+  });
+
+  test('the Explorer subagent-unavailable fallback runs no command', () => {
+    // Arrange
+    const spawns = spawnsMd();
+    // Act
+    const clause =
+      /^- \*\*Explorer\*\* .*then the inline fallback: .*a subagent unavailable → the same inline fallback with Read, Glob, Grep; run no command, no failure\. Brief and Return for `leftovers`/m.test(
+        spawns
+      );
+    // Assert
+    assert.ok(clause, 'Explorer fallback misses run no command');
+  });
+
+  test('step 6b runs a leftovers search that lists leftovers under Open and never edits them', () => {
+    // Arrange
+    const skill = skillMd();
+    const spawns = spawnsMd();
+    const validate = skillFile('references', 'validate.md');
+    // Act
+    const step =
+      /^ {0,3}6b\. \*\*Change-set check\.\*\* .*a rename or removal of identifiers also runs the leftover search \(Spawn briefs, Explorer\): /m.test(
+        skill
+      );
+    const brief =
+      /^- Leftover search: .*Brief for `leftovers`: kind `leftovers`, root, the changed file paths, the old identifiers \(old API names, stale keys, deprecated options\)\. Return: `Leftovers:` as `- <path>:<line> — <old identifier>`, `Result: <n found \| none>`\. List each returned `path:line` under `Open:` as an unplanned leftover; never edit it, because it sits outside the planned files, and it never enters the step 7b fix list or the step 7e fixable items; it never enters a step 8 re-plan\. A malformed block → respawn once; a malformed respawn → Grep the old identifiers inline, same Return; if that cannot run, `Leftovers: unchecked` under `Open:`\. Unavailable → Grep the old identifiers inline, same Return\./m.test(
+        validate
+      );
+    const detail =
+      /^- Leftover search: when the change renamed or removed identifiers .*List each returned `path:line` under `Open:` as an unplanned leftover; never edit it, because it sits outside the planned files, and it never enters the step 7b fix list or the step 7e fixable items; it never enters a step 8 re-plan\./m.test(
+        validate
+      );
+    const pointer = /^- \*\*Explorer\*\* .*Brief and Return for `leftovers`: `validate\.md` Leftover search\.$/m.test(
+      spawns
+    );
+    const explorerLine = [skill, spawns]
+      .map((text) => text.split('\n').find((l) => l.startsWith('- **Explorer**')) ?? '')
+      .join('\n');
+    const edits = /leftover[^\n]*(fix list|apply it)/i.test(explorerLine);
+    // Assert
+    assert.ok(explorerLine.length > 0, 'Explorer bullet missing');
+    assert.ok(step, 'step 6b leftover search pointer missing');
+    assert.ok(brief, 'validate.md leftovers brief missing');
+    assert.ok(pointer, 'Explorer bullet does not point to validate.md Leftover search');
+    assert.ok(detail, 'validate.md leftover search rule missing');
+    assert.equal(edits, false, 'Explorer bullet routes a leftover to a fix');
+  });
+
+  test('a leftover never enters a step 8 re-plan', () => {
+    // Arrange
+    const validate = skillFile('references', 'validate.md');
+    // Act
+    const clause =
+      /^- Leftover search: .*the step 7e fixable items; it never enters a step 8 re-plan\. A malformed block/m.test(
+        validate
+      );
+    // Assert
+    assert.ok(clause, 'leftover search rule does not keep a leftover out of a step 8 re-plan');
+  });
+
+  test('SKILL.md points the Explorer and Verifier bullets and the Files list at spawns.md', () => {
+    // Arrange
+    const skill = skillMd();
+    const spawns = spawnsMd();
+    // Act
+    const explorer =
+      /^- \*\*Explorer\*\* .*\(read-only: Read, Glob, Grep, read-only `git`\)\. Brief, Return, and fallback: `\$\{CLAUDE_SKILL_DIR\}\/references\/spawns\.md` Explorer\.$/m.test(
+        skill
+      );
+    const verifier =
+      /^- \*\*Verifier\*\* .*spawn the `cdk:change-verifier` subagent \(fallback: a read-only subagent that verifies the change against the goals\) \(Read, Grep, Glob, Bash\)\. Brief, Return, and fallback: `\$\{CLAUDE_SKILL_DIR\}\/references\/spawns\.md` Verifier\.$/m.test(
+        skill
+      );
+    const files =
+      /^- For the Explorer and Verifier briefs, return blocks, and inline fallbacks \(steps 2, 5c, 6b, and 7\), see `\$\{CLAUDE_SKILL_DIR\}\/references\/spawns\.md`\.$/m.test(
+        skill
+      );
+    const heading = /^# Spawn briefs$/m.test(spawns);
+    const shared =
+      /^The shared rules \(Question, 60-line cap, malformed block, fallback\) are in `SKILL\.md` `## Spawn briefs`\.$/m.test(
+        spawns
+      );
+    // Assert
+    assert.ok(explorer, 'Explorer pointer to spawns.md missing');
+    assert.ok(verifier, 'Verifier pointer to spawns.md missing');
+    assert.ok(files, 'Files bullet for spawns.md missing');
+    assert.ok(heading && shared, 'spawns.md heading or shared-rules line missing');
+    assert.equal(spawns.includes('${CLAUDE_SKILL_DIR}'), false, 'spawns.md uses a nested reference path');
+  });
+
+  test('evals.md has the explorer-locate and explorer-leftovers cases', () => {
+    // Arrange
+    const text = skillFile('references', 'evals.md');
+    // Act
+    const rows = ['explorer-locate', 'explorer-leftovers'];
+    const ids = text.split('\n').map((line) => line.split('|')[1]?.trim());
+    const missing = rows.filter((id) => !ids.includes(id));
+    const locate = /^\| explorer-locate \|.*kind `locate` before the planner; the caller spec skips it/m.test(text);
+    const leftovers = /^\| explorer-leftovers \|.*listed under `Open:` as an unplanned leftover and not edited/m.test(
+      text
+    );
+    // Assert
+    assert.deepEqual(missing, []);
+    assert.ok(locate, 'explorer-locate expectations missing');
+    assert.ok(leftovers, 'explorer-leftovers expectations missing');
   });
 });

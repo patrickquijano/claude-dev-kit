@@ -73,7 +73,7 @@ Multi-responsibility. A job is one verb on one object; "and" or "also" in the pu
 
 - Split: each split agent gets its own interview; it inherits no tools, model, or trigger from the others. Show a before/after map (job → agent) and run the item 13 overlap check across the new descriptions (Unverified). Build the first now; `Next: build <names>` lists the rest.
 - Skill: move the work to a Skill: tell the user; build nothing, `Result: stopped`, `Stopped: <step>: moved to a skill` (the step that ran the question).
-- All options rejected or Stop → write nothing, `Result: cancelled`.
+- All options rejected or Stop → write nothing, `Result: stopped`, `Stopped: <step>: user stopped` (the step that ran the question).
 
 ## Update and improve
 
@@ -108,7 +108,7 @@ Propose the name as a weighted question. Always in create (the user's name is a 
 | Short to @-mention                                                               | 10     |
 
 - Score each candidate 1–5 per criterion on the `grill.md` anchors, with evidence (`file:line`, a sibling name, a user quote, or a bundled fact); no evidence → mark it "unverified". The criteria above are the default criteria, weights fixed integers summing to 100. Total = Σ(weight × score) / 5; Recommended only on the highest total.
-- Unbiased: same criteria and evidence for every candidate; never raise a score for its source (the user's name gets no bonus, the skill's own pick none either). Close call (top two ≤5 apart) → no Recommended, say "close call", and the user picks; run the `grill.md` sensitivity check.
+- Unbiased: same criteria and evidence for every candidate; never raise a score for its source (the user's name gets no bonus, the skill's own pick none either). Close call (top two ≤5 apart) → no Recommended, say "close call", and the user picks; run the `grill.md` sensitivity check. `--yes` has no one to pick → `Result: stopped`, `Stopped: 5: close call`, nothing written.
 - One question after the printed score table: the Recommended name first (none on a close call; options then alphabetical) with the option descriptions per `grill.md` and both top totals; each option's `preview` holds its breakdown (criterion, weight, score, evidence). Other → hard-rule check, scored the same way, shown once more. Record the name and its total.
 
 ## Model and effort
@@ -125,8 +125,8 @@ Criteria: reasoning depth, cost of a miss, context size, spawn frequency and lat
 | Model | Pick for | Trade-off |
 | --- | --- | --- |
 | `haiku` | Fixed-rule lookups, inventories, fact collection, data normalization | Fastest and cheapest; enough when no judgment is needed |
-| `sonnet` | Judgment over a moderate scope: rubric scoring, analysis, drafting, docs, maintainability or test review | Balanced cost and quality |
-| `opus` | Hard multi-step reasoning where a miss is costly: correctness or security review, merge conflicts, interdependent planning, independent verification | More capable than `sonnet`, slower and costlier; use only when an error costs more than the run |
+| `sonnet` | Judgment over a moderate scope: rubric scoring, analysis, drafting, docs, maintainability or test review, correctness or security review, merge conflicts, independent verification where a downstream gate catches a miss (parent validation, a user decision, a check run) | Balanced cost and quality |
+| `opus` | Hard multi-step reasoning where a miss is costly: interdependent planning, or review where no downstream gate catches a miss | More capable than `sonnet`, slower and costlier; use only when an error costs more than the run |
 | `fable` | Demanding reasoning and long-horizon agentic work, or a job where `opus` falls short (models overview: <https://platform.claude.com/docs/en/about-claude/models/overview>) | Slowest and costlier than `opus` (prices: see the models overview); recommend only when the input says `opus` is not enough |
 
 `model` and `inherit`: per `agent-checklist.md` `## Fields on signal`; otherwise recommend the alias the criteria support and say why.

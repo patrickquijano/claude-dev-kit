@@ -2,14 +2,21 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { isAllowed, main } from '../../../../../skills/address-gitlab-merge-request-review/scripts/glab-get.mjs';
 
+const PROJECT = 'projects/g%2Fp';
 const OK = [
   'projects/g%2Fp/merge_requests/5/discussions?per_page=100&page=2',
   'projects/g%2Fp/merge_requests/5/diffs?per_page=100&page=1',
   'projects/7/jobs/9/trace',
   'projects/g%2Fp/members/all/42',
-  'user'
+  'user',
+  PROJECT,
+  'projects/7'
 ];
 const BAD = [
+  'projects',
+  'projects/g%2Fp/',
+  'projects/g%2Fp?statistics=true',
+  'projects/g/p',
   'projects/g%2Fp/merge_requests/5/notes',
   'projects/g%2Fp/merge_requests/5/diffs',
   'projects/g%2Fp/merge_requests/5/diffs?per_page=100&page=1&unidiff=true',
@@ -157,6 +164,39 @@ describe('main', () => {
     const { out, deps } = harness({ status: 0, stdout: '[{"new_path":"a"', stderr: '' });
     // Act
     const code = main(['gitlab.example.com', OK[1]], deps);
+    // Assert
+    assert.equal(code, 1);
+    assert.equal(out.errors.length, 1);
+    assert.deepEqual(out.writes, []);
+  });
+
+  test('prints only the default_branch for the project endpoint', () => {
+    // Arrange
+    const body = '{"id":7,"default_branch":"main","description":"secret text"}';
+    const { out, deps } = harness({ status: 0, stdout: body, stderr: '' });
+    // Act
+    const code = main(['gitlab.example.com', PROJECT], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.deepEqual(out.writes, ['{"default_branch":"main"}']);
+  });
+
+  test('exits 1 with one error for a project body without a default_branch', () => {
+    // Arrange
+    const { out, deps } = harness({ status: 0, stdout: '{"id":7}', stderr: '' });
+    // Act
+    const code = main(['gitlab.example.com', PROJECT], deps);
+    // Assert
+    assert.equal(code, 1);
+    assert.equal(out.errors.length, 1);
+    assert.deepEqual(out.writes, []);
+  });
+
+  test('exits 1 without output for a cut-off project body', () => {
+    // Arrange
+    const { out, deps } = harness({ status: 0, stdout: '{"default_branch":"ma', stderr: '' });
+    // Act
+    const code = main(['gitlab.example.com', PROJECT], deps);
     // Assert
     assert.equal(code, 1);
     assert.equal(out.errors.length, 1);

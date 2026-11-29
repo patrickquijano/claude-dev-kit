@@ -8,7 +8,7 @@ Weights for the two release questions. Integer weights sum to 100; the highest t
 
 ## Tag input
 
-Write `<scratch>/tag-input.json` for `tag-plan`: `{"tags":[…],"releases":[…],"commits":["<subject>",…],"labels":["<label>",…],"changelogVersions":["<x.y.z>",…],"today":"YYYY-MM-DD"}`. `commits` are the subjects since the latest release; `labels` are the labels of the merged PRs in that range; `changelogVersions` is the `versions` output. The output `candidates` are `patch`, `minor`, `major`, `prerelease` (SemVer), `first` (no stable tag), or `calver`; each has `tag` and `hasSection`.
+Write `<scratch>/tag-input.json` for `tag-plan`: `{"tags":[…],"releases":["<tag>",…],"commits":["<subject>",…],"labels":["<label>",…],"changelogVersions":["<x.y.z>",…],"today":"YYYY-MM-DD"}`. `commits` are the subjects since the latest release; `labels` are the labels of the merged PRs in that range; `changelogVersions` is the `versions` output. `releases` holds the tag names from the `releases` result. The output `unreleased` lists the pushed SemVer tags with no release, newest first (each with `tag`, `pre`, `hasSection`): the step 4 options. The output `candidates` are `patch`, `minor`, `major`, `prerelease` (SemVer), `first` (no stable tag), or `calver`; each has `tag` and `hasSection`, and they only name the next version for the `Next:` line of a `Stopped: 4` stop, never an option.
 
 ## Tag signals
 
@@ -25,19 +25,19 @@ SemVer 2.0.0. While the latest stable is `0.y.z`, a breaking change raises the m
 | the latest release is a pre-release, or the user mentions a candidate build | `prerelease`                    |
 | CalVer repo                                                                 | the single `calver` candidate   |
 
-A candidate without `hasSection` ends in `Stopped: 5` unless the user adds the section, so the evidence line says so. `hasSection` outweighs the commit signals when the section's headings contradict them (for example commits say `fix` but the section has `### Removed`).
+The signals rank the `unreleased` tags: a tag whose version matches the signal's raise, or the newest one, is favored. A tag without `hasSection` ends in `Stopped: 5` unless the user adds the section, so the evidence line says so. `hasSection` outweighs the commit signals when the section's headings contradict them (for example commits say `fix` but the section has `### Removed`).
 
 ## Draft or published
 
-| Fact                                                             | Favors                                         |
-| ---------------------------------------------------------------- | ---------------------------------------------- |
-| tag does not exist yet and a workflow triggers on tag or release | draft (the publish fires the workflow once)    |
-| immutable releases enabled                                       | draft (a published release cannot be changed)  |
-| assets still to upload                                           | draft                                          |
-| SemVer pre-release suffix                                        | published as a pre-release, or draft to review |
-| notes need review (empty kept lines, merged foreign text)        | draft                                          |
-| tag exists, notes final, no workflow trigger                     | published                                      |
-| update of a published release                                    | Keep current                                   |
+| Fact                                                       | Favors                                         |
+| ---------------------------------------------------------- | ---------------------------------------------- |
+| a workflow triggers on release, or on a tag already pushed | draft (the publish fires the workflow once)    |
+| immutable releases enabled                                 | draft (a published release cannot be changed)  |
+| assets still to upload                                     | draft                                          |
+| SemVer pre-release suffix                                  | published as a pre-release, or draft to review |
+| notes need review (empty kept lines, merged foreign text)  | draft                                          |
+| notes final, no workflow trigger                           | published                                      |
+| update of a published release                              | Keep current                                   |
 
 Update adds a third option, `Keep current`, which leaves `isDraft` unchanged and carries the weight of "no reason to change".
 

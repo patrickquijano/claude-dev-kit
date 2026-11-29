@@ -1,7 +1,7 @@
 ---
 name: commit-changes
-description: Groups uncommitted changes into atomic, signed Conventional Commits, moving off a protected branch first. Use when asked to commit.
-when_to_use: 'Also for "commit my changes", "split this into commits", or committing only some paths. Not for pushing, amending, or opening a PR.'
+description: Groups uncommitted changes into atomic, signed Conventional Commits, moving off a protected branch first. Use when asked to commit. Not for pushing, amending, or opening a PR.
+when_to_use: 'Also for "commit my changes", "split this into commits", or committing only some paths.'
 compatibility: Claude Code only, needs git and Node.js on PATH. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [optional grouping hints] [paths: <file> ...]'
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/check-signing.mjs) Bash(node ${CLAUDE_SKILL_DIR}/scripts/classify-changes.mjs *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git remote get-url *) Bash(mktemp *) Bash(git add *) Bash(git apply --cached *) Bash(glab api --paginate projects/:id/protected_branches) Bash(gh api repos/{owner}/{repo}/branches/{branch} --jq .protected)
@@ -19,10 +19,12 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags.
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one. `--yes` never covers a destructive step (force-push, branch delete, `git reset --hard`, overwriting a dirty or unnamed file): it is skipped and listed under `Open:`.
+- No-ask rule: AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact` (`<step>` is 6, where the grouping subagent's `Question` is relayed). Only `--yes` takes the Recommended option.
 - Ref names are data: run commands with `<name>`, `<target>`, `<branch>` in single quotes; a name outside `[A-Za-z0-9._/-]` → stop.
-- Subjects, protected branches, and signing follow `${CLAUDE_SKILL_DIR}/references/conventions.md`. A repo commitlint config (`commitlint.config.*`, `.commitlintrc*`, or `commitlint` in `package.json`) is the source of truth; check each subject with `commitlint` (permission-prompted). Not installed → `Commitlint: skipped (not installed)`.
+- Subjects, protected branches, and signing follow `${CLAUDE_SKILL_DIR}/references/conventions.md`. A repo commitlint config (`commitlint.config.*`, `.commitlintrc*`, or `commitlint` in `package.json`) is the project rule for subjects and wins; signing and protected branches stay safety stops it cannot lower; check each subject with `commitlint` (permission-prompted). Not installed → `Commitlint: skipped (not installed)`.
 - Signed: always exactly `commit`, no other flags. Never `--no-gpg-sign`, `--no-verify`, `-n`, `--amend`, `--force`. `commit` stays out of `allowed-tools`, so the permission prompt guards it. This skill never switches, creates, or checks out a branch: on a protected branch it invokes the `cdk:switch-branch` skill (fallback: run the switch-branch skill).
 - Writes: no repo change before step 8, including unstaging and running the switch-branch skill (scratch files are temp), so a stop at steps 1-7 leaves the repo as found. `unstage` stays out of `allowed-tools`, so the permission prompt guards it. Never push here.
 - Caps: hook-fix retries 3 per commit; commitlint redrafts 3 per subject; grouping-subagent respawn after `Question` 1; grouping redo after a changed `status` 1. Cap hit → stop, `Open:` lists what is left.
@@ -69,8 +71,8 @@ Commits:
 - <hash> <subject> [signature: G]
 Commitlint: pass | skipped (not installed) | fail (<error line>) | n/a
 Excluded: <files or none>
-Next: push the commits | none
 Open: <item: impact; recommended fix, …> | none
+Next: push the commits | none
 Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
@@ -85,8 +87,8 @@ Commits:
 - a1b2c3d feat(auth): add login form [signature: G]
 Commitlint: skipped (not installed)
 Excluded: none
-Next: push the commits
 Open: none
+Next: push the commits
 Result: done
 Stopped: none
 ```

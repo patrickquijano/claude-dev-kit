@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-29
+
+### Added
+
+- A `SubagentStop` hook blocks `cdk:plan-implementer` from finishing until its report has a `Proof:` line with no nonzero exit code (breaking); it lets the agent go on a second stop so it never loops.
+- `/cdk:address-github-pull-request-review` and `/cdk:address-gitlab-merge-request-review` take `--nits-only`, which fixes only `nit` and fix-bearing `question` items with no ask; the review skills pass it in one post-approval pass.
+- `/cdk:address-open-items` works through the Open items a run reported: it fixes the clear ones, asks the rest in one batch, then commits through `/cdk:commit-changes` and pushes once through `/cdk:push-commits`.
+- `/cdk:release-plugin` keeps per-step state in `.release/state.json`, takes `--resume`, and runs failure handlers (retry, lint, network backoff) before it stops.
+- Every skill follows the running project's own instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) over its defaults, and never lowers a safety stop; `/cdk:build-skill` requires the same of the skills it builds.
+- `/cdk:audit-skill` has an optional `O3` check that lists where a skill's defaults conflict with the working repo's project rules, under `Open:`.
+- The SessionStart hook adds one advisory line when the working repo has project instructions.
+- `/cdk:build-skill` warns when `Next:` comes before `Open:` in a skill's Output.
+- `/cdk:implement-spec` can locate code and search for leftovers through the `cdk:codebase-explorer` subagent.
+- The merge and open pull request skills read GitHub through read-only `gh-get` wrappers.
+- `cdk:practices-reviewer` takes a `compose` kind that checks a Compose file against practices, and `/cdk:build-docker-compose` runs it when it reviews a file.
+
+### Changed
+
+- `cdk:plan-implementer` has no shell, lists the test assertions that pin what it edits, and reports `Proof:` as skipped, `Pinned:`, and `REQUIRES_REVIEW:` for any weakened assertion (breaking); `/cdk:implement-spec` runs `node --test` on the tests it reports, and callers that parse its return must read the new fields.
+- `cdk:change-verifier` flags a diff that adds a write permission, a weakened or skipped assertion, a missing `REQUIRES_REVIEW:`, and a missing or failing `Proof:` exit code.
+- The GitHub and GitLab review and address skills, and `/cdk:review-code-changes`, gate on `critical`, `major`, and `minor` findings (`nit` and `question` never gate) and re-review just the delta since the last review (breaking).
+- `/cdk:run-spec-kit`, `/cdk:fix-spec-kit-bug`, and `/cdk:build-subagent` end a user Stop with `Result: stopped` (breaking).
+- `cdk:change-analyzer` makes its `Groups:` line unambiguous, and `cdk:format-lint-analyzer` returns Bats files in their own list (breaking).
+- `/cdk:setup-local-sonarqube` keeps an existing compose file and shows a diff, and `/cdk:setup-husky` skips the commitlint config when the message check is skipped (breaking).
+- `/cdk:create-github-release` needs an existing signed tag already pushed to `origin`, never passes `--target`, and otherwise stops with `tag missing`.
+- `/cdk:build-github-action` writes a standalone action's README and CHANGELOG through `/cdk:update-readme` and `/cdk:update-changelog`.
+- The address-review skills sign the rebase and stop before the push when a replayed commit is unsigned.
+- The `setup-husky` commit rules say subject line only.
+- Skills print `Open:` before `Next:`, and several skills' `allowed-tools` are trimmed to the tools they use.
+- The analyzer subagents run on Sonnet instead of Haiku.
+- `cdk:change-verifier`, `cdk:code-reviewer`, `cdk:conflict-analyzer`, and `cdk:security-reviewer` run on Sonnet instead of Opus; `cdk:implementation-planner` stays on Opus.
+- `/cdk:review-code-changes` fixes `critical`, `major`, and `minor` findings right after the review and re-judges only the reported items on later rounds; with no file changed by the fix it stops with `no fix applied` instead of re-reviewing, and it no longer keeps fix memory. After approval it fixes open `nit` and `question` findings once, with no further review; a `question` is fixed only when its evidence still matches and it names a concrete fix.
+- `/cdk:review-github-pull-request` and `/cdk:review-gitlab-merge-request` now invoke the matching address skill after posting, so a checkout of the PR head or MR source branch gets fix commits pushed (up to 3 rounds), then re-judge only their own threads and resolve the fixed ones; a fork, a wrong branch, a dirty tree, or a protected head skips the fix and lists the open threads.
+- `/cdk:update-statusline` installs a status line that also shows context window and auto-compact usage, with model and effort colors.
+- `/cdk:setup-dotnet-api` no longer runs `dotnet format --verify-no-changes`; it verifies with `dotnet build -warnaserror` and `dotnet test`.
+- The address-review skills list an unfixed minor or nit under `Skipped:` and post no reply to it.
+
+### Fixed
+
+- Many skills now print `Stopped:` on every stop path, stop under `--yes` instead of guessing, and name the failing step, across the setup, spec-kit, issue, review, rebase, tag, and upgrade skills.
+- `word-count` rejects unsafe `--file` paths, `/cdk:delete-branches` pages the GitLab listing and rejects encoded dots, and the review thread filters match bot logins.
+- `/cdk:update-readme` now lists every plugin component, not just the first 30, and rewrites rows whose purpose differs from the component's own description.
+- The review skills no longer approve over pushed code they have not reviewed, and the nit pass reviews the delta it just fixed.
+- The GitLab review and address skills read every page of discussions through `glab-get.mjs --pages` instead of stopping at the first page.
+- `/cdk:create-github-release` lists tags that are not yet released, and `/cdk:setup-husky` rejects a `package.json` that is not valid JSON.
+- `/cdk:release-plugin` keeps its failure retry counts in `.release/state.json`, so the cap of 2 holds across `--resume`.
+- The project commit gate also blocks `-n`, `HUSKY=0`, `core.hooksPath`, and `commit.gpgsign=false`, ignores those words inside a quoted `-m` message, and exits 2 on an unexpected error.
+- Many setup, update, build, audit, and spec-kit skills have clearer steps, corrected commands, and tighter evals from a full audit.
+
 ## [0.10.0] - 2026-11-24
 
 ### Added
@@ -683,7 +732,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.10.0...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.9.8...v0.10.0
 [0.9.8]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.9.7...v0.9.8
 [0.9.7]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.9.6...v0.9.7

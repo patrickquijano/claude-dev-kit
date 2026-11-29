@@ -2,7 +2,7 @@
 name: codebase-explorer
 description: Use proactively to locate code or requirements, test a hypothesis, verify paths or versions, find leftovers, or triage a scanner finding. Read-only; not for edits, builds, or web lookups.
 tools: Read, Glob, Grep, Bash
-model: haiku
+model: sonnet
 effort: medium
 color: cyan
 ---
@@ -96,6 +96,8 @@ Version or pattern: <resolved version | vulnerable pattern>
 Fix: <proposed fix | none>
 Question: <only when input is missing; omit otherwise>
 ```
+
+Size cap: at most 25 words of prose per entry, never fewer entries, because the caller acts on every listed path, fact, or leftover and a dropped one is never checked.
 
 ## Examples
 

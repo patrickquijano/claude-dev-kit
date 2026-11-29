@@ -1,6 +1,36 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { main, mergePrepare, target } from '../../../../../skills/setup-husky/scripts/merge-prepare.mjs';
+import { main, mergePrepare, readPrepare, target } from '../../../../../skills/setup-husky/scripts/merge-prepare.mjs';
+
+describe('readPrepare', () => {
+  test('returns scripts.prepare', () => {
+    // Act
+    const result = readPrepare('{"scripts":{"prepare":"tsc && husky install"}}');
+    // Assert
+    assert.equal(result, 'tsc && husky install');
+  });
+
+  test('returns prepare when it sits among several scripts', () => {
+    // Act
+    const result = readPrepare('{"name":"x","scripts":{"build":"b","prepare":"husky"}}');
+    // Assert
+    assert.equal(result, 'husky');
+  });
+
+  test('returns undefined when scripts or prepare is absent or not a string', () => {
+    // Act
+    const results = [readPrepare('{}'), readPrepare('{"scripts":{}}'), readPrepare('{"scripts":{"prepare":1}}')];
+    // Assert
+    assert.deepEqual(results, [undefined, undefined, undefined]);
+  });
+
+  test('throws on invalid JSON', () => {
+    // Act
+    const act = () => readPrepare('{nope');
+    // Assert
+    assert.throws(act, SyntaxError);
+  });
+});
 
 describe('target', () => {
   test('returns husky at the git root', () => {
@@ -127,21 +157,215 @@ describe('main', () => {
     assert.equal(JSON.parse(lines[0]).action, 'set');
   });
 
-  test('throws when --pkg is missing', () => {
+  test('reads the existing script from --existing-file', () => {
     // Arrange
-    const deps = { log: () => {} };
+    const lines = [];
+    const paths = [];
+    const deps = {
+      log: (line) => lines.push(line),
+      realpath: (p) => p,
+      tmpdirs: () => ['/s'],
+      readFile: (p) => {
+        paths.push(p);
+        return 'tsc && husky install\n';
+      }
+    };
     // Act
-    const act = () => main([], deps);
+    main(['--pkg', '.', '--existing-file', '/s/prepare.txt'], deps);
     // Assert
-    assert.throws(act, /--pkg is required/);
+    assert.deepEqual(paths, ['/s/prepare.txt']);
+    assert.deepEqual(JSON.parse(lines[0]), { prepare: 'tsc && husky', action: 'replaced' });
   });
 
-  test('throws on an unknown argument', () => {
+  test('exits 2 without reading an --existing-file outside the temp directory', () => {
     // Arrange
-    const deps = { log: () => {} };
+    const reads = [];
+    const errors = [];
+    const deps = {
+      log: () => {},
+      error: (t) => errors.push(t),
+      realpath: (p) => p,
+      tmpdirs: () => ['/s'],
+      readFile: (p) => reads.push(p)
+    };
     // Act
-    const act = () => main(['--bogus', 'x'], deps);
+    const code = main(['--pkg', '.', '--existing-file', '/home/u/.env'], deps);
     // Assert
-    assert.throws(act, /unknown argument/);
+    assert.equal(code, 2);
+    assert.deepEqual(reads, []);
+    assert.match(errors[0], /inside the temp directory/);
+  });
+
+  test('exits 2 for an --existing-file that holds more than one line', () => {
+    // Arrange
+    const errors = [];
+    const lines = [];
+    const deps = {
+      log: (t) => lines.push(t),
+      error: (t) => errors.push(t),
+      realpath: (p) => p,
+      tmpdirs: () => ['/s'],
+      readFile: () => '-----BEGIN KEY-----\nsecret\n'
+    };
+    // Act
+    const code = main(['--pkg', '.', '--existing-file', '/s/k.txt'], deps);
+    // Assert
+    assert.equal(code, 2);
+    assert.deepEqual(lines, []);
+    assert.match(errors[0], /single script line/);
+  });
+
+  test('replaces a legacy husky segment read from --package-json', () => {
+    // Arrange
+    const lines = [];
+    const deps = { log: (line) => lines.push(line), readFile: () => '{"scripts":{"prepare":"tsc && husky install"}}' };
+    // Act
+    main(['--pkg', '.', '--package-json', '/r/package.json'], deps);
+    // Assert
+    assert.deepEqual(JSON.parse(lines[0]), { prepare: 'tsc && husky', action: 'replaced' });
+  });
+
+  // Runs `main` with stubs and returns the exit code with the error lines.
+  const failing = (argv) => {
+    const errors = [];
+    const deps = { log: () => {}, error: (t) => errors.push(t), readFile: () => '' };
+    return { code: main(argv, deps), errors };
+  };
+
+  test('exits 2 when a path has a .. segment', () => {
+    // Arrange
+    const argv = ['--pkg', '.', '--package-json', '/r/../etc/package.json'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /must not contain a \.\. segment/);
+  });
+
+  test('exits 2 when --existing-file has a .. segment', () => {
+    // Arrange
+    const argv = ['--pkg', '.', '--existing-file', '../secret.txt'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /must not contain a \.\. segment/);
+  });
+
+  test('exits 2 when --existing-file is a relative path', () => {
+    // Arrange
+    const argv = ['--pkg', '.', '--existing-file', 'prepare.txt'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /existingFile must be an absolute path/);
+  });
+
+  test('exits 2 when --package-json is a relative path', () => {
+    // Arrange
+    const argv = ['--pkg', '.', '--package-json', 'package.json'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /packageJson must be an absolute path/);
+  });
+
+  test('exits 2 when --package-json is not named package.json', () => {
+    // Arrange
+    const argv = ['--pkg', '.', '--package-json', '/r/other.json'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /--package-json must end in \/package\.json/);
+  });
+
+  test('exits 2 when --package-json ends in a name that only contains package.json', () => {
+    // Arrange
+    const argv = ['--pkg', '.', '--package-json', '/r/mypackage.json'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /--package-json must end in \/package\.json/);
+  });
+
+  test('exits 2 when --pkg is the last argument with no value', () => {
+    // Arrange
+    const argv = ['--pkg'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /--pkg needs a value/);
+  });
+
+  test('exits 2 when a source flag is the last argument with no value', () => {
+    // Arrange
+    const argv = ['--pkg', '.', '--existing-file'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /--existing-file needs a value/);
+  });
+
+  test('reads scripts.prepare from --package-json and sets when it is absent', () => {
+    // Arrange
+    const lines = [];
+    const paths = [];
+    const deps = {
+      log: (line) => lines.push(line),
+      readFile: (p) => {
+        paths.push(p);
+        return '{"name":"x"}';
+      }
+    };
+    // Act
+    main(['--pkg', '.', '--package-json', '/r/package.json'], deps);
+    // Assert
+    assert.deepEqual(paths, ['/r/package.json']);
+    assert.deepEqual(JSON.parse(lines[0]), { prepare: 'husky', action: 'set' });
+  });
+
+  test('exits 2 when two existing sources are given', () => {
+    // Arrange
+    const argv = ['--pkg', '.', '--existing', 'a', '--existing-file', '/f'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /use only one of/);
+  });
+
+  test('throws a fixed message when --package-json is not valid JSON', () => {
+    // Arrange
+    const deps = { log: () => {}, readFile: () => '{nope' };
+    // Act
+    const act = () => main(['--pkg', '.', '--package-json', '/r/package.json'], deps);
+    // Assert
+    assert.throws(act, /^Error: --package-json is not valid JSON$/);
+  });
+
+  test('exits 2 when --pkg is missing', () => {
+    // Arrange
+    const argv = [];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /--pkg is required/);
+  });
+
+  test('exits 2 on an unknown argument', () => {
+    // Arrange
+    const argv = ['--bogus', 'x'];
+    // Act
+    const { code, errors } = failing(argv);
+    // Assert
+    assert.deepEqual([code, errors.length], [2, 1]);
+    assert.match(errors[0], /unknown argument/);
   });
 });

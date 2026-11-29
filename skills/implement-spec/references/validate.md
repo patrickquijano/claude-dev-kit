@@ -1,6 +1,6 @@
 # Validate
 
-Detail for steps 6–8 (the reviews of steps 6c and 7e are in `review.md`): the change-set check, the verifier, the implementer's fix loop, and the iteration. Spawn briefs are in `SKILL.md`.
+Detail for steps 6–8 (the reviews of steps 6c and 7e are in `review.md`): the change-set check, the verifier, the implementer's fix loop, and the iteration. Spawn briefs are in `SKILL.md` and `spawns.md`.
 
 ## Verify
 
@@ -42,6 +42,7 @@ Run after every implementation (step 6, an applied step 6c review, each fix atte
 - A newly changed path that is not planned, or a Dirty path whose diff changed and the picked approach does not name: never revert or remove it (that could drop the user's own edits); keep it and list the path under `Open:`.
 - A changed path outside a passed write scope → the out-of-scope stop in `SKILL.md` Rules, Write scope.
 - No git: also flag any path added or removed outside the snapshot (compare a fresh Glob of the root with the pre-flight root file list), and any path in `Changed:` that was not planned, under `Open:`. Edits to existing unplanned files stay undetected without git; note that under `Open:`.
+- Leftover search: when the change renamed or removed identifiers (API names, keys, options), run it once per round after step 6 (not after a fix attempt): spawn the Explorer of kind `leftovers` (`SKILL.md` `## Spawn briefs`). Brief for `leftovers`: kind `leftovers`, root, the changed file paths, the old identifiers (old API names, stale keys, deprecated options). Return: `Leftovers:` as `- <path>:<line> — <old identifier>`, `Result: <n found | none>`. List each returned `path:line` under `Open:` as an unplanned leftover; never edit it, because it sits outside the planned files, and it never enters the step 7b fix list or the step 7e fixable items; it never enters a step 8 re-plan. A malformed block → respawn once; a malformed respawn → Grep the old identifiers inline, same Return; if that cannot run, `Leftovers: unchecked` under `Open:`. Unavailable → Grep the old identifiers inline, same Return.
 
 ## Iterate
 
@@ -49,7 +50,7 @@ Run after every implementation (step 6, an applied step 6c review, each fix atte
 - Round-level stop: when a round ends with no fewer unmet goals plus blocking items than the previous round, stop with `Stopped: 8: no progress`.
 - The verify budget check runs before every verifier spawn (`Stopped: <step>: verify budget`).
 - Count each re-entry as a round; the cap is in `## Rules`.
-- Unattended runs re-enter without asking.
+- `--yes` runs re-enter without asking.
 
 ## Open
 

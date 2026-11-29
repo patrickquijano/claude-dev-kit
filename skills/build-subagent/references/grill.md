@@ -20,6 +20,7 @@ Print before each question; options in alphabetical order.
 - 3–6 criteria taken from the user's stated goals, never from a preferred option.
 - Integer weights summing to 100, fixed and printed before any option is scored.
 - No stated goals → ask for them first.
+- Exception: a question whose step fixes its own criteria and weights (`interview.md` `## Name` and `## Model and effort`) uses those; never ask for goals or change the weights.
 
 ## Anchors
 
@@ -40,7 +41,7 @@ State one line per criterion for what 1, 3, and 5 mean. Every score cites a sour
 ## Recommend
 
 - Mark Recommended only on the highest total.
-- Top two ≤5 points apart → mark none and say "close call".
+- Top two ≤5 points apart → mark none and say "close call"; on the Name question under `--yes` → `Result: stopped`, `Stopped: 5: close call`.
 - The lead depends on unverified scores → say so.
 
 ## Sensitivity
