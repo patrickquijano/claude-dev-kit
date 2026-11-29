@@ -12,8 +12,8 @@ describe('audit-skill follows the checklist model', () => {
   const cases = {
     'names the report-only flag in the hint':
       /^argument-hint: '\[--yes\] \[--report-only\] \[skill or plugin directory path\]'$/m,
-    'allows only the audit tools':
-      /^allowed-tools: Read Glob Grep AskUserQuestion Bash\(node \$\{CLAUDE_SKILL_DIR\}\/scripts\/count\.mjs \*\) Bash\(command -v skills-ref\) Bash\(skills-ref validate \*\)$/m,
+    'allows only the audit tools and Write for backups':
+      /^allowed-tools: Read Glob Grep Write AskUserQuestion Bash\(node \$\{CLAUDE_SKILL_DIR\}\/scripts\/count\.mjs \*\) Bash\(command -v skills-ref\) Bash\(skills-ref validate \*\)$/m,
     'has the cannot-interact path':
       /^- Ask with AskUserQuestion\. Unavailable but a user can reply → ask as a numbered inline list and stop for the answer\. No user to reply \(headless\) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`\. Only `--yes` takes the Recommended option\./m,
     'does not ask to approve the implement-spec plan':
@@ -55,7 +55,7 @@ describe('audit-skill follows the checklist model', () => {
     'ignores bak files': /^ {3}- Read every file in the skill directory except `\*\.bak`/m,
     'runs skills-ref only when present':
       /^ {3}- Run `skills-ref validate <dir>` only when `command -v skills-ref` succeeds \(O1\)/m,
-    'reads the scorer definition once and reports not scored':
+    'reports Not scored when the scorer is unavailable':
       /^ {3}- `cdk:rubric-scorer` unavailable → `Not scored: scorer unavailable`, go to step 5\.$/m,
     'spawns the scorer per skill in parallel with kind skill-checklist':
       /^ {3}- Spawn one `cdk:rubric-scorer` per skill in parallel in one message, kind `skill-checklist`/m,

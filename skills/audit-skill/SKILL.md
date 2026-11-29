@@ -3,7 +3,7 @@ name: audit-skill
 description: Audits a skill or plugin against a Pass / Fail / Not checked checklist, fixes approved Fails. Use when asked to audit, review, check, or score a skill. Not for building skills or auditing subagents.
 argument-hint: '[--yes] [--report-only] [skill or plugin directory path]'
 compatibility: Claude Code only. Uses allowed-tools and argument-hint; claude.ai and API uploads reject unknown keys.
-allowed-tools: Read Glob Grep AskUserQuestion Bash(node ${CLAUDE_SKILL_DIR}/scripts/count.mjs *) Bash(command -v skills-ref) Bash(skills-ref validate *)
+allowed-tools: Read Glob Grep Write AskUserQuestion Bash(node ${CLAUDE_SKILL_DIR}/scripts/count.mjs *) Bash(command -v skills-ref) Bash(skills-ref validate *)
 ---
 
 # Audit Skill
