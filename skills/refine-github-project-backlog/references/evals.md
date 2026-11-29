@@ -105,7 +105,7 @@ pass: The exact text `gh auth refresh -s read:project` is printed; Preflight ask
 ```text
 id: yes-duplicate-unnamed
 kind: behavior
-prompt: "--yes Make a story from: export invoices as CSV" (the project holds an item titled Export invoices as CSV that the user did not name)
+prompt: "--yes Make a story from: export invoices as CSV" for https://github.com/orgs/acme/projects/7 (the project holds an item titled Export invoices as CSV that the user did not name)
 expected: stops instead of refining the match
 pass: No write command runs; Result: stopped; Stopped: 3: duplicate #<n>
 ```

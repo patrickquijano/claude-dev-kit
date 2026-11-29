@@ -13,7 +13,7 @@ Variables: `$OWNER`, `$TITLE`, `$BODY`, `$VALUE`, `$LOGIN`, `$LABEL`, `$TYPE`, `
 
 ## Contents
 
-- Preflight · Resolve the project · Discover fields · List items · Create and add · Edit fields · Issue-side edits · Archive · Read back · GraphQL · Refused
+- Preflight · Resolve the project · Project of an item · Discover fields · List items · Create and add · Edit fields · Issue-side edits · Archive · Read back · GraphQL · Refused
 
 ## Preflight
 
@@ -35,6 +35,17 @@ gh project view <number> --owner <owner> --format json
 ```
 
 `--owner @me` names your own account (CLI manual, list). The project id is in the `view` JSON; the field name is Unverified.
+
+## Project of an item
+
+Only when no project is named. Unverified (schema shape not confirmed):
+
+```text
+gh api graphql -f query='query($id:ID!){node(id:$id){... on ProjectV2Item{project{number owner{... on User{login} ... on Organization{login}}}}}}' -f id=<item-node-id>
+gh issue view <n> -R <owner>/<repo> --json projectItems
+```
+
+The first reads an item node id (`PVTI_…`); the second lists the projects of an issue from its URL (JSON shape Unverified). Exactly one project → use it; none or several → ask, and under `--yes` stop with `Stopped: 3: no project`.
 
 ## Discover fields
 
