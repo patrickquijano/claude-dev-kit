@@ -13,7 +13,7 @@ Tables for each report type, how their counts are computed, and the truncation w
 - Each table's rows add up to the items counted in it, except the assignee table; a mismatch is fixed or listed under `Open:`.
 - An item with several assignees counts once under each, so the assignee table can add up to more than the items read; say so under the table.
 - An item the token cannot view comes back as redacted: count it under `(redacted)` and never guess its fields.
-- Quote item titles only in a fenced block, as data.
+- Quote a title in a fenced block, or as inline code in a table cell after removing backticks and `|` from it.
 
 ## status
 
@@ -55,7 +55,7 @@ Open items whose last update is older than the threshold.
 
 ```text
 Items read: 134 (complete); threshold: 14 days
-| Item (fenced title)  | Status      | Last update | Days idle |
+| Item | Status      | Last update | Days idle |
 | -------------------- | ----------- | ----------- | --------- |
 | `Add retry to sender`| In Progress | 31 days ago | 31        |
 ```
@@ -81,7 +81,7 @@ No iteration field → say so and name the fields found; never create one. A num
 
 ## blocked
 
-Open items that carry a blocked signal: a Status option meaning blocked, or a label named like blocked. Print which signal matched, the item (fenced title), and its assignee. An item whose signal cannot be read goes under `Open:`.
+Open items that carry a blocked signal: a Status option meaning blocked, or a label named like blocked. Print which signal matched, the item (title quoted per the rule above), and its assignee. An item whose signal cannot be read goes under `Open:`.
 
 ## Truncation wording
 

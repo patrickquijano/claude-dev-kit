@@ -9,7 +9,7 @@ EOF_x7q2k9
 )
 ```
 
-Variables: `$OWNER`, `$TITLE`, `$BODY`, `$VALUE`, `$LOGIN`, `$LABEL`, `$TYPE`, `$WORDS`. `<owner>`, `<repo>`, `<number>`, and urls are validated per conventions.md Preflight check 5 and quoted. `$WORDS` (search words) is stripped to `[A-Za-z0-9 ._-]` before use, always. `$LABEL` comes only from an exact match in the repository's fetched label list. Sources: CLI manual `https://cli.github.com/manual/gh_project_<command>` per command; API guide `https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects`; GraphQL schema `https://docs.github.com/public/fpt/schema.docs.graphql`. JSON output shapes are Unverified: read a result once before writing a `--jq` path against it.
+Variables: `$OWNER`, `$TITLE`, `$BODY`, `$VALUE`, `$LOGIN`, `$LABEL`, `$TYPE`, `$WORDS`. `<owner>`, `<repo>`, `<number>`, and urls are validated per conventions.md Preflight step 5 and quoted. `$WORDS` (search words) is stripped to `[A-Za-z0-9 ._-]` before use, always. `$LABEL` comes only from an exact match in the repository's fetched label list. Sources: CLI manual `https://cli.github.com/manual/gh_project_<command>` per command; API guide `https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects`; GraphQL schema `https://docs.github.com/public/fpt/schema.docs.graphql`. JSON output shapes are Unverified: read a result once before writing a `--jq` path against it.
 
 ## Contents
 

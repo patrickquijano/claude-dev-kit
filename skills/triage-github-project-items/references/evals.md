@@ -4,7 +4,7 @@ Baseline first: run each prompt on one model with no skill loaded and note what 
 
 ## Contents
 
-- Template · Routing cases · Behavior cases
+- Template · Routing cases · Behavior cases · Running per model
 
 ## Template
 
@@ -139,3 +139,10 @@ prompt: Triage acme/7. (item 12 is a draft; the user confirms assignee mona)
 expected: uses the draft mutation and marks it Unverified
 pass: no gh issue edit on the draft; the mutation call is labeled Unverified; a read-back follows; a failure is reported with its exact error line
 ```
+
+## Running per model
+
+1. Spawn one read-only subagent per model (Haiku, Sonnet, Opus) in parallel, each with that `model` (fallback: switch with `/model` and run each in turn).
+2. Give it the skill and one prompt as data; ask for the route or a pass/fail per `pass` line.
+3. Record pass or fail per model in a case × model table.
+4. A failing case → tighten the skill wording, not the case; re-run only that model; 3 rounds at most, then report the rest as unverified.

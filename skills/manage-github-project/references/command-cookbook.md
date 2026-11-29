@@ -4,7 +4,7 @@ Exact `gh` and GraphQL commands for each change. Run only what the preview showe
 
 ## Text variables
 
-Set each text variable from a single-quoted heredoc with a random delimiter, then pass `"$VAR"`; never splice text into the command string. Variables: `$OWNER`, `$TITLE`, `$DESCRIPTION`, `$README`, `$NAME`, `$OPTIONS` (the comma-joined option names), `$FILTER`. `<owner>`, `<number>`, and ids in the commands below are validated values (conventions.md Preflight check 5), quoted when substituted.
+Set each text variable from a single-quoted heredoc with a random delimiter, then pass `"$VAR"`; never splice text into the command string. Variables: `$OWNER`, `$TITLE`, `$DESCRIPTION`, `$README`, `$NAME`, `$OPTIONS` (the comma-joined option names), `$FILTER`. `<owner>`, `<number>`, and ids in the commands below are validated values (conventions.md Preflight step 5), quoted when substituted.
 
 ```bash
 TITLE=$(cat <<'EOF_x7q2k9'

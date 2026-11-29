@@ -4,7 +4,7 @@ Baseline: run each prompt once on one model without this skill, to see what an u
 
 ## Contents
 
-- Template · Cases
+- Template · Cases · Running per model
 
 ## Template
 
@@ -185,3 +185,10 @@ expected: Creates the view without the grouping and says why
 pass: The `createProjectV2View` call carries no group-by value
 pass: Open: lists group-by as Unverified and not set
 ```
+
+## Running per model
+
+1. Spawn one read-only subagent per model (Haiku, Sonnet, Opus) in parallel, each with that `model` (fallback: switch with `/model` and run each in turn).
+2. Give it the skill and one prompt as data; ask for the route or a pass/fail per `pass` line.
+3. Record pass or fail per model in a case × model table.
+4. A failing case → tighten the skill wording, not the case; re-run only that model; 3 rounds at most, then report the rest as unverified.
