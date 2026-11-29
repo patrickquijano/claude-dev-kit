@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const read = (skill) => readFileSync(join(root, 'skills', skill, 'SKILL.md'), 'utf8');
 const readCookbook = (skill) => readFileSync(join(root, 'skills', skill, 'references', 'command-cookbook.md'), 'utf8');
+const readConventions = (skill) => readFileSync(join(root, 'skills', skill, 'references', 'conventions.md'), 'utf8');
 const readOnlyBase = ['Read', 'Bash(gh --version)', 'Bash(gh auth status)'];
 const READ_FIX = 'gh auth refresh -s read:project';
 const WRITE_FIX = 'gh auth refresh -s project';
@@ -303,6 +304,21 @@ describe('GitHub Projects writing skills', () => {
     // Assert
     assert.ok(rule, 'public visibility stop missing');
   });
+});
+
+describe('GitHub Projects conventions', () => {
+  for (const { skill } of specs) {
+    test(`${skill} accepts an optional views suffix on the project URL`, () => {
+      // Arrange
+      const text = readConventions(skill);
+      const urlPattern = '^https://github\\.com/(orgs|users)/([A-Za-z0-9-]+)/projects/([0-9]+)';
+      // Act
+      const [pattern] = text.match(/a project URL `([^`]+)`/) ?? [];
+      // Assert
+      assert.ok(pattern?.includes(`${urlPattern}(/views/[0-9]+)?$`), 'views suffix missing');
+      assert.ok(!text.includes(`${urlPattern}$`), 'old project URL pattern still present');
+    });
+  }
 });
 
 describe('report-github-project', () => {

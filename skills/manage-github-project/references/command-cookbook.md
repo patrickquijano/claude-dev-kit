@@ -4,7 +4,7 @@ Exact `gh` and GraphQL commands for each change. Run only what the preview showe
 
 ## Text variables
 
-Set each text variable from a single-quoted heredoc, then pass `"$VAR"`; never splice text into the command string. Generate a fresh unpredictable delimiter for each call, check that it is absent from the text, and never copy one from these docs (or write the text to a scratch file and read it with `VAR=$(cat <file>)`). Variables: `$OWNER`, `$TITLE`, `$DESCRIPTION`, `$README`, `$NAME`, `$OPTIONS` (the comma-joined option names), `$FILTER`, and the validated values `$NUMBER`, `$PROJECTID`, `$FIELDID`, `$VIEWID`, `$REPOOWNER`, `$REPO`, `$CURSOR` (opaque endCursor data). `<owner>`, `<number>`, and ids in the commands below are validated values (conventions.md Preflight step 5), passed quoted (`"$VAR"`) when substituted.
+Set each text variable from a single-quoted heredoc, then pass `"$VAR"`; never splice text into the command string. Generate a fresh unpredictable delimiter for each call, check that it is absent from the text, and never copy one from these docs (or write the text to a scratch file and read it with `VAR=$(cat <file>)`). Variables: `$OWNER`, `$TITLE`, `$DESCRIPTION`, `$README`, `$NAME`, `$OPTIONS` (the comma-joined option names), `$FILTER`, and the validated values `$NUMBER`, `$PROJECTID`, `$FIELDID`, `$VIEWID`, `$REPOOWNER`, `$REPO`, `$CURSOR` (opaque endCursor data). `$OWNER`, `$NUMBER`, and ids in the commands below are validated values (conventions.md Preflight step 5), set before the call and passed quoted (`"$VAR"`).
 
 ```bash
 TITLE=$(cat <<'<fresh-delimiter>'
@@ -13,7 +13,7 @@ TITLE=$(cat <<'<fresh-delimiter>'
 )
 ```
 
-`@me` is a `gh` alias, not a login: set `$OWNER` from `gh api user --jq .login` for the GraphQL calls, and keep `--owner @me` only for `gh project` subcommands.
+`@me` is a `gh` alias, not a login: set `$OWNER` from `gh api user --jq .login` for the GraphQL calls, and keep `--owner @me` (`$OWNER` set to `@me`) only for `gh project` subcommands.
 
 ## Contents
 
@@ -24,9 +24,9 @@ TITLE=$(cat <<'<fresh-delimiter>'
 Resolve ids before each write; never reuse an id from another project. Source: CLI `gh_project_field-list`, `gh_project_view`; API.
 
 ```bash
-gh project list --owner <owner> --limit 100 --format json
-gh project view <number> --owner <owner> --format json
-gh project field-list <number> --owner <owner> --limit 100 --format json
+gh project list --owner "$OWNER" --limit 100 --format json
+gh project view "$NUMBER" --owner "$OWNER" --format json
+gh project field-list "$NUMBER" --owner "$OWNER" --limit 100 --format json
 ```
 
 Project node id, fields with option ids, and views over GraphQL (owner is a user or an organization; `first` is 1 to 100, follow `pageInfo` cursors; SCHEMA):
@@ -56,11 +56,11 @@ The payload sub-selections above are Unverified; if the query fails, read the sc
 Source: CLI `gh_project_create`, `gh_project_edit`.
 
 ```bash
-gh project create --owner <owner> --title "$TITLE" --format json
-gh project edit <number> --owner <owner> --title "$TITLE"
-gh project edit <number> --owner <owner> --description "$DESCRIPTION"
-gh project edit <number> --owner <owner> --readme "$README"
-gh project edit <number> --owner <owner> --visibility PUBLIC
+gh project create --owner "$OWNER" --title "$TITLE" --format json
+gh project edit "$NUMBER" --owner "$OWNER" --title "$TITLE"
+gh project edit "$NUMBER" --owner "$OWNER" --description "$DESCRIPTION"
+gh project edit "$NUMBER" --owner "$OWNER" --readme "$README"
+gh project edit "$NUMBER" --owner "$OWNER" --visibility PUBLIC
 ```
 
 `--visibility` takes `PUBLIC` or `PRIVATE` (the value spelling is Unverified: read `gh project edit --help` before use). One setting per call. A change to `PUBLIC` runs only after its own `Apply` | `Stop` question (SKILL.md Rules), even under `--yes`. `@me` is the owner for the signed-in user.
@@ -70,11 +70,13 @@ gh project edit <number> --owner <owner> --visibility PUBLIC
 Source: CLI `gh_project_field-create`. Types TEXT, NUMBER, DATE, SINGLE_SELECT.
 
 ```bash
-gh project field-create <number> --owner <owner> --name "$NAME" --data-type TEXT
-gh project field-create <number> --owner <owner> --name "$NAME" --data-type NUMBER
-gh project field-create <number> --owner <owner> --name "$NAME" --data-type DATE
-gh project field-create <number> --owner <owner> --name "$NAME" --data-type SINGLE_SELECT --single-select-options "$OPTIONS"
+gh project field-create "$NUMBER" --owner "$OWNER" --name "$NAME" --data-type TEXT
+gh project field-create "$NUMBER" --owner "$OWNER" --name "$NAME" --data-type NUMBER
+gh project field-create "$NUMBER" --owner "$OWNER" --name "$NAME" --data-type DATE
+gh project field-create "$NUMBER" --owner "$OWNER" --name "$NAME" --data-type SINGLE_SELECT --single-select-options "$OPTIONS"
 ```
+
+`--single-select-options` is comma-separated, so an option name that contains a comma → `Stopped: <step>: invalid option name` (this command does not support it; add such an option to an existing field through Single-select options below).
 
 Check the name against `field-list` first (no duplicate, compared without case) and the 50-field cap.
 
