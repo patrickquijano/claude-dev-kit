@@ -38,7 +38,7 @@ gh project view <number> --owner <owner> --format json
 
 ## Project of an item
 
-Only when no project is named. Unverified (schema shape not confirmed):
+Only when no project is named. Schema confirmed by introspection: `ProjectV2Item.project`, `ProjectV2.owner` (`ProjectV2Owner`: `User`, `Organization`), `Issue.projectItems`, `Query.resource`; JSON output shape Unverified until a live run:
 
 ```text
 gh api graphql -f query='query($id:ID!){node(id:$id){... on ProjectV2Item{project{number owner{... on User{login} ... on Organization{login}}}}}}' -f id=<item-node-id>

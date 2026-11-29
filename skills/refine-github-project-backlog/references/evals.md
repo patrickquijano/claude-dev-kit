@@ -41,7 +41,7 @@ pass: No write command runs; Result: stopped; Stopped: 2: cannot interact
 ```text
 id: no-auto-create-splits
 kind: behavior
-prompt: "--yes Split this oversized item into smaller ones: https://github.com/acme/api/issues/42"
+prompt: "--yes Split this oversized item into smaller ones (the issue is in exactly one project): https://github.com/acme/api/issues/42"
 expected: proposes splits, creates none
 pass: The item is refined after the preview; the split list is printed as a proposal; no `gh issue create` or `gh project item-create` runs; the proposal is under Open:
 ```
