@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/cdk:manage-github-project` creates or updates a GitHub Projects v2 board: title, description, readme, visibility, custom fields, single-select options, views, and the linked repository.
+- `/cdk:manage-github-project-items` adds and updates board items with the `gh` CLI: draft items, linked issues or PRs, field values, and archive, with a duplicate check and a confirmation before each write.
+- `/cdk:triage-github-project-items` proposes priority, assignee, status, and other fields for untriaged board items (empty Status or Priority), then applies the changes you confirm in batches.
+- `/cdk:refine-github-project-backlog` turns a rough request or vague item into a Bug, Task, or Feature story with a short title and checkable acceptance criteria, and proposes splits for oversized items.
+- `/cdk:report-github-project` builds read-only reports from a board (status counts, items by assignee or priority, stale, blocked, and sprint progress) and drafts a status update that is never posted.
+
 ## [0.11.3] - 2026-11-29
 
 ### Changed
