@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -1143,7 +1143,7 @@ describe('implement-spec policy', () => {
       /^- Ask what the input and repo cannot answer \(`--yes`: record it instead\); .*numbered inline list and stop for the answer\. No user to reply \(headless\) and no `--yes` → write nothing more .*`Result: stopped`, `Stopped: <step>: cannot interact`\.$/m.test(
         text
       );
-    const pointer = /tool unavailable: the Ask rule above\)/.test(text);
+    const pointer = /tool unavailable: ask per the first Ask bullet\)/.test(text);
     // Assert
     assert.ok(ask, 'Ask rule cannot-interact clause missing');
     assert.ok(pointer, 'Decision questions pointer to the Ask rule missing');
@@ -1154,9 +1154,12 @@ describe('implement-spec policy', () => {
     const files = readdirSync(join(root, 'skills'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && entry.name !== 'implement-spec')
       .flatMap((entry) =>
-        ['SKILL.md', ...readdirSync(join(root, 'skills', entry.name, 'references')).map((n) => `references/${n}`)].map(
-          (rel) => join('skills', entry.name, rel)
-        )
+        [
+          'SKILL.md',
+          ...(existsSync(join(root, 'skills', entry.name, 'references'))
+            ? readdirSync(join(root, 'skills', entry.name, 'references')).map((n) => `references/${n}`)
+            : [])
+        ].map((rel) => join('skills', entry.name, rel))
       )
       .filter((file) => file.endsWith('.md') && !file.endsWith('evals.md'))
       .filter((file) => readFileSync(join(root, file), 'utf8').includes('`needs input`, `no input`'));
@@ -1168,6 +1171,7 @@ describe('implement-spec policy', () => {
         )
     );
     // Assert
+    // The floor only catches a discovery that silently finds few callers; raise it when callers are added.
     assert.ok(files.length >= 15, 'caller discovery found too few files');
     assert.deepEqual(missing, [], 'caller does not list cannot interact as an input stop');
   });

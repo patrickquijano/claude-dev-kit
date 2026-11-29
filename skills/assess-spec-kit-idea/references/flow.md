@@ -6,7 +6,7 @@
 
 ## Extract
 
-Keep URLs verbatim; intake fetches them under its own trust policy. No idea found → AskUserQuestion for one. None given or a cancelled question → `Result: cancelled`, `Stopped: 2: user cancelled`, print the Output, stop.
+Keep URLs verbatim; intake fetches them under its own trust policy. No idea found → AskUserQuestion for one. None given or a cancelled question → `Result: stopped`, `Stopped: 2: user cancelled`, print the Output, stop.
 
 ## Verdict
 

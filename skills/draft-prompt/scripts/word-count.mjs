@@ -1,5 +1,5 @@
 // Word count for a drafted prompt, read from stdin or `--file`; fenced-code marker lines are not counted.
-// CLI: `word-count.mjs [--limit <n>] [--file <path>] [< prompt.txt]`, JSON `{ok, words, limit}` on stdout; exit 1 when over the limit, 2 on bad arguments.
+// CLI: `word-count.mjs [--limit <n>] [--file <path>] [< prompt.txt]`, JSON `{ok, words, limit}` on stdout; exit 1 when over the limit, 2 on bad arguments or an unreadable `--file`.
 import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -57,7 +57,15 @@ export function main(argv, deps = {}) {
     d.error('usage: word-count.mjs [--limit <positive integer>] [--file <path>] [< prompt.txt]');
     return 2;
   }
-  const words = countWords(file ? d.readFile(file) : d.readStdin());
+  let text;
+  try {
+    text = file ? d.readFile(file) : d.readStdin();
+  } catch (error) {
+    if (!['ENOENT', 'EACCES', 'EISDIR'].includes(error?.code)) throw error;
+    d.error(`word-count.mjs: cannot read input: ${error.code}`);
+    return 2;
+  }
+  const words = countWords(text);
   const ok = words <= limit;
   d.log(JSON.stringify({ ok, words, limit }));
   return ok ? 0 : 1;

@@ -121,7 +121,7 @@ describe('main', () => {
     );
   });
 
-  test('exits 2 on a relative or ..-segment --file path without reading it', () => {
+  test('exits 2 on a relative, ..-segment, spaced, or shell-metacharacter --file path without reading it', () => {
     // Arrange
     const reads = [];
     const read = (argv) => {
@@ -133,50 +133,49 @@ describe('main', () => {
       });
       return { code, ...out };
     };
+    const paths = ['draft.txt', '/s/../etc/passwd', '/s/a b.txt', '/s/$(id).txt'];
     // Act
-    const results = [read(['--file', 'draft.txt']), read(['--file', '/s/../etc/passwd'])];
+    const results = paths.map((path) => read(['--file', path]));
     // Assert
     assert.deepEqual(
       results.map((r) => r.code),
-      [2, 2]
+      [2, 2, 2, 2]
     );
     assert.deepEqual(reads, []);
     assert.deepEqual(
       results.map((r) => r.errors.length),
-      [1, 1]
+      [1, 1, 1, 1]
     );
   });
 
-  test('exits 2 on a --file path with a space without reading it', () => {
+  test('exits 2 with one error line when the --file cannot be read', () => {
     // Arrange
-    const reads = [];
     const out = { logs: [], errors: [] };
+    const readFile = () => {
+      throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+    };
     // Act
-    const code = main(['--file', '/s/a b.txt'], {
-      readFile: (p) => reads.push(p),
+    const code = main(['--file', '/s/none.txt'], {
+      readFile,
       log: (t) => out.logs.push(t),
       error: (t) => out.errors.push(t)
     });
     // Assert
     assert.equal(code, 2);
-    assert.deepEqual(reads, []);
+    assert.deepEqual(out.logs, []);
     assert.equal(out.errors.length, 1);
+    assert.match(out.errors[0], /cannot read input: ENOENT/);
   });
 
-  test('exits 2 on a --file path with shell metacharacters without reading it', () => {
+  test('rethrows a read error that is not an expected condition', () => {
     // Arrange
-    const reads = [];
-    const out = { logs: [], errors: [] };
+    const readFile = () => {
+      throw Object.assign(new Error('boom'), { code: 'EIO' });
+    };
     // Act
-    const code = main(['--file', '/s/$(id).txt'], {
-      readFile: (p) => reads.push(p),
-      log: (t) => out.logs.push(t),
-      error: (t) => out.errors.push(t)
-    });
+    const act = () => main(['--file', '/s/a.txt'], { readFile, log: () => {}, error: () => {} });
     // Assert
-    assert.equal(code, 2);
-    assert.deepEqual(reads, []);
-    assert.equal(out.errors.length, 1);
+    assert.throws(act, /boom/);
   });
 
   test('exits 2 on a missing limit value', () => {
