@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { isAllowed, main } from '../../../../../skills/merge-github-pull-request/scripts/gh-get.mjs';
+import { harness } from '../../gh-get-harness.mjs';
 
 const PARENTS = '.parents | length';
 const SHA = '9f3c2ab41d7e08a5c6b1f2e3d4a5b6c7d8e9f012';
@@ -89,19 +90,6 @@ describe('isAllowed', () => {
 });
 
 describe('main', () => {
-  const harness = (res) => {
-    const out = { calls: [], writes: [], errors: [] };
-    const deps = {
-      run: (args) => {
-        out.calls.push(args);
-        return res;
-      },
-      write: (t) => out.writes.push(t),
-      error: (t) => out.errors.push(t)
-    };
-    return { out, deps };
-  };
-
   test('runs gh api with the endpoint alone, or with the one --jq filter, and prints the body', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: 'ok', stderr: '' });

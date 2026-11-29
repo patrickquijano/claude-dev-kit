@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { isAllowed, main } from '../../../../../skills/open-github-pull-request/scripts/gh-get.mjs';
+import { harness } from '../../gh-get-harness.mjs';
 
 const OK = 'repos/acme/app/contents/.github/pull_request_template.md?ref=main';
 
@@ -65,19 +66,6 @@ describe('isAllowed', () => {
 });
 
 describe('main', () => {
-  const harness = (res) => {
-    const out = { calls: [], writes: [], errors: [] };
-    const deps = {
-      run: (args) => {
-        out.calls.push(args);
-        return res;
-      },
-      write: (t) => out.writes.push(t),
-      error: (t) => out.errors.push(t)
-    };
-    return { out, deps };
-  };
-
   test('runs gh api with the endpoint alone and prints the body', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: '{"type":"file"}', stderr: '' });

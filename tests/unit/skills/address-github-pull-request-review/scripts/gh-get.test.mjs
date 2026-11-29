@@ -6,6 +6,7 @@ import {
   isAllowed,
   main
 } from '../../../../../skills/address-github-pull-request-review/scripts/gh-get.mjs';
+import { harness } from '../../gh-get-harness.mjs';
 
 const BAD = [
   'users',
@@ -18,19 +19,6 @@ const BAD = [
   '%2E%2E/user',
   'graphql'
 ];
-
-const harness = (res = { status: 0, stdout: '{}', stderr: '' }) => {
-  const out = { calls: [], writes: [], errors: [] };
-  const deps = {
-    run: (args) => {
-      out.calls.push(args);
-      return res;
-    },
-    write: (t) => out.writes.push(t),
-    error: (t) => out.errors.push(t)
-  };
-  return { out, deps };
-};
 
 describe('isAllowed', () => {
   test('accepts the user endpoint', () => {

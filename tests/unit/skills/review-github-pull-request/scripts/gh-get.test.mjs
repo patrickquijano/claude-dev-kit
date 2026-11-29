@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { QUERIES, isAllowed, main } from '../../../../../skills/review-github-pull-request/scripts/gh-get.mjs';
+import { harness } from '../../gh-get-harness.mjs';
 
 const SHA_A = 'a'.repeat(40);
 const SHA_B = 'b'.repeat(40);
@@ -30,19 +31,6 @@ const BAD = [
   `repos/acme/app/compare/${SHA_A}....${SHA_B}`,
   `repos/acme/app/compare/${SHA_A}..${SHA_B}`
 ];
-
-const harness = (res = { status: 0, stdout: '{}', stderr: '' }) => {
-  const out = { calls: [], writes: [], errors: [] };
-  const deps = {
-    run: (args) => {
-      out.calls.push(args);
-      return res;
-    },
-    write: (t) => out.writes.push(t),
-    error: (t) => out.errors.push(t)
-  };
-  return { out, deps };
-};
 
 describe('isAllowed', () => {
   test('accepts the read-only endpoints the skill uses', () => {
