@@ -30,7 +30,7 @@ Input: $ARGUMENTS (strip `--yes` first). No request → ask what the action does
 2. **Ask.** Only blocking choices: type, input/output contract, supported runners, publishing. Record every default taken.
 3. **Pick the type.** Per `${CLAUDE_SKILL_DIR}/references/action-types.md`; state the choice and reason in one line.
 4. **Resolve versions.** Per `${CLAUDE_SKILL_DIR}/references/version-resolution.md`.
-5. **Draft.** `action.yml`, scripts, `test-<action-name>.yml`, README (and CHANGELOG if published) from `${CLAUDE_SKILL_DIR}/references/action-types.md`; update as a minimal diff.
+5. **Draft.** `action.yml`, scripts, `test-<action-name>.yml`, and a local action's README from `${CLAUDE_SKILL_DIR}/references/action-types.md`; a standalone action's README and CHANGELOG are not drafted here (step 6 delegates them); update as a minimal diff.
 6. **Write.** Print each file with its purpose, the diff for existing files, resolved versions, permissions, and any `Breaking:` item; then write the files through implement-spec per the Rules, and for a standalone action invoke `cdk:update-readme` and, when published, `cdk:update-changelog` after the last implement-spec round.
 7. **Validate.**
    - Run `node ${CLAUDE_SKILL_DIR}/scripts/check-action.mjs <action dir>` (run, never read) and read its JSON; `yaml: "unverified"` means no yq, python3 with PyYAML, or ruby is installed: list it under `Unverified:`, not as a fix round.

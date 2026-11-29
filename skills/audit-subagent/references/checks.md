@@ -33,7 +33,7 @@
 
 ## Version gates
 
-Gates for F10, T4, and O1; a field used on a Claude Code older than its gate is Unverified for that user.
+Gates for F10, T4, and O1; a field used on a Claude Code older than its gate is Unverified for that user. The rows mirror `## Version gates` in the `cdk:build-subagent` skill's `references/docs-snapshot.md` (Fetched: 2026-11-24); update both together, and refresh them when that snapshot is refreshed.
 
 | Gate     | Feature                                                                                      |
 | -------- | -------------------------------------------------------------------------------------------- |

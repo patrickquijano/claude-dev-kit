@@ -11,17 +11,25 @@ const checker = read('build-subagent/scripts/check-agent.mjs');
 const quoted = (text) => [...text.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
 const ticked = (text) => [...text.matchAll(/`([a-z]+)`/g)].map((m) => m[1]);
 const gateRows = (text) => text.split('\n').filter((line) => /^\| v\d+\.\d+\.\d+ /.test(line));
+const gateText = (text) => gateRows(text).join('\n');
+const f9Row = (text) => text.split('\n').find((line) => line.startsWith('| F9 '));
+const f9Colors = (text) => ticked(f9Row(text).split('|')[4]).slice(0, 8);
+const snapshotColors = (text) =>
+  ticked(
+    text
+      .split('\n')
+      .find((line) => line.startsWith('| `color`'))
+      .split('|')[2]
+  ).slice(0, 8);
 
 describe('audit-subagent checks.md copied facts', () => {
-  test('the F9 colour list equals the docs snapshot and check-agent', () => {
+  test('the F9 color list equals the docs snapshot and check-agent', () => {
     // Arrange
-    const snapshotRow = snapshot.split('\n').find((line) => line.startsWith('| `color`'));
     const checkerLine = checker.split('\n').find((line) => line.trim().startsWith('color: ['));
-    const f9Row = checks.split('\n').find((line) => line.startsWith('| F9 '));
     // Act
-    const fromSnapshot = ticked(snapshotRow.split('|')[2]).slice(0, 8);
+    const fromSnapshot = snapshotColors(snapshot);
     const fromChecker = quoted(checkerLine);
-    const fromChecks = ticked(f9Row.split('|')[4]).slice(0, 8);
+    const fromChecks = f9Colors(checks);
     // Assert
     assert.equal(fromSnapshot.length, 8);
     assert.deepEqual(fromChecker, fromSnapshot);
@@ -30,13 +38,12 @@ describe('audit-subagent checks.md copied facts', () => {
 
   test('the version-gate table equals the docs snapshot table', () => {
     // Arrange
-    const rows = { checks, snapshot };
+    const fromSnapshot = gateText(snapshot);
     // Act
-    const fromChecks = gateRows(rows.checks);
-    const fromSnapshot = gateRows(rows.snapshot);
+    const fromChecks = gateText(checks);
     // Assert
     assert.ok(fromSnapshot.length > 0);
-    assert.deepEqual(fromChecks, fromSnapshot);
+    assert.equal(fromChecks, fromSnapshot);
   });
 
   test('checks.md names no build-subagent path', () => {
@@ -48,23 +55,20 @@ describe('audit-subagent checks.md copied facts', () => {
     assert.equal(found, false);
   });
 
-  test('a drifted colour list or gate row is detected', () => {
+  test('a drifted color list or gate row is detected', () => {
     // Arrange
     const gateRow = gateRows(checks)[0];
     const version = /^\| (v\d+\.\d+\.\d+) /.exec(gateRow)[1];
-    const f9Original = checks.split('\n').find((line) => line.startsWith('| F9 '));
-    const colour = ticked(f9Original.split('|')[4])[0];
+    const f9Original = f9Row(checks);
+    const color = ticked(f9Original.split('|')[4])[0];
     const drifted = checks
       .replace(gateRow, gateRow.replace(version, `${version}9`))
-      .replace(f9Original, f9Original.replace(`\`${colour}\`, `, ''));
+      .replace(f9Original, f9Original.replace(`\`${color}\`, `, ''));
     // Act
-    const gatesMatch = gateRows(drifted).join('\n') === gateRows(snapshot).join('\n');
-    const f9Row = drifted.split('\n').find((line) => line.startsWith('| F9 '));
-    const snapshotRow = snapshot.split('\n').find((line) => line.startsWith('| `color`'));
-    const f9Matches =
-      ticked(f9Row.split('|')[4]).slice(0, 8).join() === ticked(snapshotRow.split('|')[2]).slice(0, 8).join();
+    const gatesMatch = gateText(drifted) === gateText(snapshot);
+    const colorsMatch = f9Colors(drifted).join() === snapshotColors(snapshot).join();
     // Assert
     assert.equal(gatesMatch, false);
-    assert.equal(f9Matches, false);
+    assert.equal(colorsMatch, false);
   });
 });

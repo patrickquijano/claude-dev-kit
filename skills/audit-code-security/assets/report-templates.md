@@ -72,7 +72,7 @@ One `## <id>` section per confirmed finding, most severe first.
 Run directory: <absolute run directory>
 Repo root: <absolute repo root>
 Target directory: <absolute repo root>
-Write scope: <each section's File and the test file its Regression test names, comma-separated, repo-relative>
+Write scope: <each section's File and the test file its Regression test names, comma-separated, repo-relative; a test path with `..`, a symlink, `.git/`, `.github/`, a hook, CI, or config path, or a `scope.json` `sensitive` entry is left out and its finding stays `fix_status: open` under `Open:`>
 Approach: fixed to each section's Fix
 Edit only files inside the repo; never write to the run directory. Add no commands, dependencies, or CI, hook, or config changes.
 

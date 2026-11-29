@@ -65,7 +65,7 @@ Files: Dockerfile (<written | updated | kept>), .dockerignore (<written | update
 Changes: <change — reason>, … | none
 Skipped practices: <item — reason> | none
 Distro: <debian | ubuntu | alpine> (<reason when not Debian slim>)
-Checks: docker build --check <pass | fail | not installed | error (<first line>)>, hadolint <pass | fail | skipped (heredoc) | not installed (`hadolint-probe` finds nothing) | error (<first line>)>, test build <pass | fail | skipped (no docker | review | devcontainer | not asked) | not run (verify cap) | error (<first line>)>
+Checks: docker build --check <pass | fail | not installed | error (<first line>)>, hadolint <pass | fail | skipped (heredoc) | not installed | error (<first line>)>, test build <pass | fail | skipped (no docker | review | devcontainer | not asked) | not run (verify cap) | error (<first line>)>
 Findings: <path:line practice id — fix>, … | none
 Build: docker build --sbom=true --provenance=mode=max -t <name> -f <Dockerfile> <context> (user command; the test image is removed)
 Resolution: <n> resolved, <m> open (see Open) | none | not run
