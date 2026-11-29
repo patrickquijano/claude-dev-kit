@@ -38,14 +38,14 @@ gh project view <number> --owner <owner> --format json
 
 ## Project of an item
 
-Only when no project is named. Schema confirmed by introspection: `ProjectV2Item.project`, `ProjectV2.owner` (`ProjectV2Owner`: `User`, `Organization`), `Issue.projectItems`, `Query.resource`; JSON output shape Unverified until a live run:
+Only when no project is named. Schema confirmed by introspection: `ProjectV2Item.project`, `ProjectV2.owner` (`ProjectV2Owner`: `User`, `Organization`), `Issue.projectItems`, `Query.resource`; output verified by a live read:
 
 ```text
 gh api graphql -f query='query($id:ID!){node(id:$id){... on ProjectV2Item{project{number owner{... on User{login} ... on Organization{login}}}}}}' -f id=<item-node-id>
 gh issue view <n> -R <owner>/<repo> --json projectItems
 ```
 
-The first reads an item node id (`PVTI_…`); the second lists the projects of an issue from its URL (JSON shape Unverified). Exactly one project → use it; none or several → ask, and under `--yes` stop with `Stopped: 3: no project`.
+The first reads an item node id (`PVTI_…`); the second lists the projects of an issue from its URL (live read: `gh issue view --json projectItems` returns only `status` and `title` per item, no project number or owner). Exactly one project → use it; none or several → ask, and under `--yes` stop with `Stopped: 3: no project`.
 
 ## Discover fields
 
