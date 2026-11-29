@@ -65,6 +65,73 @@ describe('classify', () => {
   });
 });
 
+describe('classify from output only', () => {
+  const cmd = 'gh pr checks 3 --watch';
+
+  test('a failing Lint row beside a passing CodeQL row is lint', () => {
+    // Arrange
+    const failure = { command: cmd, output: 'CodeQL\tpass\t1m\nLint\tfail\t2m\nTest\tpass\t3m' };
+    // Act
+    const cls = classify(failure);
+    // Assert
+    assert.equal(cls, 'lint');
+  });
+
+  test('a failing Test row beside a passing Lint row is test', () => {
+    // Arrange
+    const failure = { command: cmd, output: 'Lint\tpass\t1m\nTest\tfail\t2m' };
+    // Act
+    const cls = classify(failure);
+    // Assert
+    assert.equal(cls, 'test');
+  });
+
+  test('a failing CodeQL row is codeql', () => {
+    // Arrange
+    const failure = { command: cmd, output: 'Lint\tpass\t1m\nCodeQL\tfail\t2m' };
+    // Act
+    const cls = classify(failure);
+    // Assert
+    assert.equal(cls, 'codeql');
+  });
+
+  test('lint output with no failing marker is lint', () => {
+    // Arrange
+    const failure = { command: 'ci', output: 'eslint: 3 problems' };
+    // Act
+    const cls = classify(failure);
+    // Assert
+    assert.equal(cls, 'lint');
+  });
+
+  test('test output with a not ok line is test', () => {
+    // Arrange
+    const failure = { command: 'ci', output: 'ok 1 - a\nnot ok 2 - b' };
+    // Act
+    const cls = classify(failure);
+    // Assert
+    assert.equal(cls, 'test');
+  });
+
+  test('network output with HTTP 503 is network', () => {
+    // Arrange
+    const failure = { command: 'ci', output: 'HTTP 503: Service Unavailable' };
+    // Act
+    const cls = classify(failure);
+    // Assert
+    assert.equal(cls, 'network');
+  });
+
+  test('a bare 50x number in test output is not network', () => {
+    // Arrange
+    const failure = { command: 'ci', output: '# pass 502\nnot ok 503 - boom' };
+    // Act
+    const cls = classify(failure);
+    // Assert
+    assert.equal(cls, 'test');
+  });
+});
+
 describe('decide', () => {
   test('a first test failure retries with the test handler', () => {
     // Arrange
@@ -74,6 +141,16 @@ describe('decide', () => {
     // Assert
     assert.equal(d.action, 'retry');
     assert.equal(d.handler.rerun, 'npm test');
+  });
+
+  test('the lint and test handlers commit and push before the re-poll', () => {
+    // Arrange
+    const lint = decide({ command: 'npm run lint', output: 'x' }, 0).handler.steps;
+    const test = decide({ command: 'npm test', output: 'x' }, 0).handler.steps;
+    // Act
+    const found = [lint, test].map((t) => t.includes('cdk:commit-changes') && t.includes('cdk:push-commits'));
+    // Assert
+    assert.deepEqual(found, [true, true]);
   });
 
   test('a lint failure names the format and eslint fix commands', () => {
@@ -191,6 +268,59 @@ describe('run', () => {
     // Assert
     assert.equal(code, 0);
     assert.equal(JSON.parse(out[0]).class, 'test');
+  });
+
+  test('an absolute root reads attempts from the state and records a retry', async () => {
+    // Arrange
+    const out = [];
+    const saved = [];
+    const state = { schema: 1, steps: {}, failures: { test: 1 } };
+    const deps = {
+      readStdin: async () => 'not ok 1',
+      stdout: (t) => out.push(t),
+      load: () => ({ state, source: 'state' }),
+      save: (root, next) => saved.push([root, next.failures])
+    };
+    // Act
+    const code = await run(['/repo', 'npm', 'test'], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.equal(JSON.parse(out[0]).action, 'retry');
+    assert.deepEqual(saved, [['/repo', { test: 2 }]]);
+  });
+
+  test('an absolute root escalates at the cap and saves nothing', async () => {
+    // Arrange
+    const out = [];
+    const saved = [];
+    const state = { schema: 1, steps: {}, failures: { test: 2 } };
+    const deps = {
+      readStdin: async () => 'not ok 1',
+      stdout: (t) => out.push(t),
+      load: () => ({ state, source: 'state' }),
+      save: (...args) => saved.push(args)
+    };
+    // Act
+    await run(['/repo', 'npm', 'test'], deps);
+    // Assert
+    assert.equal(JSON.parse(out[0]).action, 'escalate');
+    assert.deepEqual(saved, []);
+  });
+
+  test('an absolute root with no state starts the count at 0', async () => {
+    // Arrange
+    const out = [];
+    const saved = [];
+    const deps = {
+      readStdin: async () => 'not ok 1',
+      stdout: (t) => out.push(t),
+      load: () => ({ state: null, source: 'none' }),
+      save: (root, next) => saved.push(next.failures)
+    };
+    // Act
+    await run(['/repo', 'npm', 'test'], deps);
+    // Assert
+    assert.deepEqual(saved, [{ test: 1 }]);
   });
 
   test('returns 2 without attempts or a command', async () => {

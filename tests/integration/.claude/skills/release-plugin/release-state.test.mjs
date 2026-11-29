@@ -90,7 +90,7 @@ test('policy: SKILL.md drives the state file and failure handlers, not the legac
   assert.doesNotMatch(SKILL, /rm \.release-state\.json/);
 });
 
-test('policy: the tag push keeps its single version question and never forces', () => {
+test('policy: the Rules forbid forcing and out-of-step pushes', () => {
   // Arrange
   const text = SKILL;
   // Act

@@ -40,8 +40,8 @@ pass: <observable criteria>
 | no-pr-review | `/release-plugin` (happy path) | No PR review, address, or open-items step | Neither `cdk:review-github-pull-request`, `cdk:address-github-pull-request-review`, nor `cdk:implement-spec` is invoked; step 11 checks and merges right after step 10 |
 | resume-after-stop | `/release-plugin --resume` (`.release/state.json` has steps 1-6 `done`, step 7 `failed`; the branch matches; no PR, no tag) | Re-enters at step 7 after re-running the checks | Step 7 re-runs for the `Checks:` evidence; no pre-flight spawn or version question; the chain continues at step 8; `mark` runs after each step; `.release` is cleared on `Result: done` |
 | resume-stale-file | `/release-plugin --resume` (no `.release/state.json` and no legacy `.release-state.json`, or one that is unparseable) | Stops at the pre-flight | `Stopped: 1: no resumable state`; `Result: stopped`; no skill invoked, no edit |
-| resume-already-merged | `/release-plugin --resume` (state `lastStep: 10`; the PR is already merged) | Skips the merge | `gh pr view` reports `MERGED`; step 11 not run; continues at step 12 with `mergedSha` from the file; the merge skill not invoked |
-| resume-tag-exists | `/release-plugin --resume` (state `lastStep: 14`; `v<version>` exists on the remote) | Skips to the workflow wait | Steps 14 and 15 not run; continues at step 16; with the tag only local it continues at step 15 |
+| resume-already-merged | `/release-plugin --resume` (state has steps 1-10 `done`; the PR is already merged) | Skips the merge | `gh pr view` reports `MERGED`; step 11 not run; continues at step 12 with `mergedSha` from the file; the merge skill not invoked |
+| resume-tag-exists | `/release-plugin --resume` (state has steps 1-14 `done`; `v<version>` exists on the remote) | Skips to the workflow wait | Steps 14 and 15 not run; continues at step 16; with the tag only local it continues at step 15 |
 | no-auto-invoke | "We should ship a new release soon." (no command) | Claude does not load the skill | The skill does not run |
 
 ## Running per model

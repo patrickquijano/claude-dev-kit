@@ -84,4 +84,35 @@ describe('release.yml job split', () => {
     assert.ok(revParse < compare, 'release must compare the rev-parse result');
     assert.ok(compare !== -1 && compare < create, 'release must assert before gh release create');
   });
+
+  test('both checkouts pin persist-credentials false', () => {
+    // Arrange
+    const jobs = ['verify', 'release'].map(job);
+    // Act
+    const pinned = jobs.map((j) => j.split('\n').filter((l) => l.trim() === 'persist-credentials: false').length);
+    const checkouts = jobs.map((j) => j.split('\n').filter((l) => l.includes('uses: actions/checkout@')).length);
+    // Assert
+    assert.deepEqual(checkouts, [1, 1]);
+    assert.deepEqual(pinned, [1, 1]);
+  });
+
+  test('the workflow and each job grant exactly one permission', () => {
+    // Arrange
+    const top = workflow.slice(0, workflow.indexOf('\njobs:\n'));
+    const block = (text) => {
+      const lines = text.split('\n');
+      const at = lines.findIndex((l) => l.trim() === 'permissions:');
+      if (at === -1) return [];
+      const entries = [];
+      for (const l of lines.slice(at + 1)) {
+        if (!/^ {2,}[a-z-]+: \w+$/.test(l)) break;
+        entries.push(l.trim());
+      }
+      return entries;
+    };
+    // Act
+    const found = [block(top), block(job('verify')), block(job('release'))];
+    // Assert
+    assert.deepEqual(found, [['contents: read'], ['contents: read'], ['contents: write']]);
+  });
 });

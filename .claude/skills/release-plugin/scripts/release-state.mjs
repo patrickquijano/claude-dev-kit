@@ -115,8 +115,9 @@ export function loadState(root, deps = defaults) {
 
 // Writes the state under `root` and removes the legacy file once the new one exists.
 export function saveState(root, state, deps = defaults) {
+  const text = `${JSON.stringify(validateState(state), null, 2)}\n`;
   deps.mkdir(inside(root, '.release'));
-  deps.writeFile(inside(root, STATE_PATH), `${JSON.stringify(validateState(state), null, 2)}\n`);
+  deps.writeFile(inside(root, STATE_PATH), text);
   deps.rm(inside(root, LEGACY_PATH));
 }
 
@@ -124,19 +125,26 @@ export function saveState(root, state, deps = defaults) {
 export function run(argv, deps = defaults) {
   const [root, cmd, ...rest] = argv;
   if (!root) return 2;
+  if (cmd === 'clear') return (deps.rm(inside(root, '.release')), deps.rm(inside(root, LEGACY_PATH)), 0);
+  if (cmd === 'mark') {
+    const [step, status, outputs] = rest;
+    if (step === undefined || status === undefined) return 2;
+    let state = null;
+    try {
+      state = loadState(root, deps).state;
+    } catch (err) {
+      // A corrupt or schema-invalid file is replaced by the new state, so a run can always record its steps.
+      if (!(err instanceof SyntaxError || err instanceof TypeError)) throw err;
+    }
+    const next = markStep(state ?? emptyState(), Number(step), status, { outputs: outputs ? JSON.parse(outputs) : {} });
+    saveState(root, next, deps);
+    return 0;
+  }
   const { state, source } = loadState(root, deps);
   if (cmd === 'show') return (deps.stdout(`${JSON.stringify({ source, state })}\n`), 0);
   if (cmd === 'resume') {
     if (!state) return (deps.stdout(`${JSON.stringify({ source, resume: null })}\n`), 1);
     return (deps.stdout(`${JSON.stringify({ source, resume: resumePoint(state) })}\n`), 0);
-  }
-  if (cmd === 'clear') return (deps.rm(inside(root, '.release')), deps.rm(inside(root, LEGACY_PATH)), 0);
-  if (cmd === 'mark') {
-    const [step, status, outputs] = rest;
-    if (step === undefined || status === undefined) return 2;
-    const next = markStep(state ?? emptyState(), Number(step), status, { outputs: outputs ? JSON.parse(outputs) : {} });
-    saveState(root, next, deps);
-    return 0;
   }
   return 2;
 }

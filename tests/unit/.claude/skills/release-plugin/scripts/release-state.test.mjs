@@ -251,6 +251,7 @@ describe('inside, loadState, saveState', () => {
     // Assert
     assert.throws(act, TypeError);
     assert.deepEqual(log.writes, {});
+    assert.deepEqual(log.mkdir, []);
   });
 });
 
@@ -293,6 +294,58 @@ describe('run', () => {
     // Assert
     assert.equal(code, 0);
     assert.deepEqual(log.rm, ['/repo/.release', '/repo/.release-state.json']);
+  });
+
+  test('clear removes both paths even when the state file is corrupt', () => {
+    // Arrange
+    const { deps, log } = makeDeps({ '/repo/.release/state.json': 'nope' });
+    // Act
+    const code = run([ROOT, 'clear'], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.deepEqual(log.rm, ['/repo/.release', '/repo/.release-state.json']);
+  });
+
+  test('mark starts from an empty state when the state file is corrupt', () => {
+    // Arrange
+    const { deps, log } = makeDeps({ '/repo/.release/state.json': '{"schema":1,"steps":{}}' });
+    // Act
+    const code = run([ROOT, 'mark', '3', 'done'], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.equal(JSON.parse(log.writes['/repo/.release/state.json']).steps[3].status, 'done');
+  });
+
+  test('mark still rethrows an error that is not a corrupt file', () => {
+    // Arrange
+    const { deps } = makeDeps();
+    deps.readFile = () => {
+      throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    };
+    // Act
+    const act = () => run([ROOT, 'mark', '1', 'done'], deps);
+    // Assert
+    assert.throws(act, /denied/);
+  });
+
+  test('show prints the source and the state', () => {
+    // Arrange
+    const { deps, log } = makeDeps({ '/repo/.release/state.json': JSON.stringify(emptyState()) });
+    // Act
+    const code = run([ROOT, 'show'], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.equal(JSON.parse(log.out[0]).source, 'state');
+  });
+
+  test('show prints none and a null state when no file exists', () => {
+    // Arrange
+    const { deps, log } = makeDeps();
+    // Act
+    const code = run([ROOT, 'show'], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.deepEqual(JSON.parse(log.out[0]), { source: 'none', state: null });
   });
 
   test('unknown command, missing root, and bare mark exit 2', () => {

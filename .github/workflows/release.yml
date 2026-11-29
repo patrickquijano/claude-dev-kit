@@ -19,8 +19,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-    env:
-      TAG: ${{ github.ref_name }}
     steps:
       - name: Check out tagged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
