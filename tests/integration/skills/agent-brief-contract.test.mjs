@@ -204,6 +204,7 @@ describe('cdk agent briefs in skills match each agent declared inputs', () => {
   test('every brief supplies the required inputs of its kind', () => {
     // Arrange
     const bad = [];
+    let checked = 0;
     // Act
     for (const t of tokens) {
       if (t.pointer) continue;
@@ -214,11 +215,13 @@ describe('cdk agent briefs in skills match each agent declared inputs', () => {
       for (const v of t.values) {
         const patterns = table[v] ?? (v === 'kind' && agent === 'code-reviewer' ? area : undefined);
         if (!patterns) continue;
+        checked++;
         const absent = patterns.filter((re) => !re.test(text)).map((re) => re.source);
         if (absent.length > 0) bad.push(`${t.rel}:${t.line} ${agent} kind ${v} lacks ${absent.join(', ')}`);
       }
     }
     // Assert
+    assert.ok(checked > 0, 'no brief was checked');
     assert.deepEqual(bad, []);
   });
 });

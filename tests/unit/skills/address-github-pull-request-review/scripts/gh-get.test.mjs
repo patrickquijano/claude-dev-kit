@@ -93,6 +93,7 @@ describe('main', () => {
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(out.errors, ['gh: HTTP 401']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('exits 2 without running gh for a disallowed endpoint', () => {
@@ -168,6 +169,7 @@ describe('graphql mode', () => {
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(out.errors, ['gh: HTTP 502']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('rejects prototype names, mutation, and unknown query names with no run', () => {

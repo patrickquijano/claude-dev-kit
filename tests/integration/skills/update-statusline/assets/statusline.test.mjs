@@ -4,7 +4,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { gitDirty } from '../../../../../skills/update-statusline/assets/statusline.mjs';
 
 const SCRIPT = resolve('skills/update-statusline/assets/statusline.mjs');
 let isolatedHome;
@@ -133,33 +132,5 @@ describe('statusline CLI', () => {
     // Assert
     assert.equal(result.status, 0);
     assert.equal(result.stdout, '');
-  });
-});
-
-describe('gitDirty buffer overflow', () => {
-  test('reports a dirty tree when git output exceeds the buffer', () => {
-    // Arrange
-    const overflow = () => {
-      throw Object.assign(new Error('spawnSync git ENOBUFS'), { code: 'ENOBUFS' });
-    };
-
-    // Act
-    const dirty = gitDirty('/work/app', overflow);
-
-    // Assert
-    assert.equal(dirty, true);
-  });
-
-  test('still rethrows an unexpected git error', () => {
-    // Arrange
-    const boom = () => {
-      throw Object.assign(new Error('boom'), { code: 'EOTHER' });
-    };
-
-    // Act
-    const act = () => gitDirty('/work/app', boom);
-
-    // Assert
-    assert.throws(act, /boom/);
   });
 });

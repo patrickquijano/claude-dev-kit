@@ -108,6 +108,7 @@ describe('main', () => {
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(out.errors, ['gh: Not Found (HTTP 404)']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('exits 2 without running gh for a disallowed endpoint', () => {

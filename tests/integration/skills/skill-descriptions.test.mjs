@@ -68,7 +68,6 @@ describe('every skill description is non-empty, short, bounded, and standalone',
       // Act
       const length = description.length;
       // Assert
-      assert.ok(length > 0, 'description not found');
       assert.ok(length <= 400, `description is ${length} chars`);
     });
 

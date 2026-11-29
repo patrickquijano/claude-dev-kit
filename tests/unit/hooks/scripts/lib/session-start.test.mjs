@@ -98,6 +98,15 @@ test('instructionsLine finds CLAUDE.md at the root', () => {
   assert.match(result, /^Project instructions found/);
 });
 
+test('instructionsLine finds .claude/CLAUDE.md', () => {
+  // Arrange
+  const exists = (path) => path === '/repo/.claude/CLAUDE.md';
+  // Act
+  const result = instructionsLine('/repo', exists);
+  // Assert
+  assert.match(result, /^Project instructions found/);
+});
+
 test('instructionsLine finds a .claude/rules directory', () => {
   // Arrange
   const exists = (path) => path === '/repo/.claude/rules';

@@ -141,17 +141,23 @@ describe('main', () => {
     // Arrange
     const { out, deps } = harness({ status: 1, stdout: '', stderr: '\ngh: Not Found (HTTP 404)\nmore' });
     // Act
-    const code = main([OK[1]], deps);
+    const code = main(['repos/acme/app/contents/CHANGELOG.md?ref=main'], deps);
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(out.errors, ['gh: Not Found (HTTP 404)']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('exits 2 without running gh for a disallowed endpoint', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: '', stderr: '' });
     // Act
-    const codes = [main([BAD[0]], deps), main([BAD[1]], deps), main([BAD[8]], deps), main([BAD[10]], deps)];
+    const codes = [
+      main(['user'], deps),
+      main(['-X'], deps),
+      main(['repos/acme/app/contents/../x?ref=main'], deps),
+      main(['repos/acme/app/contents/a/%2E%2E/x?ref=main'], deps)
+    ];
     // Assert
     assert.deepEqual(codes, [2, 2, 2, 2]);
     assert.deepEqual(out.calls, []);

@@ -130,6 +130,7 @@ describe('main', () => {
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(out.errors, ['gh: Not Found (HTTP 404)']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('exits 1 with a fallback message when gh fails with no stderr', () => {
@@ -140,6 +141,7 @@ describe('main', () => {
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(out.errors, ['gh exited 4']);
+    assert.deepEqual(out.writes, []);
   });
 
   test('exits 2 without running gh for a disallowed endpoint or filter pair', () => {
