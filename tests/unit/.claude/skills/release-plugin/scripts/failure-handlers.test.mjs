@@ -316,7 +316,7 @@ describe('run', () => {
       readStdin: async () => 'not ok 1',
       stdout: (t) => out.push(t),
       load: () => ({ state: null, source: 'none' }),
-      save: (root, next) => saved.push(next.failures)
+      save: (_root, next) => saved.push(next.failures)
     };
     // Act
     await run(['/repo', 'npm', 'test'], deps);

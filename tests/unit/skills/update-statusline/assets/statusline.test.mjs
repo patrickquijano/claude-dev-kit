@@ -324,7 +324,7 @@ describe('gitBranch', () => {
 
   test('falls back to the short hash on a detached HEAD', () => {
     // Arrange
-    const run = (command, args) => {
+    const run = (_command, args) => {
       if (args.includes('symbolic-ref')) {
         throw failure({ status: 128 });
       }
@@ -379,7 +379,7 @@ describe('gitBranch', () => {
 
   test('rethrows an unexpected error from the fallback', () => {
     // Arrange
-    const run = (command, args) => {
+    const run = (_command, args) => {
       if (args.includes('symbolic-ref')) {
         throw failure({ status: 128 });
       }

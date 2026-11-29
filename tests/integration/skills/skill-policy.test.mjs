@@ -47,13 +47,13 @@ describe('skill policy', () => {
       assert.equal(empty, false, 'allowed-tools must be a single-line value, not a list or block scalar');
     });
 
-    test(`${name} does not grant node -e`, () => {
+    test(`${name} does not grant node -e, --eval, -p, or --print`, () => {
       // Arrange
       const granted = /\bnode\s+(-e|--eval|-p|--print)\b/.test(tools);
       // Act
       const none = !granted;
       // Assert
-      assert.ok(none, 'allowed-tools grants node -e');
+      assert.ok(none, 'allowed-tools grants node -e, --eval, -p, or --print');
     });
 
     test(`${name} does not combine a take-Recommended line with a write-nothing line`, () => {
@@ -382,18 +382,16 @@ describe('skill policy', () => {
 
     test('the Rules-only askers are real skills', () => {
       // Arrange
-      const listed = rulesOnlyAskers;
       // Act
-      const missing = listed.filter((name) => !names.includes(name));
+      const missing = rulesOnlyAskers.filter((name) => !names.includes(name));
       // Assert
       assert.deepEqual(missing, []);
     });
 
     test('the known non-askers are not detected as askers', () => {
       // Arrange
-      const listed = nonAskers;
       // Act
-      const wrong = listed.filter((name) => asksUser(skillText(name)));
+      const wrong = nonAskers.filter((name) => asksUser(skillText(name)));
       // Assert
       assert.deepEqual(wrong, []);
     });
