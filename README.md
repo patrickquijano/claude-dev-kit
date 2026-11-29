@@ -4,7 +4,7 @@ Claude Code plugin providing a development kit — skills, custom agents, and ho
 
 Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pull requests, reviews, releases) plus skill, README, and CLAUDE.md authoring with scored rubrics, so Claude follows the same conventions in every repository.
 
-> **Status:** pre-1.0 (v0.11.3). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
+> **Status:** pre-1.0 (v0.11.4). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 - [Compatibility](#compatibility)
 - [Install](#install)
@@ -20,7 +20,7 @@ Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pu
 - [Claude Code](https://code.claude.com/docs) CLI (`claude`).
 - Git; commit and rebase skills sign commits when signing is configured. `/cdk:setup-git` SSH signing needs Git 2.34+; OpenPGP needs GnuPG.
 - [`glab`](https://gitlab.com/gitlab-org/cli) CLI, authenticated, optional: `/cdk:commit-changes` and `/cdk:rebase-onto` use it to look up GitLab protected branches and merge requests; the GitLab merge request skills and `/cdk:create-gitlab-issue` use it when the GitLab MCP server is not connected.
-- [`gh`](https://cli.github.com/) CLI, authenticated, for the pull request skills, `/cdk:create-github-release`, and `/cdk:create-github-issue` when the GitHub MCP server is not connected.
+- [`gh`](https://cli.github.com/) CLI, authenticated, for the pull request skills, `/cdk:create-github-release`, and `/cdk:create-github-issue` when the GitHub MCP server is not connected; always for the GitHub Projects skills (`/cdk:manage-github-project`, `/cdk:manage-github-project-items`, `/cdk:triage-github-project-items`, `/cdk:refine-github-project-backlog`, `/cdk:report-github-project`), whose token needs the `project` scope for writes (`gh auth refresh -s project`) or `read:project` for read-only runs.
 - GitHub and GitLab MCP servers optional: skills call their tools first and fall back to `gh`/`glab` when a server is not connected or errors.
 - [`uv`](https://docs.astral.sh/uv/) for `/cdk:setup-spec-kit` when `specify` is not installed; `uv` or `pipx` (Python 3.10+) for `/cdk:setup-graphify` when `graphify` is not installed; `uv` (`uvx`) or `pipx` optional for `/cdk:update-dependabot` schema checks, without either it uses a manual checklist.
 - Node.js with npm, pnpm, yarn, or bun for `/cdk:setup-husky`, `/cdk:setup-nextjs-app` (Node.js at least the version in Next.js `engines.node`), and the npm tools of `/cdk:setup-formatters` and `/cdk:setup-linters`; Node.js alone for `/cdk:update-statusline`. Node.js 22 or newer for `/cdk:audit-code-security`. Node.js 20.1 or newer for `/cdk:update-rules`.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-11-29
+
 ### Added
 
 - `/cdk:manage-github-project` creates or updates a GitHub Projects v2 board: title, description, readme, visibility, custom fields, single-select options, views, and the linked repository.
@@ -758,7 +760,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.3...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.4...HEAD
+[0.11.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.3...v0.11.4
 [0.11.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.2...v0.11.3
 [0.11.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.0...v0.11.1
