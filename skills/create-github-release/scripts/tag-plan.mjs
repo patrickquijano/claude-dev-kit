@@ -1,4 +1,4 @@
-// Tag candidates for create-github-release: the tag convention, the latest stable version, and the next patch, minor, major, and pre-release tags, each flagged with whether the changelog has its section.
+// Tag candidates for create-github-release: the tag convention, the latest stable version, the pushed tags with no release, and the next patch, minor, major, and pre-release tags, each flagged with whether the changelog has its section.
 // CLI: reads `{tags, releases, commits, labels, changelogVersions, today}` JSON on stdin; JSON on stdout, exit 0 = a plan and 1 = a stop code. No git or network access.
 import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -167,11 +167,35 @@ export function candidates({ tags, convention, changelogVersions = [], today }) 
   }));
 }
 
+// Pushed SemVer tags with no release, newest first, as `{tag, version, pre, hasSection}`; `releases` holds tag names.
+export function unreleasedTags({ tags, releases = [], changelogVersions = [] }) {
+  return tags
+    .map(parseTag)
+    .filter((p) => p && !releases.includes(p.tag))
+    .sort((a, b) => compareTags(b, a))
+    .map((p) => ({
+      tag: p.tag,
+      version: p.version,
+      pre: p.pre.length > 0,
+      hasSection: changelogVersions.includes(p.version)
+    }));
+}
+
 // The whole plan for the tag question; a stop code when the input is not usable.
 export function planTags(input) {
-  const { tags, commits = [], labels = [], changelogVersions = [], today } = input ?? {};
-  if (!Array.isArray(tags) || !Array.isArray(commits) || !Array.isArray(labels) || !Array.isArray(changelogVersions))
-    return fail('bad-input', '`tags`, `commits`, `labels`, `changelogVersions` must be arrays', 'pass the JSON shape');
+  const { tags, releases = [], commits = [], labels = [], changelogVersions = [], today } = input ?? {};
+  if (
+    !Array.isArray(tags) ||
+    !Array.isArray(releases) ||
+    !Array.isArray(commits) ||
+    !Array.isArray(labels) ||
+    !Array.isArray(changelogVersions)
+  )
+    return fail(
+      'bad-input',
+      '`tags`, `releases`, `commits`, `labels`, `changelogVersions` must be arrays',
+      'pass the JSON shape'
+    );
   const names = tags.filter((t) => typeof t === 'string' && t);
   const convention = detectConvention(names);
   if (convention.scheme === 'calver' && !validDay(today))
@@ -181,6 +205,11 @@ export function planTags(input) {
     ok: true,
     convention: { prefix: convention.prefix, scheme: convention.scheme, style: convention.style },
     latestStable: latest ? latest.tag : null,
+    unreleased: unreleasedTags({
+      tags: names,
+      releases: releases.filter((r) => typeof r === 'string'),
+      changelogVersions
+    }),
     candidates: candidates({ tags: names, convention, changelogVersions, today }),
     signals: signals(commits, labels)
   };

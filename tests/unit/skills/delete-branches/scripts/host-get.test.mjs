@@ -48,6 +48,17 @@ describe('isAllowed', () => {
     assert.deepEqual(results, [false, false, false]);
   });
 
+  test('rejects a dot segment in the path', () => {
+    // Act
+    const results = [
+      isAllowed('github', 'repos/./api/branches?protected=true'),
+      isAllowed('github', 'repos/acme/./rules/branches/main'),
+      isAllowed('gitlab', 'projects/./protected_branches')
+    ];
+    // Assert
+    assert.deepEqual(results, [false, false, false]);
+  });
+
   test('rejects an encoded path traversal in either case', () => {
     // Act
     const results = [

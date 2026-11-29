@@ -89,6 +89,17 @@ describe('main', () => {
     assert.deepEqual(out.writes, ['{"type":"file"}']);
   });
 
+  test('runs gh api for a directory template path with a release ref', () => {
+    // Arrange
+    const endpoint = 'repos/acme/app/contents/.github/PULL_REQUEST_TEMPLATE?ref=release/1.x';
+    const { out, deps } = harness({ status: 0, stdout: '[]', stderr: '' });
+    // Act
+    const code = main([endpoint], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.deepEqual(out.calls, [['api', endpoint]]);
+  });
+
   test('exits 1 with the first stderr line when gh fails', () => {
     // Arrange
     const { out, deps } = harness({ status: 1, stdout: '', stderr: '\ngh: Not Found (HTTP 404)\nmore' });

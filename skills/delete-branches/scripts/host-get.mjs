@@ -33,6 +33,7 @@ export function isAllowed(kind, endpoint) {
   return (
     Object.hasOwn(ENDPOINTS, kind) &&
     !endpoint.includes('..') &&
+    !endpoint.split('?')[0].split('/').includes('.') &&
     !/%2e/i.test(endpoint) &&
     ENDPOINTS[kind].some((re) => re.test(endpoint))
   );

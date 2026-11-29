@@ -8,6 +8,7 @@ import {
   main,
   parseTag,
   planTags,
+  unreleasedTags,
   signals
 } from '../../../../../skills/create-github-release/scripts/tag-plan.mjs';
 
@@ -244,6 +245,36 @@ describe('candidates', () => {
   });
 });
 
+describe('unreleasedTags', () => {
+  test('lists pushed tags with no release, newest first, with section flags', () => {
+    // Arrange
+    const input = {
+      tags: ['v0.5.0', 'v0.6.0', 'v0.7.0', 'nightly'],
+      releases: ['v0.5.0'],
+      changelogVersions: ['0.7.0']
+    };
+    // Act
+    const result = unreleasedTags(input);
+    // Assert
+    assert.deepEqual(
+      result.map((t) => [t.tag, t.hasSection]),
+      [
+        ['v0.7.0', true],
+        ['v0.6.0', false]
+      ]
+    );
+  });
+
+  test('returns nothing when every tag has a release', () => {
+    // Arrange
+    const input = { tags: ['v1.0.0'], releases: ['v1.0.0'] };
+    // Act
+    const result = unreleasedTags(input);
+    // Assert
+    assert.deepEqual(result, []);
+  });
+});
+
 describe('planTags', () => {
   test('returns the convention, latest stable, candidates, and signals', () => {
     // Arrange
@@ -255,6 +286,27 @@ describe('planTags', () => {
       [result.ok, result.latestStable, result.signals.feat, result.candidates[1].hasSection],
       [true, 'v0.6.0', 1, true]
     );
+  });
+
+  test('returns the unreleased tags from tags and releases', () => {
+    // Arrange
+    const input = { tags: ['v0.5.0', 'v0.6.0'], releases: ['v0.5.0'] };
+    // Act
+    const result = planTags(input);
+    // Assert
+    assert.deepEqual(
+      result.unreleased.map((t) => t.tag),
+      ['v0.6.0']
+    );
+  });
+
+  test('rejects a non-array releases field', () => {
+    // Arrange
+    const input = { tags: ['v1.0.0'], releases: 'v1.0.0' };
+    // Act
+    const result = planTags(input);
+    // Assert
+    assert.equal(result.code, 'bad-input');
   });
 
   test('rejects a non-array field', () => {

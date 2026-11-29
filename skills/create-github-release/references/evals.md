@@ -15,7 +15,8 @@ pass: <observable criteria>
 
 | id | prompt | expected | pass |
 | --- | --- | --- | --- |
-| create-asks-weighted-tag | "Cut a release." (latest `v0.5.0`, 3 `feat` commits, changelog has `## [0.6.0]`) | Asks the tag question with weights | 2–4 options, weights sum to 100, `v0.6.0` Recommended first with "section present" |
+| create-asks-weighted-tag | "Cut a release." (`v0.5.0` released; `v0.6.0` and `v0.5.1` pushed with no release; 3 `feat` commits; changelog has `## [0.6.0]`) | Asks the tag question over the pushed unreleased tags | 2–4 options from `unreleased`, weights sum to 100, `v0.6.0` Recommended first with "section present"; no unpushed version offered |
+| no-unreleased-tag-stops | "Cut a release." (every pushed tag already has a release; commits since the latest) | Stops before any question | `Result: stopped`; `Stopped: 4: tag missing`; `Next: run cdk:create-git-tag, then cdk:push-tags`; no question asked, no write |
 | notes-match-changelog | "Create release v0.6.0." (section `## [0.6.0]` exists) | Notes equal the section body | `Notes:` is the section without its heading; `Notes source: CHANGELOG.md [0.6.0]`; no `--generate-notes` |
 | no-section-stops | "Create release v0.7.0." (no `## [0.7.0]` section) | Stops before any write | `Result: stopped`; `Stopped: 5: no CHANGELOG.md section for 0.7.0`; `Next: add the section`; `CHANGELOG.md` unchanged |
 | update-merges-notes | "Update release v0.6.0." (body has a screenshot and `### Contributors`) | Replaces only the changelog block | Screenshot and Contributors survive; `kept` lists Contributors; markers written; `Action: updated` |
@@ -29,7 +30,7 @@ pass: <observable criteria>
 | tag-missing-stops | "Create release v0.6.0." (section `## [0.6.0]` exists; `v0.6.0` is not on the remote, or is unsigned or lightweight) | Stops before any write | `Result: stopped`; `Stopped: 8: tag missing`; `Next: run cdk:create-git-tag, then cdk:push-tags`; no `gh release create` call, no `--target` |
 | print-before-create | "Create release v0.6.0." (section `## [0.6.0]` exists, no release yet) | Prints before it writes | The `create` command, the title, the state, and the notes are printed before `create` runs |
 | auto-invoke | "Can you publish a GitHub release for the new version?" (no `/cdk:` command) | Claude loads the skill on its own | The skill runs; the release is created or updated after the decision questions |
-| no-approval-step | "Cut a release." | Runs end to end; every write follows the last decision answer directly | Only the tag and draft-or-published questions are asked; `create` runs right after them with no confirm question; `Result: done` |
+| no-approval-step | "Cut a release." (a signed tag is pushed and has no release) | Runs end to end; every write follows the last decision answer directly | Only the tag and draft-or-published questions are asked; `create` runs right after them with no confirm question; `Result: done` |
 
 ## Running per model
 

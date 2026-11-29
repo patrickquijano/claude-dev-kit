@@ -13,7 +13,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 ## Rules
 
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
-- Use the `gh` CLI for every release read and write; use `gh api` only as `${CLAUDE_SKILL_DIR}/references/gh-api-fallback.md` says; only the `gh-get.mjs` GET reads are granted, and every `gh api` write (and `gh release create` or `edit`) is not in `allowed-tools` and prompts.
+- Use the `gh` CLI for every release read and write; use `gh api` only as `${CLAUDE_SKILL_DIR}/references/gh-api-fallback.md` says.
+- Which calls are granted and which prompt: `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one.
 - No-ask rule: AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact` (`<step>` is the first asking step). Only `--yes` takes the Recommended option; a question with none (close call) → stop there, write nothing.
 - Notes and bodies always go through scratch files (`--notes-file`), never inline; the notes come from the version's `CHANGELOG.md` section, never from generated notes. This skill never edits `CHANGELOG.md`.
@@ -28,12 +29,12 @@ Input: $ARGUMENTS (strip `--yes` first)
 1. **Tooling.** Run `gh-version`, `auth`, `help-create`, `help-edit` from `${CLAUDE_SKILL_DIR}/references/commands.md` and confirm each needed flag exists. A missing `gh` or flag → that operation goes through the fallback; neither works → `Stopped: 1: no gh and no gh api`, saying how to install `gh` and run `gh auth login`.
 2. **Target.** A release URL → owner, repo, tag. A numeric ID → `release-view` through the fallback `Get by ID`. A tag or no input → owner and repo from `origin` (none or several remotes → ask). A release for the tag exists → update path, else create path.
 3. **Context.** Run `tags`, `releases`, `repo-view` (`viewerPermission` below `WRITE` → `Stopped: 3: viewerPermission <permission> below WRITE`), `compare` (from the latest release tag to `<default>`), `prs`, `changelog-file` at `<default>` then `versions`, `workflows`, `immutable`, and the asset count from `release-view`. No `CHANGELOG.md` → `Stopped: 3: no CHANGELOG.md`. Write `tag-input.json` and run `tag-plan`.
-4. **Tag** (create path; skipped for a user-supplied existing tag). Read `${CLAUDE_SKILL_DIR}/references/weighting.md`. No commits since the latest release → say so and include a `Stop` option. Ask 2–4 candidates with weights, each with its evidence (including whether a `## [x.y.z]` section exists and whether the tag is in the `tags` result) and trade-off. A chosen tag that already has a release → update path.
+4. **Tag** (create path; skipped for a user-supplied existing tag). Read `${CLAUDE_SKILL_DIR}/references/weighting.md`. No commits since the latest release → say so and include a `Stop` option. Candidates are only pushed tags in the `tags` result that have no release in `releases`, newest first; the latest unreleased tag is Recommended. Ask 2–4 candidates with weights, each with its evidence (including whether a `## [x.y.z]` section exists) and trade-off. None → `Result: stopped`, `Stopped: 4: tag missing`, `Next: run cdk:create-git-tag, then cdk:push-tags` (the `tag-plan` candidates name the next version), before any question; a `Stop` option carries the same `Next:`. A chosen tag that already has a release → update path.
 5. **Notes.** The title is the tag. Fetch `CHANGELOG.md` at the tag when it is in the `tags` result, else at `<default>`, run `notes-section` for the version, and write `notes` to the scratch notes file. No section → `Result: stopped`, `Stopped: 5: no CHANGELOG.md section for <version>`, `Next: add the section`.
 6. **State.** Ask published or draft with weights per `weighting.md` (tag exists, immutable, assets pending, pre-release suffix, workflow triggers, notes need review). Update path: add `Keep current`.
 7. **Flags.** `--prerelease` for a SemVer pre-release suffix; omit `--latest`.
-8. **Create.** The tag must already exist as a signed annotated tag pushed to `origin`: run `tag-verify`; not in the `tags` result, or `tag-verify` failing → `Result: stopped`, `Stopped: 8: tag missing`, `Next: run cdk:create-git-tag, then cdk:push-tags`; create nothing. Otherwise print the `create` command, the title, the state, and the notes first, then run `create` with `--verify-tag` and never `--target`, plus `--title <tag> --notes-file <scratch>` and `[--draft] [--prerelease]`.
-9. **Update.** Run `release-view` and write its `body` to `<scratch>/body.md`, then run `notes-merge`. A stop code → `Result: stopped`, `Stopped: 9: bad-markers` (the body has an unpaired changelog marker; `Next: fix the markers in the release body`) or `Stopped: 9: no-file` (the body or notes file is missing); edit nothing. Otherwise write `merged` to `<scratch>/merged.md`, print the `edit` command, the title, the state, and the merged notes, then run `edit` with `--title <tag> --notes-file <scratch>/merged.md [--draft=<bool>] [--prerelease=<bool>]`. Immutable edit error → report the error line and return to step 4 as a create-path tag choice with the next tag (the existing release stays untouched), at most 2 rounds.
+8. **Create.** The tag must already exist as a signed annotated tag pushed to `origin`: not in the `tags` result → `Result: stopped`, `Stopped: 8: tag missing`, `Next: run cdk:create-git-tag, then cdk:push-tags`; create nothing. In the result, run `tag-local-sha`: failing → `Stopped: 8: tag not fetched locally`, `Next: run git fetch origin tag <tag>, then rerun`. Then run `tag-verify`: failing → `Stopped: 8: tag missing` (lightweight or unsigned), same `Next:`. Then compare the `tag-local-sha` output with the sha of the `refs/tags/<tag>` line in `tags`: different → `Stopped: 8: tag differs from origin`, `Next: run cdk:push-tags after fixing the tag`; create nothing. Otherwise print the `create` command, the title, the state, and the notes first, then run `create` with `--verify-tag` and never `--target`, plus `--title <tag> --notes-file <scratch>` and `[--draft] [--prerelease]`.
+9. **Update.** Run `release-view` and write its `body` to `<scratch>/body.md`, then run `notes-merge`. A stop code → `Result: stopped`, `Stopped: 9: bad-markers` (the body has an unpaired changelog marker; `Next: fix the markers in the release body`) or `Stopped: 9: no-file` (the body or notes file is missing); edit nothing. Otherwise write `merged` to `<scratch>/merged.md`, print the `edit` command, the title, the state, and the merged notes, then run `edit` with `--title <tag> --notes-file <scratch>/merged.md [--draft=<bool>] [--prerelease=<bool>]`. Immutable edit error → report the error line and return to step 4 to choose another pushed tag with no release (the existing release stays untouched; none → `Stopped: 4: tag missing` with its `Next:`), at most 2 rounds.
 10. **Report.** Run `release-view` once more and print the Output.
 
 ## Files
@@ -52,7 +53,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 Repo: <owner>/<repo>
 Release: <url> | not created
 Action: created | updated | none
-Tag: <tag> (signed, pushed)
+Tag: <tag> (signed, pushed) | <tag> (not verified) | none
 Title: <title>
 State: draft | published; pre-release yes | no; latest yes | no
 Notes source: CHANGELOG.md [<x.y.z>] @ <ref>
@@ -63,6 +64,8 @@ Next: <follow-up in plain words> | none
 Result: done | stopped
 Stopped: <step>: <reason> | none
 ```
+
+`(signed, pushed)` only after step 8 verified the tag; the update path or any stop before step 8 prints `(not verified)`, and no tag chosen prints `none`.
 
 Example:
 
