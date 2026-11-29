@@ -154,47 +154,47 @@ describe('main', () => {
     assert.match(JSON.parse(s.out.logs[0]).error, /503/);
   });
 
-  test('a network failure, timeout, or bad JSON exits 1 with ok:false on stdout', async () => {
-    // Arrange
-    const argv = ['--image', 'python', '--runtime', '3.12', '--mode', 'image'];
-    const network = stubs();
-    const timeout = stubs();
-    const badJson = stubs();
-    const timeoutError = Object.assign(new Error('The operation timed out'), { name: 'TimeoutError' });
-    // Act
-    const codes = [
-      await main(argv, {
-        fetch: async () => {
-          throw new TypeError('fetch failed');
-        },
-        log: network.log,
-        error: network.error
+  const failures = [
+    [
+      'a network failure',
+      async () => {
+        throw new TypeError('fetch failed');
+      },
+      /fetch failed/
+    ],
+    [
+      'a timeout',
+      async () => {
+        throw Object.assign(new Error('The operation timed out'), { name: 'TimeoutError' });
+      },
+      /timed out/
+    ],
+    [
+      'a bad JSON body',
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError('Unexpected token');
+        }
       }),
-      await main(argv, {
-        fetch: async () => {
-          throw timeoutError;
-        },
-        log: timeout.log,
-        error: timeout.error
-      }),
-      await main(argv, {
-        fetch: async () => ({
-          ok: true,
-          status: 200,
-          json: async () => {
-            throw new SyntaxError('Unexpected token');
-          }
-        }),
-        log: badJson.log,
-        error: badJson.error
-      })
-    ];
-    // Assert
-    assert.deepEqual(codes, [1, 1, 1]);
-    assert.match(JSON.parse(network.out.logs[0]).error, /fetch failed/);
-    assert.equal(JSON.parse(timeout.out.logs[0]).ok, false);
-    assert.equal(JSON.parse(badJson.out.logs[0]).ok, false);
-  });
+      /Unexpected token/
+    ]
+  ];
+  for (const [name, fetch, message] of failures) {
+    test(`${name} exits 1 with ok:false and its message on stdout`, async () => {
+      // Arrange
+      const argv = ['--image', 'python', '--runtime', '3.12', '--mode', 'image'];
+      const s = stubs();
+      // Act
+      const code = await main(argv, { fetch, log: s.log, error: s.error });
+      // Assert
+      assert.equal(code, 1);
+      const result = JSON.parse(s.out.logs[0]);
+      assert.equal(result.ok, false);
+      assert.match(result.error, message);
+    });
+  }
 
   test('rethrows an unexpected fetch error', async () => {
     // Arrange

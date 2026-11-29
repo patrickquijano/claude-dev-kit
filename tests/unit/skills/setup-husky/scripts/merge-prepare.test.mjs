@@ -10,6 +10,13 @@ describe('readPrepare', () => {
     assert.equal(result, 'tsc && husky install');
   });
 
+  test('returns prepare when it sits among several scripts', () => {
+    // Act
+    const result = readPrepare('{"name":"x","scripts":{"build":"b","prepare":"husky"}}');
+    // Assert
+    assert.equal(result, 'husky');
+  });
+
   test('returns undefined when scripts or prepare is absent or not a string', () => {
     // Act
     const results = [readPrepare('{}'), readPrepare('{"scripts":{}}'), readPrepare('{"scripts":{"prepare":1}}')];
@@ -156,6 +163,8 @@ describe('main', () => {
     const paths = [];
     const deps = {
       log: (line) => lines.push(line),
+      realpath: (p) => p,
+      tmpdirs: () => ['/s'],
       readFile: (p) => {
         paths.push(p);
         return 'tsc && husky install\n';
@@ -166,6 +175,44 @@ describe('main', () => {
     // Assert
     assert.deepEqual(paths, ['/s/prepare.txt']);
     assert.deepEqual(JSON.parse(lines[0]), { prepare: 'tsc && husky', action: 'replaced' });
+  });
+
+  test('exits 2 without reading an --existing-file outside the temp directory', () => {
+    // Arrange
+    const reads = [];
+    const errors = [];
+    const deps = {
+      log: () => {},
+      error: (t) => errors.push(t),
+      realpath: (p) => p,
+      tmpdirs: () => ['/s'],
+      readFile: (p) => reads.push(p)
+    };
+    // Act
+    const code = main(['--pkg', '.', '--existing-file', '/home/u/.env'], deps);
+    // Assert
+    assert.equal(code, 2);
+    assert.deepEqual(reads, []);
+    assert.match(errors[0], /inside the temp directory/);
+  });
+
+  test('exits 2 for an --existing-file that holds more than one line', () => {
+    // Arrange
+    const errors = [];
+    const lines = [];
+    const deps = {
+      log: (t) => lines.push(t),
+      error: (t) => errors.push(t),
+      realpath: (p) => p,
+      tmpdirs: () => ['/s'],
+      readFile: () => '-----BEGIN KEY-----\nsecret\n'
+    };
+    // Act
+    const code = main(['--pkg', '.', '--existing-file', '/s/k.txt'], deps);
+    // Assert
+    assert.equal(code, 2);
+    assert.deepEqual(lines, []);
+    assert.match(errors[0], /single script line/);
   });
 
   test('replaces a legacy husky segment read from --package-json', () => {
@@ -293,13 +340,13 @@ describe('main', () => {
     assert.match(errors[0], /use only one of/);
   });
 
-  test('throws when --package-json is not valid JSON', () => {
+  test('throws a fixed message when --package-json is not valid JSON', () => {
     // Arrange
     const deps = { log: () => {}, readFile: () => '{nope' };
     // Act
     const act = () => main(['--pkg', '.', '--package-json', '/r/package.json'], deps);
     // Assert
-    assert.throws(act, SyntaxError);
+    assert.throws(act, /^Error: --package-json is not valid JSON$/);
   });
 
   test('exits 2 when --pkg is missing', () => {

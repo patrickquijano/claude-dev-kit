@@ -562,20 +562,27 @@ function contained(d, dir, file) {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
 
-// Line-level diff: `-` for existing lines missing from the render, `+` for rendered lines missing from the existing file.
+// Order-aware line diff (LCS): `-` for existing lines missing from the render, `+` for rendered lines missing from the existing file.
 function lineDiff(existing, rendered) {
-  const had = new Set(existing.split('\n'));
-  const want = new Set(rendered.split('\n'));
-  return [
-    ...existing
-      .split('\n')
-      .filter((l) => !want.has(l))
-      .map((l) => `-${l}`),
-    ...rendered
-      .split('\n')
-      .filter((l) => !had.has(l))
-      .map((l) => `+${l}`)
-  ];
+  const a = existing.split('\n');
+  const b = rendered.split('\n');
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const out = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      i++;
+      j++;
+    } else if (j >= b.length || (i < a.length && lcs[i + 1][j] >= lcs[i][j + 1])) out.push(`-${a[i++]}`);
+    else out.push(`+${b[j++]}`);
+  }
+  return out;
 }
 
 // Writes compose.sonar.yaml and .vscode/tasks.json under `root`; an existing compose file is kept (diffed against the render) unless `force`.
@@ -630,6 +637,10 @@ export async function compose({ root, stack, force } = {}, deps = {}) {
     const current = d.readText(file) ?? '';
     result.existing = current === yaml ? 'identical' : 'differs';
     result.diff = result.existing === 'identical' ? [] : lineDiff(current, yaml);
+    if (result.existing === 'differs') {
+      // A kept file this skill did not write is never validated, started, or configured; the caller stops.
+      return { ...result, path: file, stop: `${COMPOSE_FILE} not created by this skill` };
+    }
   } else d.writeText(file, yaml);
   Object.assign(result, {
     path: file,

@@ -38,8 +38,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 1. **Pre-flight.** Root = Context → Repo root; `<none>` → stop (`not a git repo`). Then print the plan per `${CLAUDE_SKILL_DIR}/references/flow.md` `## Plan`; it names every effect (list in `flow.md` `## Pre-flight`). Detail: `${CLAUDE_SKILL_DIR}/references/flow.md` `## Pre-flight`.
 2. **Write.** Run `compose` with `--root <root>`; an `ask` (two build tools) → AskUserQuestion, then re-run with `--stack <choice>`. Detail: `flow.md` `## Stack`.
-3. **Exists.** `existing` set (`identical` or `differs`) → `compose` kept `compose.sonar.yaml` unchanged and re-wrote only the tasks; report the diff under `Open:` when it differs, then continue (validate, configure, and rotate still run). Detail: `flow.md` `## Exists`.
-4. **Unsupported stack.** Any `stop` except `invalid sonar.projectKey` → spawn the `cdk:topic-researcher` subagent (fallback: a research subagent; inline research when it is unavailable); its answer and sources go under `Open:`. Detail: `flow.md` `## Unsupported stack`.
+3. **Exists.** `existing` `identical` → `compose` kept `compose.sonar.yaml` and re-wrote only the tasks; continue. `differs` → `compose` returns `stop` = `compose.sonar.yaml not created by this skill` and wrote nothing: `Result: stopped`, `Stopped: 3: compose.sonar.yaml not created by this skill`, the diff under `Open:`; never validate, start, or configure it, also under `--yes`. Detail: `flow.md` `## Exists`.
+4. **Unsupported stack.** Any `stop` except `invalid sonar.projectKey` and step 3's → spawn the `cdk:topic-researcher` subagent (fallback: a research subagent; inline research when it is unavailable); its answer and sources go under `Open:`. Detail: `flow.md` `## Unsupported stack`.
 5. **Validate.** `docker-info` succeeds → run `compose-check`; else `Validate: skipped (no Docker)`. Detail: `flow.md` `## Validate`.
 6. **Configure.** `.env.sonar` exists without the first-line marker → `Env: skipped (.env.sonar not created by this skill)`, list it under `Open:`; `configure` also stops with that text, so a stop is never overridden. Else, Docker available and validation passed → run `server-state`; empty → `server-up`; then `configure --root <root>`; run `server-stop` when this skill started the server, also when `configure` stops or throws. No Docker or a failed validation → `Env: skipped (<reason>)`. Detail: `flow.md` `## Configure`.
 7. **Report.** Print the Output block; tell the user how to run it (`flow.md` `## Running it`).
@@ -55,7 +55,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ```text
 Stack: cli | maven | gradle | none (<reason>)
-File: <root>/compose.sonar.yaml (<written | kept, identical | kept, differs>)
+File: <root>/compose.sonar.yaml (<written | kept, identical | kept, differs>) | not written
 Tasks: .vscode/tasks.json (<labels>) | skipped (<reason>)
 Services: sonarqube[, scanner]
 Server: sonarqube:<tag>; scanner: <image>:<tag> | none
@@ -68,7 +68,7 @@ Result: done | stopped
 Stopped: <step>: <reason> | none
 ```
 
-`done` = the file was written (a server-only file for an unsupported stack is still `done`, with the approach under `Open:`). `stopped` = pre-flight, an unresolved image tag, a failed validation, or a headless run with no `--yes` ended the run.
+`done` = the file was written or kept (a server-only file for an unsupported stack is still `done`, with the approach under `Open:`). `stopped` = pre-flight, an unresolved image tag, a failed validation, a kept differing `compose.sonar.yaml`, or a headless run with no `--yes` ended the run.
 
 Example:
 

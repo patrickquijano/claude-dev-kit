@@ -35,9 +35,9 @@ Runs once, right after the root check.
 
 ## Exists
 
-- `compose` re-renders `compose.sonar.yaml` and compares it with the file on disk; `existing` = `identical` or `differs`. Either way the file is kept unchanged (the skill never overwrites it, never passes `--force`) and `.vscode/tasks.json` is still merged.
-- `differs` → `diff` lists the `-` (on disk only) and `+` (rendered only) lines: put them under `Open:` with the fix (delete the file, then re-run, to take the rendered one). `identical` → nothing to report. `File:` reads `kept, identical` or `kept, differs`.
-- Continue to configure and token rotation in step 6 as for a fresh file.
+- `compose` re-renders `compose.sonar.yaml` and compares it with the file on disk; `existing` = `identical` or `differs`. The file is never overwritten (never pass `--force`).
+- `identical` → `.vscode/tasks.json` is still merged; nothing to report; `File:` reads `kept, identical`; continue to configure and token rotation in step 6 as for a fresh file.
+- `differs` → `compose` returns `stop` = `compose.sonar.yaml not created by this skill` and writes nothing (no tasks): `Result: stopped`, `Stopped: 3: compose.sonar.yaml not created by this skill`, `File:` reads `kept, differs`. Put `diff` (the `-` on-disk-only and `+` rendered-only lines) under `Open:` with the fix (delete the file, then re-run, to take the rendered one). Skip validate, `server-up`, and configure, also under `--yes`.
 
 ## Unsupported stack
 

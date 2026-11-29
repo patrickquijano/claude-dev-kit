@@ -229,7 +229,7 @@ describe('main', () => {
     assert.equal(JSON.parse(out.logs[0]).ok, false);
   });
 
-  test('rethrows a command failure instead of swallowing it', () => {
+  test('rethrows an error that is not a command failure', () => {
     // Arrange
     const { deps } = stubs({ runError: new Error('spawn specify ENOENT') });
     // Act
@@ -260,15 +260,6 @@ describe('main', () => {
     // Assert
     assert.equal(code, 1);
     assert.deepEqual(JSON.parse(out.logs[0]), { ok: false, error: 'spawnSync specify ETIMEDOUT' });
-  });
-
-  test('rethrows an error that is not a command failure', () => {
-    // Arrange
-    const { deps } = stubs({ runError: new TypeError('boom') });
-    // Act
-    const act = () => main([], deps);
-    // Assert
-    assert.throws(act, /boom/);
   });
 
   test('reports a malformed --wanted as ok:false', () => {
@@ -382,16 +373,22 @@ describe('main --latest-tag', () => {
     assert.equal(JSON.parse(out.logs[0]).ok, false);
   });
 
-  test('reports a failing git ls-remote as ok:false and rethrows other errors', () => {
+  test('reports a failing git ls-remote as ok:false', () => {
     // Arrange
     const failing = stubs({ runError: Object.assign(new Error('fatal: unable to access'), { status: 128 }) });
-    const broken = stubs({ runError: new TypeError('boom') });
     // Act
     const code = main(['--latest-tag'], failing.deps);
-    const act = () => main(['--latest-tag'], broken.deps);
     // Assert
     assert.equal(code, 1);
     assert.equal(JSON.parse(failing.out.logs[0]).ok, false);
+  });
+
+  test('rethrows a git ls-remote error that is not a command failure', () => {
+    // Arrange
+    const broken = stubs({ runError: new TypeError('boom') });
+    // Act
+    const act = () => main(['--latest-tag'], broken.deps);
+    // Assert
     assert.throws(act, /boom/);
   });
 

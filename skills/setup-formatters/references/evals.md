@@ -33,6 +33,8 @@ pass: <observable criteria>
 | yaml-quote-style | "Set up formatters." (yamlfmt, `.yamllint.yaml` with `quoted-strings: {quote-type: single}`) | Maps the quote type to `force_quote_style` | `.yamlfmt.yaml` has `force_quote_style: single`; `quote-type: any` or no `quoted-strings` writes no key; no quoting key is invented for Prettier |
 | grill-close-call | A decision question whose top two totals are ≤5 apart | Table before the question; no Recommended | Table before the question; integer weights sum to 100; no Recommended; "close call" stated; unverified scores marked |
 | no-approval-step | "Set up formatters." (JS files, `package.json`, no config) | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the decision questions |
+| markdown-prettier-no-linter | "Set up formatters." (Markdown files, `package.json`, no Markdown linter) | Picks Prettier for Markdown | Plan lists Prettier for `md`; `File types:` shows Markdown covered by Prettier |
+| markdown-no-formatter-with-linter | "Set up formatters." (Markdown files, `package.json`, a Markdown linter such as markdownlint configured) | Picks no formatter for Markdown | No Markdown formatter in the plan; the linter's ownership is stated; `File types:` shows no formatter for Markdown |
 
 ## Running per model
 

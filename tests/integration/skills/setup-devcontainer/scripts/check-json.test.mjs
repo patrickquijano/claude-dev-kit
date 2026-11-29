@@ -14,11 +14,11 @@ describe('check-json CLI', () => {
   let dir;
   let project;
   let outside;
-  const run = (...args) =>
-    spawnSync('node', [SCRIPT, ...args], {
+  const run = (file, projectDir = project) =>
+    spawnSync('node', file === undefined ? [SCRIPT] : [SCRIPT, file], {
       encoding: 'utf8',
       timeout: 15_000,
-      env: { ...process.env, CLAUDE_PROJECT_DIR: project }
+      env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir }
     });
   before(() => {
     dir = realpathSync(mkdtempSync(join(tmpdir(), 'check-json-')));
@@ -67,11 +67,7 @@ describe('check-json CLI', () => {
     const alias = join(dir, 'alias');
     symlinkSync(project, alias);
     // Act
-    const res = spawnSync('node', [SCRIPT, join(alias, 'missing.json')], {
-      encoding: 'utf8',
-      timeout: 15_000,
-      env: { ...process.env, CLAUDE_PROJECT_DIR: alias }
-    });
+    const res = run(join(alias, 'missing.json'), alias);
     // Assert
     assert.equal(res.status, 1);
   });
@@ -80,11 +76,7 @@ describe('check-json CLI', () => {
     // Arrange
     const gone = join(dir, 'gone');
     // Act
-    const res = spawnSync('node', [SCRIPT, join(gone, 'x.json')], {
-      encoding: 'utf8',
-      timeout: 15_000,
-      env: { ...process.env, CLAUDE_PROJECT_DIR: gone }
-    });
+    const res = run(join(gone, 'x.json'), gone);
     // Assert
     assert.equal(res.status, 2);
     assert.match(res.stderr, /project directory not found/);
@@ -93,6 +85,34 @@ describe('check-json CLI', () => {
   test('exits 2 for a relative path', () => {
     // Arrange
     const file = 'valid.json';
+    // Act
+    const res = run(file);
+    // Assert
+    assert.equal(res.status, 2);
+    assert.match(res.stderr, /usage/);
+  });
+
+  for (const [name, file] of [
+    ['a space', '/a b.json'],
+    ['a .. segment', '/../x.json'],
+    ['a semicolon', '/a;b.json'],
+    ['a dollar sign', '/a$b.json'],
+    ['a quote', "/a'b.json"]
+  ]) {
+    test(`exits 2 with usage for a path with ${name}`, () => {
+      // Arrange
+      const target = `${project}${file}`;
+      // Act
+      const res = run(target);
+      // Assert
+      assert.equal(res.status, 2);
+      assert.match(res.stderr, /usage/);
+    });
+  }
+
+  test('exits 2 with usage when no argument is given', () => {
+    // Arrange
+    const file = undefined;
     // Act
     const res = run(file);
     // Assert
