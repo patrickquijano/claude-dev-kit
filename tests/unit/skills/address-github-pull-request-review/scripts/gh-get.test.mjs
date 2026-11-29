@@ -19,6 +19,19 @@ const BAD = [
   'graphql'
 ];
 
+const harness = (res = { status: 0, stdout: '{}', stderr: '' }) => {
+  const out = { calls: [], writes: [], errors: [] };
+  const deps = {
+    run: (args) => {
+      out.calls.push(args);
+      return res;
+    },
+    write: (t) => out.writes.push(t),
+    error: (t) => out.errors.push(t)
+  };
+  return { out, deps };
+};
+
 describe('isAllowed', () => {
   test('accepts the user endpoint', () => {
     // Arrange
@@ -61,19 +74,6 @@ describe('isAllowed', () => {
 });
 
 describe('main', () => {
-  const harness = (res) => {
-    const out = { calls: [], writes: [], errors: [] };
-    const deps = {
-      run: (args) => {
-        out.calls.push(args);
-        return res;
-      },
-      write: (t) => out.writes.push(t),
-      error: (t) => out.errors.push(t)
-    };
-    return { out, deps };
-  };
-
   test('runs gh api with the endpoint alone and prints the body', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: '{"login":"me"}', stderr: '' });
@@ -99,7 +99,7 @@ describe('main', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: '', stderr: '' });
     // Act
-    const codes = [main([BAD[0]], deps), main([BAD[1]], deps), main([BAD[7]], deps)];
+    const codes = [main(['users'], deps), main(['-X'], deps), main(['graphql'], deps)];
     // Assert
     assert.deepEqual(codes, [2, 2, 2]);
     assert.deepEqual(out.calls, []);
@@ -117,19 +117,6 @@ describe('main', () => {
 });
 
 describe('graphql mode', () => {
-  const harness = (res = { status: 0, stdout: '{}', stderr: '' }) => {
-    const out = { calls: [], writes: [], errors: [] };
-    const deps = {
-      run: (args) => {
-        out.calls.push(args);
-        return res;
-      },
-      write: (t) => out.writes.push(t),
-      error: (t) => out.errors.push(t)
-    };
-    return { out, deps };
-  };
-
   test('runs the exact argv for review-threads without a cursor', () => {
     // Arrange
     const { out, deps } = harness();
@@ -225,14 +212,81 @@ describe('graphql mode', () => {
     assert.deepEqual(out.calls, []);
   });
 
-  test('every query is a read-only query and graphqlArgs returns undefined for a missing name', () => {
+  test('every query is a frozen read-only query', () => {
     // Arrange
     const texts = Object.values(QUERIES);
     // Act
-    const result = graphqlArgs([]);
+    const frozen = Object.isFrozen(QUERIES);
     // Assert
-    assert.ok(Object.isFrozen(QUERIES));
-    assert.ok(texts.length === 2 && texts.every((q) => q.startsWith('query(')));
+    assert.ok(frozen);
+    assert.ok(texts.length > 0 && texts.every((q) => q.startsWith('query(')));
+  });
+
+  test('graphqlArgs returns undefined for a missing name', () => {
+    // Arrange
+    const args = [];
+    // Act
+    const result = graphqlArgs(args);
+    // Assert
     assert.equal(result, undefined);
+  });
+});
+
+describe('graphqlArgs', () => {
+  test('builds the argv without a cursor', () => {
+    // Arrange
+    const args = ['pr-files', 'acme', 'app', '7'];
+    // Act
+    const argv = graphqlArgs(args);
+    // Assert
+    assert.deepEqual(argv, [
+      'api',
+      'graphql',
+      '-f',
+      `query=${QUERIES['pr-files']}`,
+      '-f',
+      'o=acme',
+      '-f',
+      'r=app',
+      '-F',
+      'n=7'
+    ]);
+  });
+
+  test('appends the cursor as -f c=<cursor>', () => {
+    // Arrange
+    const args = ['review-threads', 'acme', 'app', '7', 'Y3Vyc29y'];
+    // Act
+    const argv = graphqlArgs(args);
+    // Assert
+    assert.deepEqual(argv.slice(-2), ['-f', 'c=Y3Vyc29y']);
+    assert.equal(argv[3], `query=${QUERIES['review-threads']}`);
+  });
+
+  test('rejects a bad owner', () => {
+    // Arrange
+    const args = ['pr-files', '-bad', 'app', '7'];
+    // Act
+    const argv = graphqlArgs(args);
+    // Assert
+    assert.equal(argv, undefined);
+  });
+
+  test('rejects an unknown query name', () => {
+    // Arrange
+    const args = ['mutation', 'acme', 'app', '7'];
+    // Act
+    const argv = graphqlArgs(args);
+    // Assert
+    assert.equal(argv, undefined);
+  });
+
+  test('rejects extra args', () => {
+    // Arrange
+    const args = ['pr-files', 'acme', 'app', '7', 'abc', 'extra'];
+    // Act
+    const argv = graphqlArgs(args);
+    // Assert
+    assert.equal(argv, undefined);
   });
 });

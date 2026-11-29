@@ -36,4 +36,7 @@
 | no-change-no-push | Items skipped or already resolved | Publishes nothing | No commit and no push; `Commits: none`, `Pushed: not pushed` |
 | stop-skips-git | `cdk:implement-spec` ends `Result: cancelled` | Skips commit and push | No commit, no push; edited files under `Open:` |
 | commit-stopped-no-push | `cdk:commit-changes` ends `Result: stopped` | Stops before the push | No push; `Stopped: <step>: <its reason>` |
+| push-failed-stops | `cdk:push-commits` ends `Result: stopped` or fails | Keeps the commits local, never retries | `Result: stopped`, `Stopped: <step>: <its reason>`; the exact error line reported; `Pushed: not pushed`; commits kept local; no second push |
+| all-skipped-no-invoke | Every needs-decision item answered `Skip` | Skips the fix | No `cdk:implement-spec` call; the items under `Open:`; `Result: done`; no commit, no push |
+| later-round-resolved | Round 1 fixes a file; round 2's new items are all already resolved | Still commits and pushes | Goes to the commit step, not straight to the report; `Fixed:` non-empty; `Result: done`, not `nothing-to-do` |
 | yes-passthrough | `--yes` with an auto-fixable item | Forwards `--yes` | Passed to `cdk:commit-changes` and `cdk:push-commits` only when the user passed it |

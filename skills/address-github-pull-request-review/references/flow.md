@@ -109,7 +109,7 @@ No commits → skip. `--dry-run` → print the `pull-rebase`, `push`, `thread-re
 
 Write each body to a scratch file. Replies post only after the push succeeded, because a reply names a SHA that must exist on the remote, or, when no commit was made, as `## Commit` says. Every reply starts with `**note:**` and never carries the marker. Fixed replies cite the post-push `log-paths` SHA; `--dry-run` prints the provisional one. Never resolve a thread: the review skill verifies each reply against the fix and resolves.
 
-- Threads: run `thread-reply` with the thread's `id` (MCP: the first comment's `databaseId`). Fixed → `Addressed in <short sha>: <what changed>.` An already-fixed outdated one → `Already fixed at <path:line>.` Disputed → `Not changed: <justification, evidence path:line>.` Question → `Answer: <answer>.`, plus `Addressed in <short sha>: <what changed>.` when the answer led to a fix. Needs-clarification → `Question: <one question>`. An unfixed minor or nit gets no reply.
+- Threads: run `thread-reply` with the thread's `id` (MCP: the first comment's `databaseId`). Fixed → `Addressed in <short sha>: <what changed>.` An already-fixed outdated one → `Already fixed at <path:line>.` Disputed → `Not changed: <justification, evidence path:line>.` Question → `Answer: <answer>.`, plus `Addressed in <short sha>: <what changed>.` when the answer led to a fix. Needs-clarification → `Question: <one question>`. An unfixed nit, or a minor skipped under `--nits-only`, gets no reply.
 - Review-body items: one PR comment starting `**note:** Review feedback summary:` and listing each item and its outcome, run `pr-comment`.
 
 ## Delivery

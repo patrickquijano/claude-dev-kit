@@ -20,17 +20,9 @@ async function runIfMain(metaUrl, fn, label) {
   }
 }
 
-const SHAPES = [{ re: /^user$/, flags: [] }];
-
-// The shape matching `endpoint`, or undefined; a `..` or an encoded dot is rejected.
-function shapeOf(endpoint) {
-  if (typeof endpoint !== 'string' || endpoint.includes('..') || /%2e/i.test(endpoint)) return;
-  return SHAPES.find((s) => s.re.test(endpoint));
-}
-
-// True when `endpoint` matches one of the read-only shapes.
+// True when `endpoint` is the one read-only endpoint, `user`.
 export function isAllowed(endpoint) {
-  return shapeOf(endpoint) !== undefined;
+  return typeof endpoint === 'string' && /^user$/.test(endpoint);
 }
 
 // Fixed read-only GraphQL queries by name; every one is a `query`, so a mutation cannot be sent.
@@ -86,8 +78,7 @@ export function main(argv, deps = {}) {
   if (argv[0] === 'graphql') {
     ghArgs = graphqlArgs(argv.slice(1));
   } else {
-    const shape = argv.length === 1 ? shapeOf(argv[0]) : undefined;
-    if (shape) ghArgs = ['api', argv[0], ...shape.flags];
+    if (argv.length === 1 && isAllowed(argv[0])) ghArgs = ['api', argv[0]];
   }
   if (!ghArgs) {
     d.error(
