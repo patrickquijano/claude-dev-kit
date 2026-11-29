@@ -44,13 +44,23 @@ test('cli: a legacy file is migrated and removed on the next write', () => {
   // Arrange
   const root = temp();
   writeFileSync(join(root, '.release-state.json'), JSON.stringify({ version: '1.0.0', lastStep: 4 }));
+  // Act
   const marked = state(root, 'mark', '5', 'done');
+  // Assert
+  assert.equal(marked.status, 0);
+  assert.equal(existsSync(join(root, '.release-state.json')), false);
+  assert.ok(existsSync(join(root, '.release', 'state.json')));
+});
+
+test('cli: resume continues after a migrated legacy file', () => {
+  // Arrange
+  const root = temp();
+  writeFileSync(join(root, '.release-state.json'), JSON.stringify({ version: '1.0.0', lastStep: 4 }));
+  state(root, 'mark', '5', 'done');
   // Act
   const r = state(root, 'resume');
   // Assert
-  assert.equal(marked.status, 0);
   assert.equal(JSON.parse(r.stdout).resume, 6);
-  assert.equal(existsSync(join(root, '.release-state.json')), false);
 });
 
 test('cli: a disallowed output key exits 1 with one stderr line', () => {

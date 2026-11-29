@@ -8,8 +8,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const read = (...parts) => readFileSync(join(root, ...parts), 'utf8');
 const skills = ['review-code-changes', 'review-github-pull-request', 'review-gitlab-merge-request'];
 const twins = [
-  { skill: 'review-github-pull-request', unit: 'thread' },
-  { skill: 'review-gitlab-merge-request', unit: 'discussion' }
+  { skill: 'review-github-pull-request', unit: 'thread', ownPhrase: /never `APPROVE` here/ },
+  { skill: 'review-gitlab-merge-request', unit: 'discussion', ownPhrase: /never `approve`s here/ }
 ];
 const sources = [
   { name: 'agents/code-reviewer.md', text: read('agents', 'code-reviewer.md') },
@@ -106,7 +106,8 @@ describe('review severity text', () => {
 });
 
 describe('review PR and MR twins stay symmetric', () => {
-  for (const { skill, unit } of twins) {
+  for (const twin of twins) {
+    const { skill, unit } = twin;
     const skillMd = read('skills', skill, 'SKILL.md');
     const analyze = read('skills', skill, 'references', 'analyze.md');
     const threads = read('skills', skill, 'references', 'threads.md');
@@ -206,13 +207,12 @@ describe('review PR and MR twins stay symmetric', () => {
         /## Nit pass[\s\S]*`Result: done`[\s\S]*review that delta before keeping the approval[\s\S]*`compare-diff`[\s\S]*Not pushed or no commit → nothing more is written and the approval stands/;
       const noApprove = /never `(?:APPROVE|approve)`, because nothing reviewed the pushed code/;
       const stale = /stale-approval/;
-      const ownPhrase = skill === 'review-github-pull-request' ? /never `APPROVE` here/ : /never `approve`s here/;
       // Act
       const results = [
         step.test(skillMd),
         section.test(post),
         noApprove.test(post),
-        ownPhrase.test(skillMd),
+        twin.ownPhrase.test(skillMd),
         stale.test(post),
         stale.test(skillMd)
       ];
