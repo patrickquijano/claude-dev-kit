@@ -52,6 +52,26 @@ test('cli: a hook bypass flag exits 2', () => {
   assert.match(r.stderr, /forbidden/);
 });
 
+test('cli: the short -n bypass exits 2', () => {
+  // Arrange
+  const command = 'git commit -nm "fix: a"';
+  // Act
+  const r = run(command);
+  // Assert
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /-n \(--no-verify\) is forbidden/);
+});
+
+test('cli: a message that quotes --no-verify exits 0', () => {
+  // Arrange
+  const command = 'git commit -m "docs: never use --no-verify here"';
+  // Act
+  const r = run(command);
+  // Assert
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, '');
+});
+
 test('cli: invalid JSON exits 2 with one stderr line', () => {
   // Arrange
   const input = 'not json';

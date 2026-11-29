@@ -151,6 +151,76 @@ describe('violations', () => {
     assert.deepEqual(result, ['--no-verify is forbidden', '--no-gpg-sign is forbidden', 'HUSKY=0 is forbidden']);
   });
 
+  test('flags the short -n and bundled -nm and -an forms of --no-verify', () => {
+    // Arrange
+    const commands = ['git commit -n -m "short"', 'git commit -nm "x"', 'git commit -an', 'git commit -m "x" -n'];
+    // Act
+    const results = commands.map((command) => violations(command, 72));
+    // Assert
+    assert.deepEqual(
+      results,
+      commands.map(() => ['-n (--no-verify) is forbidden'])
+    );
+  });
+
+  test('allows short flags without n and an -n on a different git command', () => {
+    // Arrange
+    const commands = ['git commit -am "x"', 'git commit -S -m "x"', 'git commit -m "x" && git push -n'];
+    // Act
+    const results = commands.map((command) => violations(command, 72));
+    // Assert
+    assert.deepEqual(results, [[], [], []]);
+  });
+
+  test('flags a core.hooksPath override', () => {
+    // Arrange
+    const command = 'git -c core.hooksPath=/dev/null commit -m "fix: a"';
+    // Act
+    const result = violations(command, 72);
+    // Assert
+    assert.deepEqual(result, ['core.hooksPath is forbidden']);
+  });
+
+  test('flags commit.gpgsign=false', () => {
+    // Arrange
+    const command = 'git -c commit.gpgsign=false commit -m "fix: a"';
+    // Act
+    const result = violations(command, 72);
+    // Assert
+    assert.deepEqual(result, ['commit.gpgsign=false is forbidden']);
+  });
+
+  test('allows commit.gpgsign=true', () => {
+    // Arrange
+    const command = 'git -c commit.gpgsign=true commit -m "fix: a"';
+    // Act
+    const result = violations(command, 72);
+    // Assert
+    assert.deepEqual(result, []);
+  });
+
+  test('allows a message that quotes a bypass flag or HUSKY=0', () => {
+    // Arrange
+    const commands = [
+      'git commit -m "docs: never use --no-verify here"',
+      "git commit -m 'docs: never set HUSKY=0 or core.hooksPath'",
+      'git commit --message "docs: avoid -n and commit.gpgsign=false"'
+    ];
+    // Act
+    const results = commands.map((command) => violations(command, 72));
+    // Assert
+    assert.deepEqual(results, [[], [], []]);
+  });
+
+  test('still flags a bypass outside the quoted message', () => {
+    // Arrange
+    const command = 'git commit -m "docs: a" --no-verify';
+    // Act
+    const result = violations(command, 72);
+    // Assert
+    assert.deepEqual(result, ['--no-verify is forbidden']);
+  });
+
   test('allows a header within the limit', () => {
     // Arrange
     const command = 'git commit -m "feat: short"';
@@ -208,6 +278,16 @@ describe('main', () => {
     // Assert
     assert.equal(code, 2);
     assert.match(calls.stderr[0], /--no-verify/);
+  });
+
+  test('returns 2 for the short -nm bypass', async () => {
+    // Arrange
+    const { deps, calls } = makeDeps({ stdin: bash('git commit -nm "fix: a"') });
+    // Act
+    const code = await main(deps);
+    // Assert
+    assert.equal(code, 2);
+    assert.match(calls.stderr[0], /-n \(--no-verify\) is forbidden/);
   });
 
   test('returns 0 for a valid commit', async () => {

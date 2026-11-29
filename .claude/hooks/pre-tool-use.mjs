@@ -1,20 +1,26 @@
 // PreToolUse hook: blocks a Bash `git commit` before git runs when its header is over commitlint's limit or it bypasses hooks or signing (`.claude/rules/git.md`).
 // An unparseable message is allowed through; commitlint still checks it.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { expected, projectDir, readJsonStdin, runIfMain } from '../../hooks/scripts/lib/hook-io.mjs';
 
 const COMMIT = /\bgit\b[^;&|\n]*\bcommit\b/;
 const MESSAGE_FLAG = /(?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=)/;
 const HEREDOC = /^\$\(cat +<<-?(['"]?)(\w+)\1 *\n/;
+const MESSAGE_VALUE = /((?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=))("(?:\\[\s\S]|[^"\\])*"|'[^']*')/g;
+const COMMIT_ARGS = /\bgit\b[^;&|\n]*\bcommit\b[^;&|\n]*/;
+const SHORT_NO_VERIFY = /(?:^|\s)-[a-zA-Z]*n[a-zA-Z]*(?=\s|$)/;
 const BYPASS = [
   [/(?:^|\s)--no-verify(?:\s|$)/, '--no-verify'],
   [/(?:^|\s)--no-gpg-sign(?:\s|$)/, '--no-gpg-sign'],
-  [/(?:^|[\s;&|])HUSKY=0(?:\s|$)/, 'HUSKY=0']
+  [/(?:^|[\s;&|])HUSKY=0(?:\s|$)/, 'HUSKY=0'],
+  [/core\.hookspath/i, 'core.hooksPath'],
+  [/commit\.gpgsign\s*=\s*(?:false|0|no|off)\b/i, 'commit.gpgsign=false']
 ];
 
 const defaults = {
   env: process.env,
+  realpath: realpathSync,
   readFile: (path) => readFileSync(path, 'utf8'),
   readJsonStdin,
   stderr: (text) => process.stderr.write(text)
@@ -71,7 +77,10 @@ export function commitHeader(command) {
 // Returns the reasons a Bash command must not run (empty for anything but a `git commit` that breaks a rule).
 export function violations(command, limit) {
   if (typeof command !== 'string' || !COMMIT.test(command)) return [];
-  const reasons = BYPASS.filter(([pattern]) => pattern.test(command)).map(([, name]) => `${name} is forbidden`);
+  // A quoted `-m` value is prose, so a message that names `--no-verify` is not a bypass.
+  const scan = command.replace(MESSAGE_VALUE, '$1""');
+  const reasons = BYPASS.filter(([pattern]) => pattern.test(scan)).map(([, name]) => `${name} is forbidden`);
+  if (SHORT_NO_VERIFY.test(COMMIT_ARGS.exec(scan)?.[0] ?? '')) reasons.push('-n (--no-verify) is forbidden');
   const header = limit ? commitHeader(command) : null;
   if (header && header.length > limit) reasons.push(`commit header is ${header.length} chars, max ${limit}`);
   return reasons;
@@ -83,7 +92,7 @@ export async function main(deps = defaults) {
   if (event.tool_name !== undefined && event.tool_name !== 'Bash') return 0;
   const command = event.tool_input?.command;
   if (typeof command !== 'string' || !COMMIT.test(command)) return 0;
-  const cwd = projectDir(event, { env: deps.env, ...(deps.realpath && { realpath: deps.realpath }) });
+  const cwd = projectDir(event, { env: deps.env, realpath: deps.realpath });
   const reasons = violations(command, headerLimit(cwd, deps));
   if (reasons.length === 0) return 0;
   deps.stderr(`cdk pre-tool-use: git commit blocked: ${reasons.join('; ')} (.claude/rules/git.md)\n`);

@@ -39,7 +39,7 @@ function makeDeps({
   return { deps, calls };
 }
 
-const event = (file, session_id) => JSON.stringify({ tool_input: { file_path: file }, session_id });
+const event = (file) => JSON.stringify({ tool_input: { file_path: file } });
 
 describe('plan', () => {
   test('validates a plugin skill file', () => {
@@ -229,6 +229,30 @@ describe('findPinTests', () => {
     // Assert
     assert.equal(result.length, 8);
   });
+
+  test('rethrows a readdir error that is not ENOENT', () => {
+    // Arrange
+    const { deps } = makeDeps({ tree });
+    deps.readdir = () => {
+      throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    };
+    // Act
+    const act = () => findPinTests(CWD, 'x', deps);
+    // Assert
+    assert.throws(act, /denied/);
+  });
+
+  test('rethrows a readFile error instead of skipping the file', () => {
+    // Arrange
+    const { deps } = makeDeps({ tree });
+    deps.readFile = () => {
+      throw Object.assign(new Error('unreadable'), { code: 'EACCES' });
+    };
+    // Act
+    const act = () => findPinTests(CWD, 'x', deps);
+    // Assert
+    assert.throws(act, /unreadable/);
+  });
 });
 
 describe('validate', () => {
@@ -361,7 +385,7 @@ describe('main', () => {
 
   test('prints nothing for a project rule edit', async () => {
     // Arrange
-    const { deps, calls } = makeDeps({ stdin: event(`${CWD}/.claude/rules/a.md`, 's1') });
+    const { deps, calls } = makeDeps({ stdin: event(`${CWD}/.claude/rules/a.md`) });
     // Act
     const code = await main(deps);
     // Assert
@@ -370,18 +394,14 @@ describe('main', () => {
     assert.equal(calls.stdout.length, 0);
   });
 
-  test('prints no notice for a new project skill', async () => {
+  test('prints nothing and validates nothing for a project skill edit', async () => {
     // Arrange
-    const stdin = JSON.stringify({
-      tool_input: { file_path: `${CWD}/.claude/skills/n/SKILL.md` },
-      tool_response: { type: 'create' },
-      session_id: 's1'
-    });
-    const { deps, calls } = makeDeps({ stdin });
+    const { deps, calls } = makeDeps({ stdin: event(`${CWD}/.claude/skills/n/SKILL.md`) });
     // Act
     const code = await main(deps);
     // Assert
     assert.equal(code, 0);
+    assert.equal(calls.spawn.length, 0);
     assert.deepEqual(calls.stdout, []);
   });
 
