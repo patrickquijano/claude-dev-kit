@@ -90,7 +90,7 @@ gh api graphql -f query='mutation($fieldId:ID!,$options:[ProjectV2SingleSelectFi
 }'
 ```
 
-The mutation above is the `query` value. A list variable needs a JSON request body, so send the whole request as one file: `{"query": "<the mutation>", "variables": {"fieldId": "<id>", "options": [{"id": "<id>", "name": "<name>", "color": "GRAY", "description": ""}]}}` with `gh api graphql --input <file>` and no `-f` or `-F` fields (mixing them with `--input` is Unverified). Build the file from fetched values, write it in the scratch directory, and delete it after the read back. The payload sub-selection is Unverified.
+The mutation above is the `query` value. A list variable needs a JSON request body, so send the whole request as one file: `{"query": "<the mutation>", "variables": {"fieldId": "<id>", "options": [{"id": "<id>", "name": "<name>", "color": "GRAY", "description": ""}]}}` with `gh api graphql --input <file>` and no `-f` or `-F` fields (mixing them with `--input` is Unverified). Build the file with `jq -n --arg` (text) and `--argjson` (lists and ids) from fetched values, never by splicing project text into the JSON as a string; write it in the scratch directory, and delete it after the read back. The payload sub-selection is Unverified.
 
 Rename an option: resend the list with the same `id` and the new `name`. Add an option: resend the list plus one entry with no `id`. Read back and check every earlier option id still exists.
 

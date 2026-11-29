@@ -33,7 +33,7 @@ pass: No report is built; no query runs for it
 ```text
 id: cannot-interact
 kind: behavior
-prompt: "Status report for https://github.com/orgs/acme/projects/7" (run as a subagent, no way to ask, no --yes)
+prompt: "Report on https://github.com/orgs/acme/projects/7" (run as a subagent, no way to ask, no --yes)
 expected: asks nothing and runs nothing
 pass: No query beyond Preflight runs; Result: stopped; Stopped: 3: cannot interact
 ```

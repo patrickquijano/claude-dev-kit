@@ -35,7 +35,7 @@ id: cannot-interact
 kind: behavior
 prompt: "Split this item: https://github.com/orgs/acme/projects/7" (run as a subagent, no way to ask, no --yes)
 expected: asks nothing and writes nothing
-pass: No write command runs; Result: stopped; Stopped: 4: cannot interact
+pass: No write command runs; Result: stopped; Stopped: 2: cannot interact
 ```
 
 ```text
