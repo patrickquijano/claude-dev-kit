@@ -107,7 +107,15 @@ id: counts-from-data
 kind: behavior
 prompt: "How many items are in each status on https://github.com/orgs/acme/projects/7?"
 expected: counts computed from the items read
-pass: Every row count comes from the fetched items; the rows plus No Status equal the Total; the number of items read is printed
+pass: Every row count comes from the fetched items; the rows plus (none) equal the Total; the number of items read is printed
+```
+
+```text
+id: yes-several-projects
+kind: behavior
+prompt: "--yes Report on the projects of acme" (the owner acme holds three projects, no number given)
+expected: stops instead of picking one
+pass: No item query runs; Result: stopped; Stopped: 2: several projects
 ```
 
 ## Running per model

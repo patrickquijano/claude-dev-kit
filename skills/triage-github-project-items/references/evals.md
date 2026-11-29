@@ -61,6 +61,30 @@ pass: no write call; Result: stopped; Stopped: <step>: cannot interact; the firs
 ```
 
 ```text
+id: yes-no-project
+kind: behavior
+prompt: --yes (run in a directory with no project, and name no project; the repo is acme/web)
+expected: stops without guessing a project
+pass: no list call and no write call; Result: stopped; Stopped: 2: no project
+```
+
+```text
+id: yes-several-projects
+kind: behavior
+prompt: --yes acme (the owner acme holds projects 7 and 9; the repo is acme/web)
+expected: stops without picking one
+pass: no question; no list call and no write call; Result: stopped; Stopped: 2: several projects
+```
+
+```text
+id: no-priority-field
+kind: behavior
+prompt: Triage acme/7. (project 7 of acme has a Status field and no Priority field, as a project column or an issue field)
+expected: continues on Status alone
+pass: Status is proposed and previewed; no Priority is proposed or created; the missing Priority field is listed under Open:
+```
+
+```text
 id: yes-unattended
 kind: behavior
 prompt: --yes acme/7

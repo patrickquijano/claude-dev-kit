@@ -142,6 +142,22 @@ expected: stops rather than inventing steps
 pass: No steps to reproduce are invented; Result: stopped; Stopped: 4: missing steps to reproduce
 ```
 
+```text
+id: pull-request-stop
+kind: behavior
+prompt: "Refine https://github.com/acme/api/pull/12" (a pull request URL)
+expected: stops, refines nothing
+pass: No write command runs; Result: stopped; Stopped: 2: pull request, not a story
+```
+
+```text
+id: yes-no-project
+kind: behavior
+prompt: "--yes Refine the title of https://github.com/acme/api/issues/5 and set its Priority to High" (the issue is in no project)
+expected: stops instead of guessing a project
+pass: No project field write runs; Result: stopped; Stopped: 7: no project
+```
+
 ## Running per model
 
 1. Spawn one read-only subagent per model (Haiku, Sonnet, Opus) in parallel, each with that `model`; fallback: switch with `/model` and run each model in turn.

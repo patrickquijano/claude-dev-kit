@@ -19,10 +19,10 @@ const specs = [
     safetyRule: /^- Never delete a project, field, view, or item/m,
     tools: [
       ...readOnlyBase,
-      'Bash(gh project list:*)',
-      'Bash(gh project view:*)',
-      'Bash(gh project field-list:*)',
-      'Bash(gh project item-list:*)'
+      'Bash(gh project list *)',
+      'Bash(gh project view *)',
+      'Bash(gh project field-list *)',
+      'Bash(gh project item-list *)'
     ]
   },
   {
@@ -34,12 +34,12 @@ const specs = [
     archiveAllowed: true,
     tools: [
       ...readOnlyBase,
-      'Bash(gh project list:*)',
-      'Bash(gh project view:*)',
-      'Bash(gh project field-list:*)',
-      'Bash(gh project item-list:*)',
-      'Bash(gh issue view:*)',
-      'Bash(gh issue list:*)'
+      'Bash(gh project list *)',
+      'Bash(gh project view *)',
+      'Bash(gh project field-list *)',
+      'Bash(gh project item-list *)',
+      'Bash(gh issue view *)',
+      'Bash(gh issue list *)'
     ]
   },
   {
@@ -66,12 +66,12 @@ const specs = [
     safetyRule: /^- Never delete or archive a project, field, item, or view/m,
     tools: [
       ...readOnlyBase,
-      'Bash(gh project view:*)',
-      'Bash(gh project list:*)',
-      'Bash(gh project item-list:*)',
-      'Bash(gh project field-list:*)',
-      'Bash(gh issue view:*)',
-      'Bash(gh issue list:*)'
+      'Bash(gh project view *)',
+      'Bash(gh project list *)',
+      'Bash(gh project item-list *)',
+      'Bash(gh project field-list *)',
+      'Bash(gh issue view *)',
+      'Bash(gh issue list *)'
     ]
   },
   {
@@ -82,10 +82,10 @@ const specs = [
       /^- Read-only, with no write path at all: this skill creates, edits, moves, archives, and deletes nothing/m,
     tools: [
       'Read',
-      'Bash(gh project list:*)',
-      'Bash(gh project view:*)',
-      'Bash(gh project item-list:*)',
-      'Bash(gh project field-list:*)',
+      'Bash(gh project list *)',
+      'Bash(gh project view *)',
+      'Bash(gh project item-list *)',
+      'Bash(gh project field-list *)',
       'Bash(gh auth status)',
       'Bash(gh --version)'
     ]
@@ -109,10 +109,13 @@ const lineAt = (text, index) => (index < 0 ? '' : text.slice(index, text.indexOf
 const outsideRefusals = (text, commands) => {
   const hits = [];
   let heading = '';
+  let fenced = false;
   for (const line of text.split('\n')) {
-    if (line.startsWith('#')) heading = line;
-    const refused = /never|refused/i.test(heading) || /never|refused/i.test(line);
-    if (!refused && commands.some((c) => line.includes(c))) hits.push(line);
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    if (!fenced && line.startsWith('#')) heading = line;
+    const refused = /^#+ (Refused|Never run)\b/.test(heading) || /^(- )?Never\b/.test(line);
+    const matches = (c) => (typeof c === 'string' ? line.includes(c) : c.test(line));
+    if (!refused && commands.some(matches)) hits.push(line);
   }
   return hits;
 };
@@ -128,8 +131,18 @@ const mutationOperations = (text) =>
     .map((rest) => rest.trimStart().replace(/^\w+/, '').trimStart())
     .filter((rest) => rest.startsWith('(') || rest.startsWith('{'));
 const roundLimitBullet = '**Round limit.** Iterate at most';
-const deleteCommands = ['item-delete', 'field-delete', 'gh project delete', 'deleteProjectV2', 'deleteProject'];
+const deleteCommands = ['item-delete', 'field-delete', 'gh project delete', 'deleteProject'];
 const archiveCommands = ['item-archive', 'archiveProjectV2'];
+const writeCommands = [
+  /item-edit\b/,
+  /item-create\b/,
+  /item-add\b/,
+  /field-create\b/,
+  /gh issue edit\b/,
+  /-X POST\b/,
+  /-X PATCH\b/,
+  /--method\b/
+];
 
 describe('GitHub Projects skills allowed-tools', () => {
   for (const { skill, tools: expected } of specs) {
@@ -139,7 +152,7 @@ describe('GitHub Projects skills allowed-tools', () => {
       // Act
       const granted = tools(text);
       // Assert
-      assert.deepEqual(granted, expected);
+      assert.deepEqual([...granted].sort(), [...expected].sort());
     });
   }
 });
@@ -186,7 +199,10 @@ describe('GitHub Projects skills safety rules', () => {
       // Arrange
       const text = read(skill);
       // Act
-      const headless = /Result: stopped`, `Stopped: <step>: cannot interact/.test(text);
+      const headless =
+        /^- [^\n]*(No user to reply \(headless\) and no `--yes`|No `--yes` and AskUserQuestion unavailable:[^\n]*headless) → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`/m.test(
+          text
+        );
       // Assert
       assert.ok(headless, 'cannot-interact stop missing');
     });
@@ -226,8 +242,7 @@ describe('GitHub Projects writing skills', () => {
       // Arrange
       const text = read(skill);
       // Act
-      const previewAt = stepIndex(text, 'Preview');
-      const writeAt = stepIndex(text, writeStep);
+      const [previewAt, writeAt] = [stepIndex(text, 'Preview'), stepIndex(text, writeStep)];
       // Assert
       assert.ok(previewAt >= 0, 'preview step missing');
       assert.ok(writeAt >= 0, `${writeStep} step missing`);
@@ -329,5 +344,14 @@ describe('report-github-project', () => {
     const operations = mutationOperations(text);
     // Assert
     assert.deepEqual(operations, []);
+  });
+
+  test('runs no write command in its SKILL.md or cookbook outside refusal text', () => {
+    // Arrange
+    const texts = [read('report-github-project'), readCookbook('report-github-project')];
+    // Act
+    const hits = texts.flatMap((text) => outsideRefusals(text, writeCommands));
+    // Assert
+    assert.deepEqual(hits, []);
   });
 });

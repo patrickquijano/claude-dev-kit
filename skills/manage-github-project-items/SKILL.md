@@ -3,7 +3,7 @@ name: manage-github-project-items
 description: Adds and updates items on a GitHub Project board with the gh CLI. Covers draft items, linked issues or PRs, titles and descriptions from templates, field values, and archive. Use when asked to add a bug, task, or feature to the board, update an item, or set fields. Not for creating or restructuring projects, bulk triage, backlog refinement, or reports.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [--dry-run] <request, item URL, or project URL>'
-allowed-tools: Read Bash(gh --version) Bash(gh auth status) Bash(gh project list:*) Bash(gh project view:*) Bash(gh project field-list:*) Bash(gh project item-list:*) Bash(gh issue view:*) Bash(gh issue list:*)
+allowed-tools: Read Bash(gh --version) Bash(gh auth status) Bash(gh project list *) Bash(gh project view *) Bash(gh project field-list *) Bash(gh project item-list *) Bash(gh issue view *) Bash(gh issue list *)
 ---
 
 # Manage GitHub Project Items
@@ -30,7 +30,7 @@ Input: $ARGUMENTS (strip `--yes` and `--dry-run` first)
 
 1. **Preflight.** Read `${CLAUDE_SKILL_DIR}/references/conventions.md`, then run its Preflight steps 1 to 3 (`gh`, sign-in, scope) always, and steps 4 and 5 (owner type, project) only when a project URL or an owner plus number is given; otherwise they run at step 3 once the project is derived. A failed check stops with the printed fix (`Stopped: 1: <reason>`; a missing token scope is `Stopped: 1: missing scope`).
 2. **Intent.** Classify the request: add a draft, add a linked issue or PR (a URL), update an item (an item or issue URL, or a title), or archive. Several items → a list, split per conventions.md Write protocol (batches of 20). An unclear request → ask.
-3. **Project.** Resolve owner, project number, and project id per conventions.md Preflight step 5 (after step 4). No project named → derive it from the item, never guess: an item node id (`PVTI_…`) through the cookbook's Project of an item read, an issue URL from the issue's `projectItems`. Exactly one project → use it, then run Preflight steps 4 and 5 for its owner; none or several → ask, and under `--yes` stop (`Stopped: 3: no project`). Nothing writes outside this project and the repository it names.
+3. **Project.** Resolve owner, project number, and project id per conventions.md Preflight step 5 (after step 4). No project named → derive it from the item, never guess: an item node id (`PVTI_…`) through the cookbook's Project of an item read, an issue URL from the issue's `projectItems`. Exactly one project → use it, then run Preflight steps 4 and 5 for its owner; none or several → ask; under `--yes` or headless, none → `Result: stopped`, `Stopped: 3: no project`, and several → `Result: stopped`, `Stopped: 3: several projects`. Nothing writes outside this project and the repository it names.
 4. **Fields.** Discover the project's fields and options at run time (`${CLAUDE_SKILL_DIR}/references/command-cookbook.md`, Discover fields); classify each with `${CLAUDE_SKILL_DIR}/references/field-classification.md`. Never hardcode a field, option, or type name; match by id. List results follow conventions.md Pagination and say `truncated` when they stopped early.
 5. **Draft.** For a create, pick Bug, Task, or Feature and fill the description per conventions.md Description templates; write the title per conventions.md Titles, counting its characters. An update keeps the existing body structure. Issue types, assignees, labels, and milestones go through `gh issue edit` on a linked issue; assignees on a draft only through the draft mutation (Unverified); a type on a draft → convert it to an issue first (cookbook, Issue-side edits), never set it on the draft.
 6. **Duplicates.** Before every create or add, search the project's items and the open issues of the repository the request names (an issue URL or `owner/repo`; none named → ask, and under `--yes` skip the issue search and list it under `Open:`) for the title (cookbook, List items). A match → show it and ask `Update it` | `Create anyway` | `Stop`; `--yes` takes `Update it` only for an item the user named, else `Stopped: 6: duplicate #<n>`.
@@ -43,7 +43,7 @@ Input: $ARGUMENTS (strip `--yes` and `--dry-run` first)
 
 ## Files
 
-- For commands (gh and GraphQL), pagination, and the refused commands, read `${CLAUDE_SKILL_DIR}/references/command-cookbook.md` at step 4.
+- For commands (gh and GraphQL), pagination, and the refused commands, read `${CLAUDE_SKILL_DIR}/references/command-cookbook.md` at steps 3 and 4.
 - For which tool sets which kind of value, read `${CLAUDE_SKILL_DIR}/references/field-classification.md` at step 4.
 - For titles, templates, preflight, the write protocol, and safety, read `${CLAUDE_SKILL_DIR}/references/conventions.md` at steps 1 and 8.
 - For the evals, read `${CLAUDE_SKILL_DIR}/references/evals.md` only when testing or changing the skill.

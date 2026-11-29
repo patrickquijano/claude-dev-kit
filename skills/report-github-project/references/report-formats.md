@@ -55,9 +55,9 @@ Open items whose last update is older than the threshold.
 
 ```text
 Items read: 134 (complete); threshold: 14 days
-| Item | Status      | Last update | Days idle |
-| -------------------- | ----------- | ----------- | --------- |
-| `Add retry to sender`| In Progress | 31 days ago | 31        |
+| Item                  | Status      | Last update | Days idle |
+| --------------------- | ----------- | ----------- | --------- |
+| `Add retry to sender` | In Progress | 31 days ago | 31        |
 ```
 
 - Days idle = the day of the fetch minus the item's updated day, whole days. Print the fetch day once under the table.
@@ -88,7 +88,7 @@ Open items that carry a blocked signal: a Status option meaning blocked, or a la
 Under any table built from a list that stopped early:
 
 ```text
-Truncated: read 500 of at least 500 items; counts cover only those items.
+Truncated: read <n> of <totalCount> items; counts cover only those items.
 ```
 
 Never present a truncated count as the project total.

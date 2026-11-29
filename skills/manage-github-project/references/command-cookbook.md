@@ -4,12 +4,12 @@ Exact `gh` and GraphQL commands for each change. Run only what the preview showe
 
 ## Text variables
 
-Set each text variable from a single-quoted heredoc with a random delimiter, then pass `"$VAR"`; never splice text into the command string. Variables: `$OWNER`, `$TITLE`, `$DESCRIPTION`, `$README`, `$NAME`, `$OPTIONS` (the comma-joined option names), `$FILTER`. `<owner>`, `<number>`, and ids in the commands below are validated values (conventions.md Preflight step 5), quoted when substituted.
+Set each text variable from a single-quoted heredoc, then pass `"$VAR"`; never splice text into the command string. Generate a fresh unpredictable delimiter for each call, check that it is absent from the text, and never copy one from these docs (or write the text to a scratch file and read it with `VAR=$(cat <file>)`). Variables: `$OWNER`, `$TITLE`, `$DESCRIPTION`, `$README`, `$NAME`, `$OPTIONS` (the comma-joined option names), `$FILTER`, and the validated values `$NUMBER`, `$PROJECTID`, `$FIELDID`, `$VIEWID`, `$REPOOWNER`, `$REPO`, `$CURSOR` (opaque endCursor data). `<owner>`, `<number>`, and ids in the commands below are validated values (conventions.md Preflight step 5), passed quoted (`"$VAR"`) when substituted.
 
 ```bash
-TITLE=$(cat <<'EOF_x7q2k9'
+TITLE=$(cat <<'<fresh-delimiter>'
 <text>
-EOF_x7q2k9
+<fresh-delimiter>
 )
 ```
 
@@ -46,7 +46,7 @@ fragment P on ProjectV2{
     ... on ProjectV2IterationField{ configuration{ duration startDay iterations{ id title startDate duration } } }
   } }
   views(first:50){ nodes{ id name layout filter } }
-}' -f login="$OWNER" -F number=<number>
+}' -f login="$OWNER" -F number="$NUMBER"
 ```
 
 The payload sub-selections above are Unverified; if the query fails, read the schema and adjust the selection, never the intent.
@@ -90,7 +90,7 @@ gh api graphql -f query='mutation($fieldId:ID!,$options:[ProjectV2SingleSelectFi
 }'
 ```
 
-The mutation above is the `query` value. A list variable needs a JSON request body, so send the whole request as one file: `{"query": "<the mutation>", "variables": {"fieldId": "<id>", "options": [{"id": "<id>", "name": "<name>", "color": "GRAY", "description": ""}]}}` with `gh api graphql --input <file>` and no `-f` or `-F` fields (mixing them with `--input` is Unverified). Build the file with `jq -n --arg` (text) and `--argjson` (lists and ids) from fetched values, never by splicing project text into the JSON as a string; write it in the scratch directory, and delete it after the read back. The payload sub-selection is Unverified.
+The block above is query text only, not a runnable command: it is the `query` value. A list variable needs a JSON request body, so send the whole request as one file: `{"query": "<the mutation>", "variables": {"fieldId": "<id>", "options": [{"id": "<id>", "name": "<name>", "color": "GRAY", "description": ""}]}}` with `gh api graphql --input <file>` and no `-f` or `-F` fields (mixing them with `--input` is Unverified). Run `jq --version` first; absent → `Stopped: 4: missing jq` and no option change. Build the file with `jq -n --arg` (text) and `--argjson` (lists and ids) from fetched values, never by splicing project text into the JSON as a string; write it in the scratch directory, and delete it after the read back. The payload sub-selection is Unverified.
 
 Rename an option: resend the list with the same `id` and the new `name`. Add an option: resend the list plus one entry with no `id`. Read back and check every earlier option id still exists.
 
@@ -103,7 +103,7 @@ gh api graphql -f query='mutation($projectId:ID!,$name:String!){
   createProjectV2Field(input:{projectId:$projectId, dataType:ITERATION, name:$name}){
     projectV2Field{ ... on ProjectV2IterationField{ id name } }
   }
-}' -f projectId=<project-id> -f name="$NAME"
+}' -f projectId="$PROJECTID" -f name="$NAME"
 ```
 
 Whether `createProjectV2Field` takes iteration settings at create is Unverified; iterations are changed with `updateProjectV2Field` and its `iterationConfiguration` (`duration`, `startDate`, `iterations[{id,title,startDate,duration}]`, SCHEMA). Resend every existing iteration with its `id`, as with options.
@@ -117,7 +117,7 @@ gh api graphql -f query='mutation($projectId:ID!,$name:String!,$layout:ProjectV2
   createProjectV2View(input:{projectId:$projectId, name:$name, layout:$layout, configuration:{visibleFieldIds:$fieldIds}}){
     projectV2View{ id name layout }
   }
-}' -f projectId=<project-id> -f name="$NAME" -f layout=BOARD_LAYOUT
+}' -f projectId="$PROJECTID" -f name="$NAME" -f layout=BOARD_LAYOUT
 ```
 
 The `$fieldIds` list needs the JSON-body form shown under Single-select options. The mutation shape and the `configuration` argument name are Unverified: confirm them in the schema before the first use.
@@ -127,7 +127,7 @@ gh api graphql -f query='mutation($viewId:ID!,$name:String,$filter:String){
   updateProjectV2View(input:{viewId:$viewId, name:$name, filter:$filter}){
     projectV2View{ id name filter }
   }
-}' -f viewId=<view-id> -f name="$NAME" -f filter="$FILTER"
+}' -f viewId="$VIEWID" -f name="$NAME" -f filter="$FILTER"
 ```
 
 ## Link a repository
@@ -135,10 +135,10 @@ gh api graphql -f query='mutation($viewId:ID!,$name:String,$filter:String){
 Source: CLI `gh_project_link`.
 
 ```bash
-gh project link <number> --owner <owner> --repo <owner>/<repo>
+gh project link "$NUMBER" --owner "$OWNER" --repo "$REPOOWNER/$REPO"
 ```
 
-The repository must be the one the user named; never link another.
+The repository must be the one the user named; never link another. `$REPOOWNER` and `$REPO` come from that named repository (owner `^[A-Za-z0-9-]+$`, repository per conventions.md Preflight step 5), never from the project owner, which can be `@me`. `--owner` takes a login here: resolve `@me` with `gh api user --jq .login` into `$OWNER`.
 
 ## Never run
 
