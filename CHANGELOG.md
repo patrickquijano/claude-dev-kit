@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-11-29
+
+### Changed
+
+- `/cdk:audit-skill` pre-approves `Write` for its step 6 scratchpad backup, so backing up a file before an approved fix no longer prompts.
+
 ## [0.11.0] - 2026-11-29
 
 ### Added
@@ -732,7 +738,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.0...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.9.8...v0.10.0
 [0.9.8]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.9.7...v0.9.8
