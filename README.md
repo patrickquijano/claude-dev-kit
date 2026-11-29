@@ -22,17 +22,13 @@ Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pu
 - [`glab`](https://gitlab.com/gitlab-org/cli) CLI, authenticated, optional: `/cdk:commit-changes` and `/cdk:rebase-onto` use it to look up GitLab protected branches and merge requests; the GitLab merge request skills and `/cdk:create-gitlab-issue` use it when the GitLab MCP server is not connected.
 - [`gh`](https://cli.github.com/) CLI, authenticated, for the pull request skills, `/cdk:create-github-release`, and `/cdk:create-github-issue` when the GitHub MCP server is not connected.
 - GitHub and GitLab MCP servers optional: skills call their tools first and fall back to `gh`/`glab` when a server is not connected or errors.
-- [`uv`](https://docs.astral.sh/uv/) for `/cdk:setup-spec-kit` when `specify` is not installed.
-- [`uv`](https://docs.astral.sh/uv/) or `pipx` (Python 3.10+) for `/cdk:setup-graphify` when `graphify` is not installed.
+- [`uv`](https://docs.astral.sh/uv/) for `/cdk:setup-spec-kit` when `specify` is not installed; `uv` or `pipx` (Python 3.10+) for `/cdk:setup-graphify` when `graphify` is not installed; `uv` (`uvx`) or `pipx` optional for `/cdk:update-dependabot` schema checks, without either it uses a manual checklist.
 - Node.js with npm, pnpm, yarn, or bun for `/cdk:setup-husky`, `/cdk:setup-nextjs-app` (Node.js at least the version in Next.js `engines.node`), and the npm tools of `/cdk:setup-formatters` and `/cdk:setup-linters`; Node.js alone for `/cdk:update-statusline`. Node.js 22 or newer for `/cdk:audit-code-security`. Node.js 20.1 or newer for `/cdk:update-rules`.
 - The project's package manager for `/cdk:upgrade-dependencies`.
 - The .NET SDK (`dotnet`) and `curl` for `/cdk:setup-dotnet-api`; PHP and Composer for `/cdk:setup-laravel-api`.
-- [`uv`](https://docs.astral.sh/uv/) (`uvx`) or `pipx` optional for `/cdk:update-dependabot` schema checks; without either it uses a manual checklist.
-- Docker for `/cdk:build-dockerfile` build checks; `hadolint` optional.
+- Docker for `/cdk:build-dockerfile` build checks (`hadolint` optional), for `/cdk:setup-devcontainer` Compose checks ([`@devcontainers/cli`](https://github.com/devcontainers/cli) optional for `devcontainer read-configuration`), and for `/cdk:setup-local-sonarqube` (the generated `compose.sonar.yaml` runs the SonarQube server and scanner as containers; no host install).
 - `/cdk:build-github-workflow` and `/cdk:build-github-action`: authenticated [`gh`](https://cli.github.com/) optional for action and release lookups; [`actionlint`](https://github.com/rhysd/actionlint) optional for validation; Docker optional for a Docker action's build check.
 - `/cdk:build-gitlab-ci`: authenticated `glab` or a `GITLAB_TOKEN` optional for CI Lint validation; the token is sent only to the host in `GITLAB_HOST`, or to gitlab.com when `origin` is gitlab.com, so set `GITLAB_HOST` for a self-managed instance; falls back to `yamllint` or Python 3 with `yaml`.
-- Docker for `/cdk:setup-devcontainer` Compose checks; [`@devcontainers/cli`](https://github.com/devcontainers/cli) optional for `devcontainer read-configuration`.
-- Docker for `/cdk:setup-local-sonarqube` (the generated `compose.sonar.yaml` runs the SonarQube server and scanner as containers; no host install).
 - Development only: Node.js >=22 with npm, `yamllint` and `yamlfmt` on `PATH`; `hadolint` optional (hook lints Dockerfiles when present).
 
 ## Install
@@ -191,8 +187,7 @@ claude --plugin-dir .              # test local checkout
 ## Contributing
 
 - Commits: signed, Conventional Commits subject only, ≤72 characters. Husky `commit-msg` runs commitlint; check a message with `npx commitlint --edit <file>`.
-- Branches: `<type>/<short-description>`.
-- Never bypass hooks with `--no-verify`.
+- Branches: `<type>/<short-description>`. Never bypass hooks with `--no-verify`.
 - CI: pull requests to `main` run [`.github/workflows/lint.yml`](.github/workflows/lint.yml) (`npm run lint`, with `yamllint` 1.38.0 and `yamlfmt` v0.21.0).
 - Open pull requests with the [default template](.github/pull_request_template.md).
 
