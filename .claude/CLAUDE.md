@@ -9,7 +9,7 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 - Subagents: `agents/` — workers spawned by skills; read-only except the editing agent (`plan-implementer`).
 - Plugin hooks: `hooks/hooks.json` → one entry script per event in `hooks/scripts/`, logic in `hooks/scripts/lib/`. Event behavior and error policy: `.claude/rules/hooks.md`.
 - Tests: `tests/unit/` and `tests/integration/`. Rules `.claude/rules/tests.md`, `.claude/rules/es-modules.md`.
-- Project Claude config: the `.claude/settings.json` `PostToolUse` hook runs `claude plugin validate --strict .` (via `.claude/hooks/post-tool-use.mjs`) after Claude edits a plugin component. `PreToolUse` (`pre-tool-use.mjs`, matcher `Bash`) gates `git commit`.
+- Project Claude config: the `.claude/settings.json` `PostToolUse` hook runs `claude plugin validate --strict .` (via `.claude/hooks/post-tool-use.mjs`) after Claude edits a plugin component. `PreToolUse` (`pre-tool-use.mjs`, matcher `Bash`) gates `git commit`: a header over `.commitlintrc.json` `header-max-length` or a hook, signing, or amend bypass (`--no-verify`, `-n`, `HUSKY=0`, `core.hooksPath`, `commit.gpgsign=false`) exits 2.
 - Git hooks (Husky): `.husky/` + `.commitlintrc.json` enforce `.claude/rules/git.md`; canonical copies in `skills/setup-husky/assets/`, sync rule in `.claude/rules/git-hooks.md`.
 - CI: `.github/workflows/`: lint, test, and audit on PRs to `main`; the release on a `vX.Y.Z` tag push; weekly Dependabot update PRs.
 - Release policy: rules `.claude/rules/release.md`.
@@ -28,7 +28,7 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 
 ## Precedence
 
-- Order: explicit user request > running `cdk` skill's safety stops > project rules (path-scoped rule > this file > unconditional rules: `principles.md`, `git.md`, `release.md`) > running `cdk` skill's defaults.
+- Order: explicit user request > running `cdk` skill's safety stops > project rules (path-scoped rule > this file > unconditional rules: `principles.md`, `git.md`, `release.md`, `reuse-before-creating.md`) > running `cdk` skill's defaults.
 - Trade-off order: correctness > security > clarity > simplicity > maintainability > testability > measured performance.
 - Conflict between two instructions → ask user; never resolve silently.
 
