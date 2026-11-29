@@ -2,13 +2,12 @@
 // Prints one JSON object with hookSpecificOutput.additionalContext.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { contextOutput } from './hook-io.mjs';
+import { contextOutput, projectDir } from './hook-io.mjs';
 
 // Side effects as a swappable bundle so tests never touch the clock or the file system.
 export const realDeps = {
   now: () => new Date(),
-  exists: existsSync,
-  projectDir: () => process.env.CLAUDE_PROJECT_DIR ?? process.cwd()
+  exists: existsSync
 };
 
 const INSTRUCTION_PATHS = ['CLAUDE.md', '.claude/CLAUDE.md', 'AGENTS.md', '.claude/rules'];
@@ -37,8 +36,8 @@ export function dateLine(now = new Date()) {
   return `Today is ${parts.weekday}, ${parts.month}, ${parts.day}, ${parts.year} and the current time is ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
 }
 
-// The SessionStart hook's JSON output; `_input` is unused, but the entry script still parses stdin with readJsonStdin on purpose so a non-object payload fails (`.claude/rules/es-modules.md`).
-export function sessionStart(_input, deps = realDeps) {
-  const lines = [dateLine(deps.now()), instructionsLine(deps.projectDir(), deps.exists)].filter(Boolean);
+// The SessionStart hook's JSON output; the project dir resolves as in every other hook (`projectDir` in `hook-io.mjs`).
+export function sessionStart(input, deps = realDeps) {
+  const lines = [dateLine(deps.now()), instructionsLine(projectDir(input, deps), deps.exists)].filter(Boolean);
   return contextOutput('SessionStart', lines.join('\n'));
 }

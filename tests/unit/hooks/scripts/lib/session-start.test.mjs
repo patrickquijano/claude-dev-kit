@@ -6,7 +6,8 @@ function make(present = []) {
   const deps = {
     now: () => new Date(2026, 9, 13, 15, 5),
     exists: (path) => present.includes(path),
-    projectDir: () => '/repo'
+    env: { CLAUDE_PROJECT_DIR: '/repo' },
+    realpath: (path) => path
   };
   return { deps };
 }
@@ -76,6 +77,16 @@ test('sessionStart adds no notice when none exists', () => {
   const result = sessionStart({}, deps);
   // Assert
   assert.doesNotMatch(result.hookSpecificOutput.additionalContext, /Project instructions/);
+});
+
+test('sessionStart resolves an empty CLAUDE_PROJECT_DIR to the event cwd', () => {
+  // Arrange
+  const { deps } = make(['/event/AGENTS.md']);
+  deps.env = { CLAUDE_PROJECT_DIR: '' };
+  // Act
+  const result = sessionStart({ cwd: '/event' }, deps);
+  // Assert
+  assert.match(result.hookSpecificOutput.additionalContext, /Project instructions found/);
 });
 
 test('instructionsLine finds CLAUDE.md at the root', () => {

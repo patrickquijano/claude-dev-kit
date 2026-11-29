@@ -493,7 +493,10 @@ test('formatLintRepo: does nothing when git fails', () => {
 });
 
 // Wraps a fake git and records the first argument of every call.
-const recordGit = (git, calls) => (cwd, args) => (calls.push(args[0]), git(cwd, args));
+const recordGit = (git, calls) => (cwd, args) => {
+  calls.push(args[0]);
+  return git(cwd, args);
+};
 
 test('formatLintRepo: spawns only git status on a clean tree with no saved fingerprint', () => {
   // Arrange

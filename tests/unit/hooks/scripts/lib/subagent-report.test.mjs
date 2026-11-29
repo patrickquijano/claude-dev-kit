@@ -80,6 +80,60 @@ describe('problems', () => {
     assert.deepEqual(found, []);
   });
 
+  test('accepts a Question-only stop with no Status, Changed, or Proof', () => {
+    // Arrange
+    const text = 'Question: which files are in the plan?';
+    // Act
+    const found = problems(text);
+    // Assert
+    assert.deepEqual(found, []);
+  });
+
+  test('rejects a Question line in a report that has Changed and no Proof', () => {
+    // Arrange
+    const text = 'Changed: a.mjs\nQuestion: ok?\n';
+    // Act
+    const found = problems(text);
+    // Assert
+    assert.match(found[0], /no `Proof:` entries/);
+  });
+
+  test('accepts a partial report whose proof passed', () => {
+    // Arrange
+    const text = report(PASS, 'partial');
+    // Act
+    const found = problems(text);
+    // Assert
+    assert.deepEqual(found, []);
+  });
+
+  test('rejects a partial report with no proof', () => {
+    // Arrange
+    const text = 'Status: partial\nChanged: a.mjs\nQuestion: more?\n';
+    // Act
+    const found = problems(text);
+    // Assert
+    assert.match(found[0], /no `Proof:` entries/);
+  });
+
+  test('rejects a proof that lists only tests', () => {
+    // Arrange
+    const text = report('Proof:\n- tests: exit 0\n');
+    // Act
+    const found = problems(text);
+    // Assert
+    assert.deepEqual(found, ['the `Proof:` section has no `lint` entry']);
+  });
+
+  test('rejects a proof that lists only lint', () => {
+    // Arrange
+    const text = report('Proof:\n- lint: exit 0\n');
+    // Act
+    const found = problems(text);
+    // Assert
+    assert.deepEqual(found, ['the `Proof:` section has no `tests` entry']);
+  });
+
   test('rejects a report with no Proof section', () => {
     // Arrange
     const text = 'Status: done\nChanged: a.mjs\n';
