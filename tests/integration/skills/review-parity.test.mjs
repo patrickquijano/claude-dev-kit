@@ -198,15 +198,25 @@ describe('review PR and MR twins stay symmetric', () => {
       assert.deepEqual(results, [true, true, true, true, false]);
     });
 
-    test(`${skill} runs one nit pass with --nits-only that never re-judges or moves state`, () => {
+    test(`${skill} reviews the nit-pass delta before keeping the approval and never approves unreviewed fix code`, () => {
       // Arrange
       const step =
-        /9b\. \*\*Nit pass\.\*\* Verdict `APPROVE`.*`--nits-only`.*No re-judge, no state change, and `Last reviewed SHA:` stays unchanged\./;
-      const section = /## Nit pass[\s\S]*`Result: done`[\s\S]*no re-review[\s\S]*`Last reviewed SHA:` unchanged/;
+        /9b\. \*\*Nit pass\.\*\* Verdict `APPROVE`.*`--nits-only`.*Then review the pushed delta \(critical, major, minor only\) before keeping the approval;.*No re-judge\./;
+      const section =
+        /## Nit pass[\s\S]*`Result: done`[\s\S]*review that delta before keeping the approval[\s\S]*`compare-diff`[\s\S]*Not pushed or no commit → nothing more is written and the approval stands/;
+      const noApprove = /never `(?:APPROVE|approve)`, because nothing reviewed the pushed code/;
+      const stale = /stale-approval/;
       // Act
-      const results = [step.test(skillMd), section.test(post)];
+      const results = [
+        step.test(skillMd),
+        section.test(post),
+        noApprove.test(post),
+        noApprove.test(skillMd) || /never `approve`s here/.test(skillMd) || /never `APPROVE` here/.test(skillMd),
+        stale.test(post),
+        stale.test(skillMd)
+      ];
       // Assert
-      assert.deepEqual(results, [true, true]);
+      assert.deepEqual(results, [true, true, true, true, false, false]);
     });
 
     test(`${skill} posts non-blocking items under one cap of 5`, () => {
@@ -253,6 +263,8 @@ describe('review PR and MR twins stay symmetric', () => {
     // Act
     const same = modes[0] === modes[1];
     // Assert
+    assert.notEqual(modes[0], '');
+    assert.notEqual(modes[1], '');
     assert.ok(same, 'Mode rules differ between the twins');
   });
 });

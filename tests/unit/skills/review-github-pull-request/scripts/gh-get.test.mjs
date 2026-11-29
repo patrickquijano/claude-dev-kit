@@ -31,6 +31,19 @@ const BAD = [
   `repos/acme/app/compare/${SHA_A}..${SHA_B}`
 ];
 
+const harness = (res = { status: 0, stdout: '{}', stderr: '' }) => {
+  const out = { calls: [], writes: [], errors: [] };
+  const deps = {
+    run: (args) => {
+      out.calls.push(args);
+      return res;
+    },
+    write: (t) => out.writes.push(t),
+    error: (t) => out.errors.push(t)
+  };
+  return { out, deps };
+};
+
 describe('isAllowed', () => {
   test('accepts the read-only endpoints the skill uses', () => {
     // Arrange
@@ -94,19 +107,6 @@ describe('isAllowed', () => {
 });
 
 describe('main', () => {
-  const harness = (res) => {
-    const out = { calls: [], writes: [], errors: [] };
-    const deps = {
-      run: (args) => {
-        out.calls.push(args);
-        return res;
-      },
-      write: (t) => out.writes.push(t),
-      error: (t) => out.errors.push(t)
-    };
-    return { out, deps };
-  };
-
   test('runs gh api with the endpoint alone and prints the body', () => {
     // Arrange
     const { out, deps } = harness({ status: 0, stdout: '{"login":"me"}', stderr: '' });
@@ -164,19 +164,6 @@ describe('main', () => {
 });
 
 describe('main graphql', () => {
-  const harness = () => {
-    const out = { calls: [], writes: [], errors: [] };
-    const deps = {
-      run: (args) => {
-        out.calls.push(args);
-        return { status: 0, stdout: '{}', stderr: '' };
-      },
-      write: (t) => out.writes.push(t),
-      error: (t) => out.errors.push(t)
-    };
-    return { out, deps };
-  };
-
   test('runs gh api graphql with the frozen query and typed variables', () => {
     // Arrange
     const { out, deps } = harness();

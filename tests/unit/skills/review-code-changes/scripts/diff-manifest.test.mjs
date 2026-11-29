@@ -471,6 +471,26 @@ describe('resolveSince', () => {
     // Assert
     assert.deepEqual(out, { since: null, sinceStatus: 'ignored: not an ancestor of HEAD' });
   });
+
+  test('ignores a commit whose merge base with the default branch differs from HEAD', () => {
+    // Arrange
+    const git = (args) => ({ status: 0, stdout: args.includes('origin/main') ? 'old\n' : '' });
+    const resolved = { head: 'h', base: 'new', defaultBranch: 'origin/main' };
+    // Act
+    const out = resolveSince(git, SHA, resolved);
+    // Assert
+    assert.deepEqual(out, { since: null, sinceStatus: 'ignored: default branch merged since' });
+  });
+
+  test('uses a commit that shares the merge base with HEAD', () => {
+    // Arrange
+    const git = (args) => ({ status: 0, stdout: args.includes('origin/main') ? 'same\n' : '' });
+    const resolved = { head: 'h', base: 'same', defaultBranch: 'origin/main' };
+    // Act
+    const out = resolveSince(git, SHA, resolved);
+    // Assert
+    assert.deepEqual(out, { since: SHA, sinceStatus: 'used' });
+  });
 });
 
 describe('scope', () => {

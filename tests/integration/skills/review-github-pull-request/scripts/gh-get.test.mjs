@@ -28,7 +28,7 @@ const run = (dir, args) =>
 describe('gh-get.mjs graphql', () => {
   test('passes the frozen query and variables to gh and prints its output', () => {
     // Arrange
-    const dir = setup(`printf '%s\\n' "$@" > "${'$'}{0%/*}/../argv.txt"\necho '{"data":{}}'`);
+    const dir = setup(`printf '%s\\n' "$@" > "\${0%/*}/../argv.txt"\necho '{"data":{}}'`);
     // Act
     const res = run(dir, ['graphql', 'review-threads', 'acme', 'app', '42']);
     // Assert
@@ -42,7 +42,7 @@ describe('gh-get.mjs graphql', () => {
 
   test('exits 2 without running gh for a bad owner', () => {
     // Arrange
-    const dir = setup(`touch "${'$'}{0%/*}/../ran"`);
+    const dir = setup(`touch "\${0%/*}/../ran"`);
     // Act
     const res = run(dir, ['graphql', 'review-threads', '-acme', 'app', '42']);
     // Assert

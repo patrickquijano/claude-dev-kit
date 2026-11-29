@@ -95,9 +95,9 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
    - 8g. Own gating (`[critical]`, `[major]`, or `[minor]`) threads still open, and the local checkout is the PR head (same repo, branch equal to the head ref, clean tree, head not protected) → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` with the PR reference and `--yes` only when the user passed it. Any mismatch (fork, wrong branch, dirty tree, protected head) → skip, and list each open thread under `Open:` with the reason.
 
-9. **Re-judge the fixes** (`${CLAUDE_SKILL_DIR}/references/post.md` `## Fix loop`). Only when the address skill reported `Pushed: <head ref> @ <short sha>` and the new head SHA differs from the reviewed SHA: re-fetch the head, run kind `threads` over the threads this run posted (steps 3a–3c; no first-review kind, no sweep, no new thread), resolve those judged Fixed or Obsolete, then update the summary comment and the state review. `Pushed: not pushed`, or no commit → no re-review; stop with the open threads under `Open:`.
+9. **Re-judge the fixes** (`${CLAUDE_SKILL_DIR}/references/post.md` `## Fix loop`). Only when the address skill reported `Pushed: <head ref> @ <short sha>` and the new head SHA differs from the reviewed SHA: re-fetch the head, run kind `threads` over every own gating thread still open after step 8, the set step 8g handed to the address skill (steps 3a–3c; no first-review kind, no sweep, no new thread), resolve those judged Fixed or Obsolete, then update the summary comment and the state review, which is never `APPROVE` here because nothing reviewed the pushed code. `Pushed: not pushed`, or no commit → no re-review; stop with the open threads under `Open:`.
    - 9a. Repeat steps 8g–9 only while the blocking count decreased; stop at round 3 or when no gating thread is open.
-   - 9b. **Nit pass.** Verdict `APPROVE` and own open `[nit]` or `[question]` threads (those in `filter-threads` `nongating` plus any posted in step 8), run after the step 8g–9 loop ends or is skipped on the final verdict, and the same checkout guards as 8g hold → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` once with the PR reference and `--nits-only` (plus `--yes` only when the user passed it), per `${CLAUDE_SKILL_DIR}/references/post.md` `## Nit pass`. No re-judge, no state change, and `Last reviewed SHA:` stays unchanged. Any guard mismatch → list each such thread under `Open:` with the reason. `Open:` also notes that the host's stale-approval setting may dismiss the approval once the nit commit is pushed.
+   - 9b. **Nit pass.** Verdict `APPROVE` and own open `[nit]` or `[question]` threads (those in `filter-threads` `nongating` plus any posted in step 8), run after the step 8g–9 loop ends or is skipped on the final verdict, and the same checkout guards as 8g hold → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` once with the PR reference and `--nits-only` (plus `--yes` only when the user passed it), per `${CLAUDE_SKILL_DIR}/references/post.md` `## Nit pass`. Then review the pushed delta (critical, major, minor only) before keeping the approval; `APPROVE` again at the new head only when it is clean. No re-judge. Any guard mismatch → list each such thread under `Open:` with the reason.
 10. **Report.** Print the Output; list what is left under `Open:`.
 
 ## Files
@@ -123,6 +123,7 @@ Coverage: <files reviewed>/<files changed> files, <batches> batches
 Verdict: REQUEST_CHANGES | COMMENT | APPROVE (<reason>)
 Findings: <c> critical, <m> major, <n> minor, <t> nit, <q> question, <d> dropped (<already open | duplicate | unverified | re-review>)
 Review: summary <comment url> (created | updated) | state review <review url> (<n> new threads) | not needed (<reason>) | not posted (<reason: stopped>)
+Fixes: <n> rounds, <k> commits pushed, head <short SHA> | none
 Skipped: <area or file: reason> | none
 Unverified: <claims without evidence> | none
 Errors: <exact error line> | none
@@ -146,6 +147,7 @@ Coverage: 4/4 files, 1 batches
 Verdict: REQUEST_CHANGES (1 major finding)
 Findings: 0 critical, 1 major, 0 minor, 2 nit, 0 question, 0 dropped
 Review: summary https://github.com/acme/app/pull/9#issuecomment-7654321 (created) | state review https://github.com/acme/app/pull/9#pullrequestreview-1234567 (3 new threads)
+Fixes: none
 Skipped: none
 Unverified: none
 Errors: none

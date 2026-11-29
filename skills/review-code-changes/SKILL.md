@@ -127,7 +127,7 @@ Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
 
-The `Round` line prints after each review, with one indented line per open blocking item; round 0 is the first review and the Output keeps the last one. `<key>` is `<file>:<category>:<short-description>` (`${CLAUDE_SKILL_DIR}/references/review.md` Validation). `Fixed` counts findings fixed by severity; `Nits` is empty unless Phase 2 ran; `Unaddressed` keeps only a `question` with no concrete fix; a stale item goes under `Open:`.
+The `Round` line prints after each review, with one indented line per open blocking item; round 0 is the first review and the Output keeps the last one. `<key>` is `<file>:<category>:<short-description>` (`${CLAUDE_SKILL_DIR}/references/review.md` Validation). `Fixed` counts findings fixed by severity; `Nits` is empty unless Phase 2 ran; `Unaddressed` holds every `nit` or `question` not fixed, each with its own severity tag (a `question` with no concrete fix, or all of them when the verdict is BLOCKED and Phase 2 never ran); a stale item goes under `Open:`.
 
 Example:
 

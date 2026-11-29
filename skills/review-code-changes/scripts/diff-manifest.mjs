@@ -298,14 +298,19 @@ function untrackedSkip(d, root, path) {
   }
 }
 
-// A previous review commit usable as the diff base: a full sha that exists and is an ancestor of HEAD; otherwise the reason it is ignored.
-export function resolveSince(git, since) {
+// A previous review commit usable as the diff base: a full sha that exists, is an ancestor of HEAD, and shares HEAD's merge base with the default branch (else a default-branch merge would put upstream commits in the delta); otherwise the reason it is ignored.
+export function resolveSince(git, since, resolved = {}) {
   if (since === undefined) return { since: null, sinceStatus: 'none' };
   if (!/^[0-9a-f]{40}$/.test(since)) return { since: null, sinceStatus: 'ignored: not a full sha' };
   if (git(['cat-file', '-e', `${since}^{commit}`], { okStatuses: [0, 1, 128] }).status !== 0)
     return { since: null, sinceStatus: 'ignored: unknown commit' };
   if (git(['merge-base', '--is-ancestor', since, 'HEAD'], { okStatuses: [0, 1] }).status !== 0)
     return { since: null, sinceStatus: 'ignored: not an ancestor of HEAD' };
+  if (resolved.defaultBranch && resolved.base !== resolved.head) {
+    const mb = git(['merge-base', since, resolved.defaultBranch], { okStatuses: [0, 1] });
+    if (mb.status !== 0 || mb.stdout.trim() !== resolved.base)
+      return { since: null, sinceStatus: 'ignored: default branch merged since' };
+  }
   return { since, sinceStatus: 'used' };
 }
 
@@ -317,7 +322,7 @@ export function scope(argv, d) {
   const git = makeGit(d, root);
   const resolved = resolveBase(git);
   const { head, defaultBranch } = resolved;
-  const { since, sinceStatus } = resolveSince(git, arg(argv, '--since'));
+  const { since, sinceStatus } = resolveSince(git, arg(argv, '--since'), resolved);
   const base = since ?? resolved.base;
   const scratchArg = arg(argv, '--scratch');
   const scratch = resolve(scratchArg ?? d.makeScratch());

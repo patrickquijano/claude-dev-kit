@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { isAllowed, main } from '../../../../../skills/review-gitlab-merge-request/scripts/glab-get.mjs';
+import {
+  isAllowed,
+  isPagedAllowed,
+  main
+} from '../../../../../skills/review-gitlab-merge-request/scripts/glab-get.mjs';
 
 const SHA_A = 'a'.repeat(40);
 const SHA_B = 'b'.repeat(40);
@@ -124,6 +128,111 @@ describe('main', () => {
     ];
     // Assert
     assert.deepEqual(codes, [2, 2, 2]);
+    assert.deepEqual(out.calls, []);
+  });
+});
+
+describe('isPagedAllowed', () => {
+  test('accepts the discussions list with per_page=100 and no page', () => {
+    // Arrange
+    const endpoints = [
+      'projects/g%2Fp/merge_requests/5/discussions?per_page=100',
+      'projects/7/merge_requests/12/discussions?per_page=100'
+    ];
+    // Act
+    const results = endpoints.map((e) => isPagedAllowed('gitlab.example.com', e));
+    // Assert
+    assert.deepEqual(results, [true, true]);
+  });
+
+  test('rejects other shapes and an option-like host', () => {
+    // Arrange
+    const bad = [
+      'projects/7/merge_requests/5/discussions?per_page=100&page=2',
+      'projects/7/merge_requests/5/discussions?per_page=50',
+      'projects/7/merge_requests/5/approvals',
+      'projects/7/merge_requests/5/discussions?per_page=100&x=1'
+    ];
+    // Act
+    const results = [...bad.map((e) => isPagedAllowed('gitlab.example.com', e)), isPagedAllowed('--x', bad[0])];
+    // Assert
+    assert.deepEqual(results, [false, false, false, false, false]);
+  });
+});
+
+describe('main --pages', () => {
+  const EP = 'projects/7/merge_requests/5/discussions?per_page=100';
+  const pagesHarness = (pages) => {
+    const out = { calls: [], writes: [], errors: [] };
+    const deps = {
+      run: (args) => {
+        out.calls.push(args[3]);
+        const body = pages[out.calls.length - 1];
+        return body === undefined
+          ? { status: 1, stdout: '', stderr: '404 Not Found' }
+          : { status: 0, stdout: JSON.stringify(body), stderr: '' };
+      },
+      write: (t) => out.writes.push(t),
+      error: (t) => out.errors.push(t)
+    };
+    return { out, deps };
+  };
+  const full = (n) => Array.from({ length: 100 }, (_, i) => ({ id: `${n}-${i}` }));
+
+  test('joins pages until a short page and prints one array', () => {
+    // Arrange
+    const { out, deps } = pagesHarness([full(1), full(2), [{ id: 'last' }]]);
+    // Act
+    const code = main(['gitlab.example.com', '--pages', EP], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.deepEqual(out.calls, [`${EP}&page=1`, `${EP}&page=2`, `${EP}&page=3`]);
+    assert.equal(JSON.parse(out.writes[0]).length, 201);
+  });
+
+  test('stops after one short page', () => {
+    // Arrange
+    const { out, deps } = pagesHarness([[{ id: 'a' }]]);
+    // Act
+    const code = main(['gitlab.example.com', '--pages', EP], deps);
+    // Assert
+    assert.equal(code, 0);
+    assert.deepEqual(out.calls, [`${EP}&page=1`]);
+  });
+
+  test('exits 1 with a truncated error and no output when every page up to the cap is full', () => {
+    // Arrange
+    const { out, deps } = pagesHarness(Array.from({ length: 25 }, (_, i) => full(i)));
+    // Act
+    const code = main(['gitlab.example.com', '--pages', EP], deps);
+    // Assert
+    assert.equal(code, 1);
+    assert.equal(out.calls.length, 20);
+    assert.deepEqual(out.writes, []);
+    assert.match(out.errors[0], /^truncated: more than 2000 discussions$/);
+  });
+
+  test('exits 1 with the first stderr line when a page fails and prints nothing', () => {
+    // Arrange
+    const { out, deps } = pagesHarness([full(1)]);
+    // Act
+    const code = main(['gitlab.example.com', '--pages', EP], deps);
+    // Assert
+    assert.equal(code, 1);
+    assert.deepEqual(out.errors, ['404 Not Found']);
+    assert.deepEqual(out.writes, []);
+  });
+
+  test('exits 2 without running glab for a disallowed endpoint', () => {
+    // Arrange
+    const { out, deps } = pagesHarness([[]]);
+    // Act
+    const codes = [
+      main(['gitlab.example.com', '--pages', 'projects/7/merge_requests/5/approvals'], deps),
+      main(['gitlab.example.com', '--pages', `${EP}&page=2`], deps)
+    ];
+    // Assert
+    assert.deepEqual(codes, [2, 2]);
     assert.deepEqual(out.calls, []);
   });
 });

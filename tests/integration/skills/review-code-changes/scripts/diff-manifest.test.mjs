@@ -44,6 +44,20 @@ function makeRepo(config = []) {
   return root;
 }
 
+// A repo with one committed file and no pending changes.
+function makeCleanRepo() {
+  const clean = mkdtempSync(join(tmpdir(), 'rcc-clean-'));
+  dirs.push(clean);
+  git(clean, 'init', '-q', '-b', 'main');
+  git(clean, 'config', 'user.email', 't@example.com');
+  git(clean, 'config', 'user.name', 't');
+  git(clean, 'config', 'commit.gpgsign', 'false');
+  writeFileSync(join(clean, 'a.txt'), 'x\n');
+  git(clean, 'add', '.');
+  git(clean, 'commit', '-q', '-m', 'init');
+  return clean;
+}
+
 // A scratch directory next to the repo, removed with the other temp dirs.
 function makeScratchDir(root, tag) {
   const scratch = join(root, '..', `${Date.now()}-${tag}`);
@@ -138,15 +152,7 @@ describe('diff-manifest scope', () => {
 
   test('reports a clean tree as no files', () => {
     // Arrange
-    const clean = mkdtempSync(join(tmpdir(), 'rcc-clean-'));
-    dirs.push(clean);
-    git(clean, 'init', '-q', '-b', 'main');
-    git(clean, 'config', 'user.email', 't@example.com');
-    git(clean, 'config', 'user.name', 't');
-    git(clean, 'config', 'commit.gpgsign', 'false');
-    writeFileSync(join(clean, 'a.txt'), 'x\n');
-    git(clean, 'add', '.');
-    git(clean, 'commit', '-q', '-m', 'init');
+    const clean = makeCleanRepo();
     // Act
     const out = run('scope', '--root', clean);
     // Assert
@@ -156,15 +162,7 @@ describe('diff-manifest scope', () => {
 
   test('creates the default scratch under the cdk-rcc-scratch- prefix', () => {
     // Arrange
-    const clean = mkdtempSync(join(tmpdir(), 'rcc-clean-'));
-    dirs.push(clean);
-    git(clean, 'init', '-q', '-b', 'main');
-    git(clean, 'config', 'user.email', 't@example.com');
-    git(clean, 'config', 'user.name', 't');
-    git(clean, 'config', 'commit.gpgsign', 'false');
-    writeFileSync(join(clean, 'a.txt'), 'x\n');
-    git(clean, 'add', '.');
-    git(clean, 'commit', '-q', '-m', 'init');
+    const clean = makeCleanRepo();
     // Act
     const out = run('scope', '--root', clean);
     // Assert
