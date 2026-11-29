@@ -1,6 +1,6 @@
 // Lists a plugin's components in full (no cap) as `name — path — description` lines, so the README analyst never truncates them.
-// CLI: `components.mjs <absolute root>` prints `Skills (n):`, `Agents (n):`, `Hooks (n):` sections, or `Components: none (not a plugin)`. Exit 0 = ok, 1 = read failed, 2 = bad arguments.
-import { readdirSync, readFileSync, realpathSync } from 'node:fs';
+// CLI: `components.mjs <absolute root>` prints `Skills (n):`, `Agents (n):`, `Hooks (n):` sections, or `Components: none (not a plugin)`, and exits 0 = ok, 1 = read failed, 2 = bad arguments.
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -20,9 +20,10 @@ async function runIfMain(metaUrl, fn, label) {
   }
 }
 
-const PATH_OK = /^[A-Za-z0-9._/-]+$/;
+// Any character but a control one: the path is read through `fs` and never embedded in a command, so spaces and non-ASCII are safe.
+const PATH_OK = /^[^\p{Cc}]+$/u;
 
-// True for an absolute path of safe characters with no `..` segment.
+// True for an absolute path without control characters and with no `..` segment.
 export function isSafePath(path) {
   return path.startsWith('/') && PATH_OK.test(path) && !path.split('/').includes('..');
 }
@@ -70,15 +71,7 @@ const realDeps = {
       throw err;
     }
   },
-  exists: (path) => {
-    try {
-      readFileSync(path);
-      return true;
-    } catch (err) {
-      if (err?.code === 'ENOENT') return false;
-      throw err;
-    }
-  },
+  exists: (path) => existsSync(path),
   log: (text) => console.log(text),
   error: (text) => console.error(text)
 };

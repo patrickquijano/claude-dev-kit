@@ -297,6 +297,11 @@ export function gitDirty(directory, run = execFileSync) {
       }).trim() !== ''
     );
   } catch (error) {
+    // Output over the buffer means the tree is dirty.
+    if (error?.code === 'ENOBUFS') {
+      return true;
+    }
+
     if (!isGitUnavailable(error)) {
       throw error;
     }
@@ -381,6 +386,43 @@ export function autoCompactLimit(windowSize, env = process.env, run = readFileSy
 }
 
 /**
+ * The context-usage segment (tokens, window, percentage, and the auto-compact limit), or '' when nothing is known.
+ *
+ * @param {unknown} tokens
+ * @param {unknown} windowSize
+ * @param {unknown} contextPercentage
+ * @param {number | null} compactLimit
+ * @param {(text: string, ...styles: string[]) => string} color
+ * @returns {string}
+ */
+function contextSegment(tokens, windowSize, contextPercentage, compactLimit, color) {
+  if (!(isNumber(tokens) || isNumber(windowSize) || isNumber(contextPercentage) || isNumber(compactLimit))) {
+    return '';
+  }
+
+  const used = isNumber(tokens) ? tokens : 0;
+  const contextColor = isNumber(contextPercentage) ? gradientColor(contextPercentage) : tokenColor(used);
+  let text = formatTokens(used);
+  if (isNumber(windowSize)) {
+    text += ` / ${formatTokens(windowSize)}`;
+  }
+  if (isNumber(contextPercentage)) {
+    text += ` (${Math.round(contextPercentage)}%)`;
+  }
+  let segment = color(text, COLOR.bold, contextColor);
+  if (isNumber(compactLimit)) {
+    let compactText = formatTokens(compactLimit);
+    if (compactLimit > 0) {
+      compactText += ` (${Math.round((used / compactLimit) * 100)}%)`;
+    }
+    const compactColor = compactLimit > 0 ? gradientColor((used / compactLimit) * 100) : contextColor;
+    segment += ` ${color('/', COLOR.dim)} ${color(compactText, COLOR.bold, compactColor)}`;
+  }
+
+  return segment;
+}
+
+/**
  * @param {{ used_percentage?: number, resets_at?: number } | undefined} window
  * @param {string} label
  * @param {boolean} allowDays
@@ -452,26 +494,9 @@ export function render(
     contextPercentage = (tokens / windowSize) * 100;
   }
 
-  if (isNumber(tokens) || isNumber(windowSize) || isNumber(contextPercentage) || isNumber(compactLimit)) {
-    const used = isNumber(tokens) ? tokens : 0;
-    const contextColor = isNumber(contextPercentage) ? gradientColor(contextPercentage) : tokenColor(used);
-    let text = formatTokens(used);
-    if (isNumber(windowSize)) {
-      text += ` / ${formatTokens(windowSize)}`;
-    }
-    if (isNumber(contextPercentage)) {
-      text += ` (${Math.round(contextPercentage)}%)`;
-    }
-    let contextSegment = color(text, COLOR.bold, contextColor);
-    if (isNumber(compactLimit)) {
-      let compactText = formatTokens(compactLimit);
-      if (compactLimit > 0) {
-        compactText += ` (${Math.round((used / compactLimit) * 100)}%)`;
-      }
-      const compactColor = compactLimit > 0 ? gradientColor((used / compactLimit) * 100) : contextColor;
-      contextSegment += ` ${color('/', COLOR.dim)} ${color(compactText, COLOR.bold, compactColor)}`;
-    }
-    segments.push(contextSegment);
+  const contextText = contextSegment(tokens, windowSize, contextPercentage, compactLimit, color);
+  if (contextText) {
+    segments.push(contextText);
   }
 
   const modelParts = [];

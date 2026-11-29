@@ -308,6 +308,18 @@ describe('countContext outside a git repo', () => {
     assert.equal(result.rules[0].globs[0].matches, 1);
   });
 
+  test('does not walk when git lists no tracked files', () => {
+    // Arrange
+    const deps = fsStub(scopedFiles(), {
+      trackedFiles: () => [],
+      walkFiles: () => assert.fail('walkFiles must not run')
+    });
+    // Act
+    const result = countContext(ROOT, deps);
+    // Assert
+    assert.deepEqual(result.rules, [{ file: '.claude/rules/scoped.md', globs: [{ glob: '**/*.mjs', matches: 0 }] }]);
+  });
+
   test('does not walk when no rule is path-scoped', () => {
     // Arrange
     const deps = fsStub(
@@ -414,7 +426,8 @@ describe('walkFiles', () => {
     // Act
     const result = walkFiles(ROOT, deps);
     // Assert
-    assert.deepEqual(result, ['a.mjs', 'b.md', 'src/c.mjs', 'src/deep/d.mjs']);
+    assert.deepEqual([...result], ['a.mjs', 'b.md', 'src/c.mjs', 'src/deep/d.mjs']);
+    assert.equal(result.capped, false);
   });
 
   test('asks for directory entries with file types', () => {
@@ -451,7 +464,7 @@ describe('walkFiles', () => {
     // Act
     const result = walkFiles(ROOT, deps);
     // Assert
-    assert.deepEqual(result, ['a.md']);
+    assert.deepEqual([...result], ['a.md']);
   });
 
   test('returns an empty list for an empty directory', () => {
@@ -460,7 +473,7 @@ describe('walkFiles', () => {
     // Act
     const result = walkFiles(ROOT, deps);
     // Assert
-    assert.deepEqual(result, []);
+    assert.deepEqual([...result], []);
   });
 });
 

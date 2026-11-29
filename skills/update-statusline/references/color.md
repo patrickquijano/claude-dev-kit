@@ -18,7 +18,7 @@ Cite a source or say `unverified` for each score; terminal support cites the ter
 ## Edit
 
 - Color table present: set the `branch` entry (the bundled asset already has one, so the create flow replaces its value rather than adding an entry); else inline the escape.
-- Replace the branch segment so `git:(` and `)` keep their wrapper color and the name is styled bold in `<chosen>`.
+- Replace the branch segment so `git:(` and `)` keep their wrapper color and the name is styled bold in `<chosen>`. A script from an earlier plugin version holds the old wrapper `git(`: treat it as the same segment and rewrite the wrapper to `git:(` in the same edit.
 - Preserve the script's quoting, trailing commas, and formatting style.
 - Inline command: apply the same change to the command string, escaping per its shell.
 

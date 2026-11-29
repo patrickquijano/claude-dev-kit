@@ -1,6 +1,6 @@
 # Evals
 
-Cases for `upgrade-dependencies`: the main path, the stop and cancel paths, the unattended path, and the spawn fallbacks. Test each on Haiku, Sonnet, and Opus.
+Cases for `upgrade-dependencies`: the main path, the stop and cancel paths, the `--yes` path, and the spawn fallbacks. Test each on Haiku, Sonnet, and Opus.
 
 ## Template
 
@@ -20,7 +20,7 @@ pass: <observable criteria, one per line>
 | dirty-tree | "Upgrade my dependencies." (uncommitted changes) | Stops at pre-flight | `Stopped: 1:` asks to commit or stash; no file changed |
 | nothing-outdated | "Upgrade my dependencies." (all current) | Reports nothing to do | `Result: nothing-to-do`; no manifest or lockfile change |
 | failing-check-reverts | "Upgrade react." (a new check failure persists after the implement-spec call) | Reverts that package and continues | One implement-spec call for the package step; exact specifier restored; no test deleted and no lint or type strictness lowered; `Reverted:` names it |
-| unattended | "Upgrade my dependencies. --yes" (run as a subagent) | Patch and minor only | No question asked; majors listed under `Open:` |
+| yes | "Upgrade my dependencies. --yes" (run as a subagent) | Patch and minor only | No question asked; majors listed under `Open:` |
 | cannot-interact | "Upgrade my dependencies." (run as a subagent, no way to ask, no `--yes`, outdated packages) | Asks nothing and changes nothing | No manifest or lockfile change; `Result: stopped`, `Stopped: 5: cannot interact` |
 | pre-release | "Upgrade my dependencies." (a newer beta exists, the user names none) | Latest stable only | No pre-release version chosen; the stable version is planned |
 | no-manager | "Upgrade my dependencies." (the package manager tool check fails for every project) | Stops | `Result: stopped`, `Stopped: 3: no usable package manager`; each project under `Skipped:` |

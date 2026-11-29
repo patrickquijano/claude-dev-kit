@@ -37,7 +37,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 1. **Pre-flight.** Node version `<none>` → stop ("install Node.js").
 2. **Classify.** Read `statusLine` from `~/.claude/settings.json`: a command naming a script file → update that file; an inline command → update the command string; none → create from `assets/statusline.mjs`. Not `type: command` → stop and report.
-3. **Locate** the branch segment (the styled call that prints `git:(<name>)`). Not found → stop and report; never guess another segment.
+3. **Locate** the branch segment (the styled call that prints `git:(<name>)`, or the older `git(<name>)` wrapper). Not found → stop and report; never guess another segment.
 4. **Color.** Ask the color question per `color.md` with the grill table.
 5. **Print.** Show the diff, the backup path, and (create only) the `statusLine` object to add, per `plan.md`.
 6. **Write.** Back up, then edit per the Rules; create → copy the asset, set the chosen color, `chmod-exec`, add `statusLine`.

@@ -106,13 +106,16 @@ const inside = (root, target) => {
   return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
 };
 
-const SKIP_DIRS = new Set(['.git', 'node_modules']);
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'vendor', 'dist', '.venv']);
+const MAX_WALK_ENTRIES = 50000;
+const UNREADABLE = ['EACCES', 'EPERM'];
 
 // Tracked files of a git work tree; `null` when `root` is not inside one (git exits 128 with "not a git repository"), any other failure rethrows.
 export function gitTracked(root, run = execFileSync) {
   try {
     const out = run('git', ['-C', root, 'ls-files', '-z'], {
       encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 30000,
       env: { ...process.env, LC_ALL: 'C' }
     });
@@ -123,20 +126,34 @@ export function gitTracked(root, run = execFileSync) {
   }
 }
 
-// Posix paths of every regular file under `root`, sorted, skipping `.git` and `node_modules`; the fallback outside a git repo.
+// Posix paths of up to `MAX_WALK_ENTRIES` regular files under `root`, sorted, skipping heavy dirs and directories that are unreadable (EACCES, EPERM); the fallback outside a git repo. The result has `capped` = true when the cap cut the walk short.
 export function walkFiles(root, deps = {}) {
   const d = { readdirSync, ...deps };
   const found = [];
+  let capped = false;
   const visit = (rel) => {
-    for (const entry of d.readdirSync(path.join(root, rel), { withFileTypes: true })) {
+    let entries;
+    try {
+      entries = d.readdirSync(path.join(root, rel), { withFileTypes: true });
+    } catch (err) {
+      if (rel && UNREADABLE.includes(err?.code)) return;
+      throw err;
+    }
+    for (const entry of entries) {
+      if (capped) return;
       const next = rel ? `${rel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         if (!SKIP_DIRS.has(entry.name)) visit(next);
-      } else if (entry.isFile()) found.push(next);
+      } else if (entry.isFile()) {
+        if (found.length >= MAX_WALK_ENTRIES) capped = true;
+        else found.push(next);
+      }
     }
   };
   visit('');
-  return found.sort();
+  const sorted = found.sort();
+  sorted.capped = capped;
+  return sorted;
 }
 
 // Side effects; tests pass stubs, everything else uses the real ones.
@@ -209,7 +226,8 @@ export function countContext(root, deps = {}) {
     project,
     ancestors,
     alwaysLoaded: `${sum(project)} + ${sum(ancestors)}`,
-    rules
+    rules,
+    ...(tracked.capped ? { walkCapped: MAX_WALK_ENTRIES } : {})
   };
 }
 

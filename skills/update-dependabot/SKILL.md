@@ -3,7 +3,7 @@ name: update-dependabot
 description: Creates or updates .github/dependabot.yaml from the repo's package ecosystems and directories, merged in place and schema-checked. Use when asked to set up, add, or update Dependabot. Not for upgrading dependencies or other CI config.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Read WebFetch Bash(git rev-parse *) Bash(git ls-files *) Bash(command -v uvx) Bash(command -v pipx)
+allowed-tools: Read WebFetch(domain:docs.github.com) Bash(git rev-parse *) Bash(git ls-files *) Bash(command -v uvx) Bash(command -v pipx)
 ---
 
 # Update Dependabot
@@ -35,7 +35,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 1. **Pre-flight.** Repo root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`. Both `.yml` and `.yaml` exist → ask which to keep (options: each file, Stop), never merge both; answer Stop → `Result: stopped`, `Stopped: 1: user stopped` (`--yes`: use the existing one that is tracked, else `.yaml`, and list the other under `Open:` untouched).
 2. **Detect.** Per `ecosystems.md`: list manifests with `git-ls-files`, map each to its `package-ecosystem` and `directories`. Nothing found → stop (`Result: nothing-to-do`).
-3. **Research.** Spawn the `cdk:topic-researcher` subagent (fallback: a read-only subagent that cites official sources; inline fallback: WebFetch of the URLs in `options.md`) for the current options, deprecations, and defaults listed there, with the brief in `options.md`; cite URLs. Every detected ecosystem `unverified` → `Result: stopped`, `Stopped: 3: no verified source`, each unwritten entry under `Open:`.
+3. **Research.** Spawn the `cdk:topic-researcher` subagent (fallback: a read-only subagent that cites official sources; inline fallback: WebFetch of the URLs in `options.md`) for the current options, deprecations, and defaults listed there, with the brief in `options.md`; cite URLs. All `unverified` → Rules, `Stopped: 3`.
 4. **Questions.** Per `options.md`: schedule interval, grouping, cooldown, commit-message prefix (default from the repo's commitlint config). Each with the grill table.
 5. **Merge and print.** Build the merged file per `merge.md`, then print the summary per `plan.md` (the diff included).
 6. **Write.** Write the file at its existing path, else `.github/dependabot.yaml`.

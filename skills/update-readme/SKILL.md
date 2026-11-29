@@ -47,7 +47,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 2. **Host.**
    - Run `remote-url`.
    - Map it per `${CLAUDE_SKILL_DIR}/references/flow.md` `## Host`.
-3. **Analyze.** Run `components`, then spawn the `cdk:repo-analyzer` subagent (fallback: a read-only repo analyst subagent) with the repo root and the `components` output, per `${CLAUDE_SKILL_DIR}/references/spawns.md`.
+3. **Analyze.** Run `components`, then spawn the `cdk:repo-analyzer` subagent (fallback: a read-only repo analyst subagent) with the repo root and the `components` output (a non-zero exit → use the analyst's own component list and record the exit reason under `Open:`), per `${CLAUDE_SKILL_DIR}/references/spawns.md`.
    - Keep its facts block for steps 6, 7, 13.
    - A plugin's `Components:` is the script output, never the analyst's own list, because the analyst caps long lists.
 4. **Detect type.**

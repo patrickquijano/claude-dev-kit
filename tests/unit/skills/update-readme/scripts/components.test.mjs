@@ -26,14 +26,19 @@ function stub(files, dirs = {}) {
 describe('isSafePath', () => {
   test('accepts an absolute safe path', () => {
     // Act
-    const results = [isSafePath('/a/b'), isSafePath('/x/my-plugin_1')];
+    const results = [
+      isSafePath('/a/b'),
+      isSafePath('/x/my-plugin_1'),
+      isSafePath('/My Projects/app'),
+      isSafePath('/é/x')
+    ];
     // Assert
-    assert.deepEqual(results, [true, true]);
+    assert.deepEqual(results, [true, true, true, true]);
   });
 
-  test('rejects relative, dotdot, and metacharacter paths', () => {
+  test('rejects relative, dotdot, and control-character paths', () => {
     // Act
-    const results = [isSafePath('a'), isSafePath('/a/../b'), isSafePath('/a;b'), isSafePath('/a b')];
+    const results = [isSafePath('a'), isSafePath('/a/../b'), isSafePath('/a\nb'), isSafePath('/a\u0000b')];
     // Assert
     assert.deepEqual(results, [false, false, false, false]);
   });
@@ -97,13 +102,17 @@ describe('hookLines', () => {
   });
 
   test('throws on invalid JSON', () => {
-    // Act and Assert
-    assert.throws(() => hookLines('{'), SyntaxError);
+    // Act
+    const act = () => hookLines('{');
+    // Assert
+    assert.throws(act, SyntaxError);
   });
 
   test('throws when there is no hooks object', () => {
-    // Act and Assert
-    assert.throws(() => hookLines('{}'), /no hooks object/);
+    // Act
+    const act = () => hookLines('{}');
+    // Assert
+    assert.throws(act, /no hooks object/);
   });
 });
 
@@ -142,6 +151,31 @@ describe('collect', () => {
         ''
       ].join('\n')
     );
+  });
+
+  test('lists the hooks section from hooks/hooks.json', () => {
+    // Arrange
+    const hooks = JSON.stringify({
+      hooks: {
+        Stop: [
+          { hooks: [{ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scripts/stop.mjs'] }] }
+        ]
+      }
+    });
+    const files = { ...plugin, '/r/hooks/hooks.json': hooks };
+    // Act
+    const text = collect('/r', stub(files, dirs));
+    // Assert
+    assert.match(text, /\nHooks \(1\):\nStop — hooks\/hooks\.json — runs stop\.mjs$/);
+  });
+
+  test('says no description for a skill without a description field', () => {
+    // Arrange
+    const files = { '/r/.claude-plugin/plugin.json': '{}', '/r/skills/q/SKILL.md': '---\nname: q\n---\n' };
+    // Act
+    const text = collect('/r', stub(files, { '/r/skills': [{ name: 'q', dir: true }] }));
+    // Assert
+    assert.match(text, /q — skills\/q\/SKILL\.md — no description/);
   });
 
   test('does not cap a long list', () => {

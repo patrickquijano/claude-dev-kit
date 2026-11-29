@@ -31,7 +31,7 @@ const INPUT = { cwd: '/work/app', model: { display_name: 'Model' } };
 const NOW = 1_000;
 const PLAIN = { NO_COLOR: '1' };
 
-const renderWith = (name, input = INPUT, env = {}, limit = () => null, dirty = () => false) =>
+const renderWith = (name, input = INPUT, { env = {}, limit = () => null, dirty = () => false } = {}) =>
   render(input, { nowSeconds: NOW, branch: () => name, dirty, env, limit });
 
 describe('paint', () => {
@@ -88,13 +88,7 @@ describe('render branch segment', () => {
 
   test('marks a dirty working tree with a yellow cross after the wrapper', () => {
     // Act
-    const line = renderWith(
-      'main',
-      INPUT,
-      {},
-      () => null,
-      () => true
-    );
+    const line = renderWith('main', INPUT, { dirty: () => true });
 
     // Assert
     assert.ok(line.includes(`${MAGENTA})${RESET} ${YELLOW}✗${RESET}`));
@@ -102,7 +96,7 @@ describe('render branch segment', () => {
 
   test('prints no cross for a clean working tree', () => {
     // Act
-    const line = renderWith('main', INPUT, PLAIN);
+    const line = renderWith('main', INPUT, { env: PLAIN });
 
     // Assert
     assert.equal(line.includes('✗'), false);
@@ -110,7 +104,7 @@ describe('render branch segment', () => {
 
   test('prints no escapes when NO_COLOR is set', () => {
     // Act
-    const line = renderWith('main', INPUT, PLAIN);
+    const line = renderWith('main', INPUT, { env: PLAIN });
 
     // Assert
     assert.equal(line.includes(ESC), false);
@@ -290,6 +284,14 @@ describe('formatTimeLeft', () => {
     assert.deepEqual(texts, ['1d 1h 1m left', '25h 1m left', '23h 59m left']);
   });
 
+  test('switches to days at exactly 86400 seconds when allowed', () => {
+    // Act
+    const texts = [formatTimeLeft(86_400, true), formatTimeLeft(86_400, false)];
+
+    // Assert
+    assert.deepEqual(texts, ['1d 0h 0m left', '24h 0m left']);
+  });
+
   test('clamps a negative or zero time to zero minutes', () => {
     // Act
     const texts = [formatTimeLeft(0, false), formatTimeLeft(-50, true)];
@@ -396,13 +398,21 @@ describe('gitBranch', () => {
 describe('gitDirty', () => {
   test('returns true when git status lists changes', () => {
     // Arrange
-    const run = () => ' M file.txt\n';
+    const calls = [];
+    const run = (command, args) => {
+      calls.push([command, args]);
+
+      return ' M file.txt\n';
+    };
 
     // Act
     const dirty = gitDirty('/work/app', run);
 
     // Assert
     assert.equal(dirty, true);
+    assert.deepEqual(calls[0][1].slice(0, 2), ['-C', '/work/app']);
+    assert.ok(calls[0][1].includes('status'));
+    assert.ok(calls[0][1].includes('--porcelain'));
   });
 
   test('returns false for a clean tree', () => {
@@ -472,6 +482,44 @@ describe('autoCompactLimit', () => {
 
     // Assert
     assert.equal(limit, 200_000);
+  });
+
+  test('prefers the environment window over settings.json', () => {
+    // Act
+    const limit = autoCompactLimit(
+      1_000_000,
+      { HOME: '/h', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200k' },
+      settingsFile({ autoCompactWindow: '300k' })
+    );
+
+    // Assert
+    assert.equal(limit, 200_000);
+  });
+
+  test('falls back to the context window for an unparseable value', () => {
+    // Act
+    const limits = ['abc', '200x'].map((value) =>
+      autoCompactLimit(400_000, { HOME: '/h', CLAUDE_CODE_AUTO_COMPACT_WINDOW: value }, missing)
+    );
+
+    // Assert
+    assert.deepEqual(limits, [400_000, 400_000]);
+  });
+
+  test('falls back to the context window when settings.json is not an object', () => {
+    // Act
+    const limit = autoCompactLimit(400_000, { HOME: '/h' }, () => '[1]');
+
+    // Assert
+    assert.equal(limit, 400_000);
+  });
+
+  test('caps a 500k window at a 400000 context window', () => {
+    // Act
+    const limit = autoCompactLimit(400_000, { HOME: '/h', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '500k' }, missing);
+
+    // Assert
+    assert.equal(limit, 400_000);
   });
 
   test('reads the window from settings.json and accepts a suffix', () => {
@@ -571,7 +619,7 @@ describe('render', () => {
     const input = { context_window: { total_input_tokens: 12_345, context_window_size: 100_000 } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, '12.3k / 100k (12%)');
@@ -582,7 +630,7 @@ describe('render', () => {
     const input = { context_window: { total_input_tokens: 1_000, used_percentage: 42.4 } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, '1.00k (42%)');
@@ -593,7 +641,7 @@ describe('render', () => {
     const input = { context_window: { total_input_tokens: 120_000, context_window_size: 1_000_000 } };
 
     // Act
-    const line = renderWith(null, input, PLAIN, () => 200_000);
+    const line = renderWith(null, input, { env: PLAIN, limit: () => 200_000 });
 
     // Assert
     assert.equal(line, '120k / 1M (12%) / 200k (60%)');
@@ -604,8 +652,8 @@ describe('render', () => {
     const at = (tokens) => ({ context_window: { total_input_tokens: tokens, context_window_size: 1_000_000 } });
 
     // Act
-    const low = renderWith(null, at(20_000), {}, () => 200_000);
-    const high = renderWith(null, at(180_000), {}, () => 200_000);
+    const low = renderWith(null, at(20_000), { limit: () => 200_000 });
+    const high = renderWith(null, at(180_000), { limit: () => 200_000 });
 
     // Assert
     assert.ok(low.endsWith(`${BOLD}${gradientColor(10)}200k (10%)${RESET}`));
@@ -628,7 +676,7 @@ describe('render', () => {
     const input = { context_window: { total_input_tokens: 4_000, context_window_size: 200_000 } };
 
     // Act
-    const line = renderWith(null, input, PLAIN, () => null);
+    const line = renderWith(null, input, { env: PLAIN, limit: () => null });
 
     // Assert
     assert.equal(line, '4.00k / 200k (2%)');
@@ -636,7 +684,7 @@ describe('render', () => {
 
   test('prints the zero-token context and the limit when only the limit is known', () => {
     // Act
-    const line = renderWith(null, {}, PLAIN, () => 200_000);
+    const line = renderWith(null, {}, { env: PLAIN, limit: () => 200_000 });
 
     // Assert
     assert.equal(line, '0 / 200k (0%)');
@@ -644,7 +692,7 @@ describe('render', () => {
 
   test('prints a zero limit without a percentage', () => {
     // Act
-    const line = renderWith(null, {}, PLAIN, () => 0);
+    const line = renderWith(null, {}, { env: PLAIN, limit: () => 0 });
 
     // Assert
     assert.equal(line, '0 / 0');
@@ -652,18 +700,18 @@ describe('render', () => {
 
   test('prints nothing for the context when no context data exists', () => {
     // Act
-    const line = renderWith(null, {}, PLAIN);
+    const line = renderWith(null, {}, { env: PLAIN });
 
     // Assert
     assert.equal(line, '');
   });
 
-  test('prints the prefix of the line before the auto-compact part separated by a dim slash', () => {
+  test('separates the context and auto-compact parts with a dim slash', () => {
     // Arrange
     const input = { context_window: { total_input_tokens: 10_000, context_window_size: 100_000 } };
 
     // Act
-    const line = renderWith(null, input, {}, () => 100_000);
+    const line = renderWith(null, input, { limit: () => 100_000 });
 
     // Assert
     assert.ok(line.includes(`${RESET} ${ESC}[2m/${RESET} `));
@@ -674,7 +722,7 @@ describe('render', () => {
     const input = { rate_limits: { five_hour: { used_percentage: 50, resets_at: NOW + 3_660 } } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, '5h - 50% - 1h 1m left');
@@ -690,7 +738,7 @@ describe('render', () => {
     };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, '5h - 10% - 10m left │ 7d - 20% - 1d 1h 0m left');
@@ -698,14 +746,14 @@ describe('render', () => {
 
   test('colors the time left by the share of the window that remains', () => {
     // Arrange
-    const input = { rate_limits: { five_hour: { used_percentage: 50, resets_at: NOW + 9_000 } } };
+    const input = { rate_limits: { five_hour: { used_percentage: 20, resets_at: NOW + 4_500 } } };
 
     // Act
     const line = renderWith(null, input);
 
     // Assert
-    assert.ok(line.includes(`${BOLD}${gradientColor(50)}50%${RESET}`));
-    assert.ok(line.includes(`${gradientColor(50)}2h 30m left${RESET}`));
+    assert.ok(line.includes(`${BOLD}${gradientColor(20)}20%${RESET}`));
+    assert.ok(line.includes(`${gradientColor(25)}1h 15m left${RESET}`));
   });
 
   test('colors the model by family and the effort by level', () => {
@@ -724,7 +772,7 @@ describe('render', () => {
     const input = { rate_limits: { seven_day: { used_percentage: 90, resets_at: NOW - 1 } } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, '');
@@ -740,7 +788,7 @@ describe('render', () => {
 
   test('ignores a directory that is not a string', () => {
     // Act
-    const line = renderWith(null, { cwd: 42, workspace: { current_dir: { path: '/x' } } }, PLAIN);
+    const line = renderWith(null, { cwd: 42, workspace: { current_dir: { path: '/x' } } }, { env: PLAIN });
 
     // Assert
     assert.equal(line, '');
@@ -751,7 +799,7 @@ describe('render', () => {
     const input = { cwd: '/work/app', workspace: { current_dir: '' } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, '');
@@ -762,7 +810,7 @@ describe('render', () => {
     const input = { cwd: '/work/app', workspace: {} };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, 'app');
@@ -773,7 +821,7 @@ describe('render', () => {
     const input = { cwd: '/work/app', workspace: { current_dir: '/work/lib' } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, 'lib');
@@ -784,7 +832,7 @@ describe('render', () => {
     const input = { cwd: '/work/app', model: { display_name: `Mo${ESC}[2Jdel` } };
 
     // Act
-    const line = renderWith(`ma${ESC}in`, input, PLAIN);
+    const line = renderWith(`ma${ESC}in`, input, { env: PLAIN });
 
     // Assert
     assert.equal(line.includes(ESC), false);
@@ -797,7 +845,7 @@ describe('render', () => {
     const input = { cwd: '/work/a', model: { display_name: `Mo${CSI}d${BIDI}el` } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, 'a │ Model');
@@ -812,7 +860,7 @@ describe('render', () => {
     };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, 'a │ Mx');
@@ -824,7 +872,7 @@ describe('render', () => {
     const input = { cwd: '/work/a', model: { display_name: `M${kept}x` } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, `a │ M${kept}x`);
@@ -835,7 +883,7 @@ describe('render', () => {
     const input = { cwd: `/work/ap${ESC}p`, effort: { level: `hi${ESC}gh` } };
 
     // Act
-    const line = renderWith(null, input, PLAIN);
+    const line = renderWith(null, input, { env: PLAIN });
 
     // Assert
     assert.equal(line, 'app │ high');
