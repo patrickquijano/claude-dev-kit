@@ -29,11 +29,16 @@ const ignored = read('.gitignore')
   .filter((line) => line && !line.startsWith('#') && !/[*!]/.test(line));
 
 const knownPaths = [...known];
-const exists = (ref) =>
-  allowed.has(ref) ||
-  existsSync(join(root, ref)) ||
-  knownPaths.some((path) => path === ref || path.endsWith(`/${ref}`)) ||
-  ignored.some((rule) => ref === rule || (rule.endsWith('/') && ref.startsWith(rule)));
+// Only a bare name (a file name or a lone directory such as `lib/`) may match by suffix; a slashed path must be exact.
+const exists = (ref) => {
+  const bare = !ref.replace(/\/$/, '').includes('/');
+  return (
+    allowed.has(ref) ||
+    existsSync(join(root, ref)) ||
+    knownPaths.some((path) => path === ref || (bare && path.endsWith(`/${ref}`))) ||
+    ignored.some((rule) => ref === rule || (rule.endsWith('/') && ref.startsWith(rule)))
+  );
+};
 
 const references = (text) => {
   const found = [];
@@ -81,6 +86,42 @@ describe('project rules and repo skill evals reference real files', () => {
   test('a stale path is reported as missing', () => {
     // Arrange
     const ref = 'scripts/no-such-script.mjs';
+    // Act
+    const found = exists(ref);
+    // Assert
+    assert.equal(found, false);
+  });
+
+  test('an allowed placeholder name counts as existing', () => {
+    // Arrange
+    const ref = 'MEMORY.md';
+    // Act
+    const found = exists(ref);
+    // Assert
+    assert.equal(found, true);
+  });
+
+  test('a path under an ignored directory counts as existing', () => {
+    // Arrange
+    const ref = '.release/state.json';
+    // Act
+    const found = exists(ref);
+    // Assert
+    assert.equal(found, true);
+  });
+
+  test('a bare file name matches a nested file by suffix', () => {
+    // Arrange
+    const ref = 'hook-io.mjs';
+    // Act
+    const found = exists(ref);
+    // Assert
+    assert.equal(found, true);
+  });
+
+  test('a slashed suffix of a real path is reported as missing', () => {
+    // Arrange
+    const ref = 'lib/hook-io.mjs';
     // Act
     const found = exists(ref);
     // Assert
