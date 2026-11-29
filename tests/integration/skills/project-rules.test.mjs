@@ -30,14 +30,13 @@ describe('project rules clause', () => {
 
   test('no skill reference repeats the clause', () => {
     // Arrange
-    const dupes = names.flatMap((name) =>
+    // Act
+    const found = names.flatMap((name) =>
       readdirSync(join(skillsDir, name), { recursive: true })
         .filter((file) => file.endsWith('.md') && file !== 'SKILL.md')
         .filter((file) => read(name, file).includes(anchor))
         .map((file) => `${name}/${file}`)
     );
-    // Act
-    const found = dupes;
     // Assert
     assert.deepEqual(found, []);
   });
