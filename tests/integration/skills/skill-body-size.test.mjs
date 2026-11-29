@@ -7,6 +7,7 @@ import { countText } from '../../../skills/audit-skill/scripts/count.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const skillsDir = join(root, 'skills');
+// 5,000 tokens at about 4 chars per token.
 const MAX_BODY_CHARS = 20000;
 
 describe('skill bodies stay within 5,000 tokens', () => {

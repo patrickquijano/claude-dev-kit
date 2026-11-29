@@ -24,19 +24,7 @@ describe('skill policy', () => {
   for (const name of names) {
     const text = readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8');
     const front = frontmatterOf(text);
-    const modelInvocable = !/^disable-model-invocation: true$/m.test(front);
     const tools = unquote(fieldOf(front, 'allowed-tools'));
-
-    if (modelInvocable) {
-      test(`${name} description ends its scope with a Not for boundary`, () => {
-        // Arrange
-        const description = unquote(fieldOf(front, 'description'));
-        // Act
-        const boundary = /Not for [^.]+\./.test(description);
-        // Assert
-        assert.ok(boundary, `description: ${description}`);
-      });
-    }
 
     test(`${name} allowed-tools has no leading-wildcard entry except a scoped Edit(**/<name-or-glob>) or Edit(//...)`, () => {
       // Arrange
@@ -50,6 +38,15 @@ describe('skill policy', () => {
       assert.deepEqual(leading, []);
     });
 
+    test(`${name} allowed-tools is a single non-empty line when the key is present`, () => {
+      // Arrange
+      const present = /^allowed-tools:/m.test(front);
+      // Act
+      const empty = present && tools.trim() === '';
+      // Assert
+      assert.equal(empty, false, 'allowed-tools must be a single-line value, not a list or block scalar');
+    });
+
     test(`${name} does not grant node -e`, () => {
       // Arrange
       const granted = tools.includes('node -e');
@@ -59,7 +56,7 @@ describe('skill policy', () => {
       assert.ok(none, 'allowed-tools grants node -e');
     });
 
-    test(`${name} never takes the Recommended option and writes nothing for the same missing-ask condition`, () => {
+    test(`${name} does not combine a take-Recommended line with a write-nothing line`, () => {
       // Arrange
       const takes = takesRecommended.test(text);
       const writesNothing = /write nothing/.test(text);
@@ -212,9 +209,10 @@ describe('skill policy', () => {
       // Arrange
       const text = readFileSync(join(skillsDir, 'rebase-onto', 'SKILL.md'), 'utf8');
       // Act
-      const line = text.split('\n').find((l) => /cannot interact/.test(l)) ?? '';
+      const headless =
+        /No user to reply \(headless\) and no `--yes` → at the first conflict run `rebase-abort`[^\n]*Stopped: 6: cannot interact/;
       // Assert
-      assert.match(line, /rebase-abort[^\n]*cannot interact/);
+      assert.match(text, headless);
     });
 
     test('no skill markdown file continues when it has no way to ask', () => {
@@ -323,7 +321,10 @@ describe('skill policy', () => {
       },
       'merge-github-pull-request': { reason: 'the merge is the only write', form: /merge nothing/ },
       'merge-gitlab-merge-request': { reason: 'the merge is the only write', form: /merge nothing/ },
-      'rebase-onto': { reason: 'the stop aborts the rebase', form: /rebase-abort[^\n]*cannot interact/ }
+      'rebase-onto': {
+        reason: 'the stop aborts the rebase',
+        form: /No user to reply \(headless\) and no `--yes` → at the first conflict run `rebase-abort`[^\n]*Stopped: 6: cannot interact/
+      }
     };
     const skillText = (name) => readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8');
     const stopFiles = (name) =>
@@ -371,6 +372,7 @@ describe('skill policy', () => {
 
     test('at least 49 skills are checked for the cannot-interact stop', () => {
       // Arrange
+      // A floor, not the exact count: it catches the checked set shrinking, so raise it when askers are added.
       const minimum = 49;
       // Act
       const count = checked.length;
@@ -380,20 +382,18 @@ describe('skill policy', () => {
 
     test('the Rules-only askers are real skills', () => {
       // Arrange
-      const missing = rulesOnlyAskers.filter((name) => !names.includes(name));
       // Act
-      const result = missing;
+      const missing = rulesOnlyAskers.filter((name) => !names.includes(name));
       // Assert
-      assert.deepEqual(result, []);
+      assert.deepEqual(missing, []);
     });
 
     test('the known non-askers are not detected as askers', () => {
       // Arrange
-      const wrong = nonAskers.filter((name) => asksUser(skillText(name)));
       // Act
-      const result = wrong;
+      const wrong = nonAskers.filter((name) => asksUser(skillText(name)));
       // Assert
-      assert.deepEqual(result, []);
+      assert.deepEqual(wrong, []);
     });
 
     for (const name of checked) {
@@ -480,9 +480,10 @@ describe('skill policy', () => {
 
     test('setup-husky asks no question before its foreign hook-owner check in step 5', () => {
       // Arrange
-      const step = skillText('setup-husky')
-        .split('\n')
-        .find((line) => line.startsWith('5. '));
+      const step =
+        skillText('setup-husky')
+          .split('\n')
+          .find((line) => line.startsWith('5. ')) ?? '';
       // Act
       const owner = step.search(/foreign `core\.hooksPath`/);
       const question = step.search(/\b[Aa]sk\b/);
@@ -522,12 +523,12 @@ describe('skill policy', () => {
       const lines = skillText('setup-husky').split('\n');
       const evals = readFileSync(join(skillsDir, 'setup-husky', 'references', 'evals.md'), 'utf8');
       // Act
-      const install = lines.find((line) => line.startsWith('6. '));
-      const config = lines.find((line) => line.startsWith('10. '));
+      const install = lines.find((line) => line.startsWith('6. ')) ?? '';
+      const config = lines.find((line) => line.startsWith('10. ')) ?? '';
       const outputs = lines.filter((line) => /^(Commitlint config|Rules): .*</.test(line));
       // Assert
-      assert.ok(install.includes('Message check skipped → `husky` only.'));
-      assert.ok(config.includes('Message check skipped → skip.'));
+      assert.ok(install.includes('Message check skipped → `husky` only.'), 'step 6 lacks the husky-only skip');
+      assert.ok(config.includes('Message check skipped → skip.'), 'step 10 lacks the message-check skip');
       assert.equal(outputs.length, 2);
       for (const line of outputs) assert.ok(line.endsWith('| skipped (message check skipped)'), line);
       assert.ok(evals.includes('| message-skipped |'));

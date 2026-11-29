@@ -32,11 +32,11 @@ const loadAgents = () => {
 };
 
 // Keywords a brief must carry per kind, from each kind's "Required inputs" under `## Kinds` or `## Modes`.
-const area = [/diff/, /head/, /conventions/, /batch/];
+const area = [/\bdiff\b/, /\bhead\b/, /\bconventions\b/, /\bbatch\b/];
 const requiredInputs = {
   'change-verifier': {
-    checks: [/root/, /changed/, /documented commands|instruction summary/],
-    goals: [/root/, /goals/, /changed/]
+    checks: [/\broot\b/, /\bchanged\b/, /documented commands|instruction summary/],
+    goals: [/\broot\b/, /goals/, /\bchanged\b/]
   },
   'code-reviewer': {
     intent: [...area, /description/, /issues/],
@@ -44,24 +44,24 @@ const requiredInputs = {
     security: area,
     quality: area,
     sweep: [...area, /findings/],
-    threads: [/threads? file|threads\.md/, /thread ids?/, /head/, /state definitions|## states/]
+    threads: [/threads? file|threads\.md/, /thread ids?/, /\bhead\b/, /state definitions|## states/]
   },
   'codebase-explorer': {
-    locate: [/root/, /requirement|target/],
-    leftovers: [/root/, /changed/, /identifiers/],
-    hypothesis: [/root/, /symptom/, /hypothesis/, /suspect/],
-    facts: [/root/, /facts/],
-    triage: [/root/, /finding id/, /scanner evidence/]
+    locate: [/\broot\b/, /requirement|target/],
+    leftovers: [/\broot\b/, /\bchanged\b/, /identifiers/],
+    hypothesis: [/\broot\b/, /symptom/, /hypothesis/, /suspect/],
+    facts: [/\broot\b/, /facts/],
+    triage: [/\broot\b/, /finding id/, /scanner evidence/]
   },
   'practices-reviewer': {
     dockerfile: [/dockerfile/, /\.dockerignore/, /build context/],
     compose: [/compose/, /target/]
   },
   'repo-analyzer': {
-    devcontainer: [/root/],
-    gitignore: [/root/, /signals/],
-    readme: [/root/],
-    instructions: [/root/]
+    devcontainer: [/\broot\b/],
+    gitignore: [/\broot\b/, /signals/],
+    readme: [/\broot\b/],
+    instructions: [/\broot\b/]
   },
   'rubric-scorer': {
     'skill-checklist': [/rubric/, /target/, /report/],
@@ -70,19 +70,19 @@ const requiredInputs = {
     'project-instructions': [/rubric/, /principles/, /file paths/, /facts/, /omitted/]
   },
   'security-reviewer': {
-    recon: [/root/, /scope\.json/],
-    hunt: [/root/, /ledger unit/],
-    verify: [/root/, /candidate/]
+    recon: [/\broot\b/, /scope\.json/],
+    hunt: [/\broot\b/, /ledger unit/],
+    verify: [/\broot\b/, /candidate/]
   },
   'version-resolver': {
     dependencies: [/project path/, /package manager/, /managers\.md/],
     images: [/procedure|practices/, /images/],
-    packages: [/root/, /packages/]
+    packages: [/\broot\b/, /packages/]
   },
-  'format-lint-analyzer': { detect: [/root/], check: [/root/, /tools/] },
+  'format-lint-analyzer': { detect: [/\broot\b/], check: [/\broot\b/, /tools/] },
   'change-analyzer': {
-    'branch-name': [/root/, /mode=branch-name/, /base=/],
-    group: [/root/, /mode=group/]
+    'branch-name': [/\broot\b/, /mode=branch-name/, /base=/],
+    group: [/\broot\b/, /mode=group/]
   }
 };
 

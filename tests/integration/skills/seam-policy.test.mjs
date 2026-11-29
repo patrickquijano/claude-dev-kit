@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const skillsDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'skills');
 const read = (...parts) => readFileSync(join(skillsDir, ...parts), 'utf8');
+const readAgent = (name) => readFileSync(join(skillsDir, '..', 'agents', `${name}.md`), 'utf8');
 
 describe('caller and agent seams', () => {
   for (const name of ['setup-nextjs-app', 'setup-dotnet-api', 'setup-laravel-api']) {
@@ -16,7 +17,8 @@ describe('caller and agent seams', () => {
       const sends = text.includes('`kind: packages`');
       const parses = text.includes('`Versions: <pkg: version (source)>');
       // Assert
-      assert.ok(sends && parses);
+      assert.ok(sends, `${name} research.md lacks \`kind: packages\``);
+      assert.ok(parses, `${name} research.md lacks the Versions return line`);
     });
   }
 
@@ -26,7 +28,7 @@ describe('caller and agent seams', () => {
     // Act
     const found = text.includes('`mode=group branch=no`');
     // Assert
-    assert.ok(found);
+    assert.ok(found, 'commit-changes flow.md lacks `mode=group branch=no`');
   });
 
   test('switch-branch sends mode=branch-name with base and input hints', () => {
@@ -35,7 +37,7 @@ describe('caller and agent seams', () => {
     // Act
     const found = /`mode=branch-name`, `base=<ref>\|none`, `input=<text>\|none`/.test(text);
     // Assert
-    assert.ok(found);
+    assert.ok(found, 'switch-branch branch-name.md lacks the mode=branch-name hints');
   });
 
   for (const name of ['review-github-pull-request', 'review-gitlab-merge-request']) {
@@ -45,7 +47,7 @@ describe('caller and agent seams', () => {
       // Act
       const found = /judged Open or Accepted/.test(text);
       // Assert
-      assert.ok(found);
+      assert.ok(found, `${name} threads.md lacks "judged Open or Accepted"`);
     });
 
     test(`${name} handles an Accepted thread as still gating and counted under left open`, () => {
@@ -56,7 +58,7 @@ describe('caller and agent seams', () => {
         text
       );
       // Assert
-      assert.ok(found);
+      assert.ok(found, `${name} threads.md lacks the Accepted still-gating line`);
     });
 
     test(`${name} gates on a carried item judged Open or Accepted`, () => {
@@ -65,7 +67,7 @@ describe('caller and agent seams', () => {
       // Act
       const found = /no carried item is judged Open or Accepted/.test(text);
       // Assert
-      assert.ok(found);
+      assert.ok(found, `${name} threads.md lacks the carried-item gating line`);
     });
   }
 
@@ -79,6 +81,31 @@ describe('caller and agent seams', () => {
     ];
     // Act
     const found = texts.map((text) => text.includes(template));
+    // Assert
+    assert.deepEqual(found, [true, true, true]);
+  });
+
+  test('the version-resolver agent accepts kind packages and returns Versions', () => {
+    // Arrange
+    const text = readAgent('version-resolver');
+    // Act
+    const found = [
+      /`kind` \(`dependencies`, `images`, or `packages`\)/.test(text),
+      text.includes('Versions: <pkg: version (source)>')
+    ];
+    // Assert
+    assert.deepEqual(found, [true, true]);
+  });
+
+  test('the change-analyzer agent accepts mode group and branch-name with the hints callers send', () => {
+    // Arrange
+    const text = readAgent('change-analyzer');
+    // Act
+    const found = [
+      text.includes('`mode` (`group` | `branch-name`;'),
+      text.includes('`mode=group branch=yes|no`'),
+      text.includes('`base=<ref>|none`')
+    ];
     // Assert
     assert.deepEqual(found, [true, true, true]);
   });

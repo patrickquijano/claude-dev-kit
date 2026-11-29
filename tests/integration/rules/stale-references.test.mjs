@@ -28,10 +28,11 @@ const ignored = read('.gitignore')
   .split('\n')
   .filter((line) => line && !line.startsWith('#') && !/[*!]/.test(line));
 
+const knownPaths = [...known];
 const exists = (ref) =>
   allowed.has(ref) ||
   existsSync(join(root, ref)) ||
-  [...known].some((path) => path === ref || path.endsWith(`/${ref}`)) ||
+  knownPaths.some((path) => path === ref || path.endsWith(`/${ref}`)) ||
   ignored.some((rule) => ref === rule || (rule.endsWith('/') && ref.startsWith(rule)));
 
 const references = (text) => {
