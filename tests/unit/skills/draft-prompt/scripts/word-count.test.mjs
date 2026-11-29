@@ -123,6 +123,7 @@ describe('main', () => {
   });
 
   test('exits 2 on --file without a path or with a flag as the path', () => {
+    // Arrange
     const argvs = [['--file'], ['--file', '--limit', '3']];
     // Act
     const results = argvs.map((argv) => run(argv, 'x'));
