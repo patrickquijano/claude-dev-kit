@@ -26,4 +26,4 @@
 ## Git hooks
 
 - Never bypass hooks with `--no-verify` or local `HUSKY=0`; `HUSKY=0` CI only.
-- Verify: `git log --show-signature -1`.
+- Verify: `git log --show-signature -1` shows `G` on your own commits; `E` on a GitHub web-flow merge (committer `GitHub`) is expected, because GitHub's signing key is not in the local keyring.

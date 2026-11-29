@@ -106,8 +106,7 @@ describe('review severity text', () => {
 });
 
 describe('review PR and MR twins stay symmetric', () => {
-  for (const twin of twins) {
-    const { skill, unit } = twin;
+  for (const { skill, unit, ownPhrase } of twins) {
     const skillMd = read('skills', skill, 'SKILL.md');
     const analyze = read('skills', skill, 'references', 'analyze.md');
     const threads = read('skills', skill, 'references', 'threads.md');
@@ -212,7 +211,7 @@ describe('review PR and MR twins stay symmetric', () => {
         step.test(skillMd),
         section.test(post),
         noApprove.test(post),
-        twin.ownPhrase.test(skillMd),
+        ownPhrase.test(skillMd),
         stale.test(post),
         stale.test(skillMd)
       ];

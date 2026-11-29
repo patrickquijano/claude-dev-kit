@@ -37,7 +37,7 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 - Address the user by first name at the start of every reply: the first word of the effective `git config user.name` (local, then global, then system), resolved once per session.
 - Empty or failed → ask once with AskUserQuestion (a free-text first-name option; never guess it from paths, emails, remotes, commit authors, or the OS account name), then, only if the answer is one word with no quotes or shell metacharacters, run `git config --local user.name '<first-name>'` and `git config --global user.name '<first-name>'`.
 - Never write the name into any repo file, commit, PR, issue, or memory; the two `git config` writes above are the only exception. Skill Output blocks keep their fixed format, with the name only in the prose before them.
-- Verify: before commit, `git diff --cached -U0 --no-renames` has no added (`+`) line containing the session's name (from `git config user.name` or the user's answer).
+- Verify: before commit, `git diff --cached -U0 --no-renames` has no added (`+`) line containing the session's name (from `git config user.name` or the user's answer) as a whole, case-sensitive word.
 
 ## Boundaries
 
