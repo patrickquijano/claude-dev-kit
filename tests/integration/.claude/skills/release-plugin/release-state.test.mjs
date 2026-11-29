@@ -67,10 +67,11 @@ test('cli: clear removes the state directory', () => {
   // Arrange
   const root = temp();
   state(root, 'mark', '1', 'done');
-  assert.ok(existsSync(join(root, '.release')));
+  const before = existsSync(join(root, '.release'));
   // Act
   state(root, 'clear');
   // Assert
+  assert.ok(before);
   assert.equal(existsSync(join(root, '.release')), false);
 });
 

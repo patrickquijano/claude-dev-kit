@@ -119,6 +119,15 @@ describe('project rules and repo skill evals reference real files', () => {
     assert.equal(found, true);
   });
 
+  test('a bare directory name matches a nested directory by suffix', () => {
+    // Arrange
+    const ref = 'lib/';
+    // Act
+    const found = exists(ref);
+    // Assert
+    assert.equal(found, true);
+  });
+
   test('a slashed suffix of a real path is reported as missing', () => {
     // Arrange
     const ref = 'lib/hook-io.mjs';
