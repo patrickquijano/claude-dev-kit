@@ -4,7 +4,7 @@ Claude Code plugin providing a development kit — skills, custom agents, and ho
 
 Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pull requests, reviews, releases) plus skill, README, and CLAUDE.md authoring with scored rubrics, so Claude follows the same conventions in every repository.
 
-> **Status:** pre-1.0 (v0.11.4). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
+> **Status:** pre-1.0 (v0.11.5). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 - [Compatibility](#compatibility)
 - [Install](#install)
@@ -188,7 +188,7 @@ claude --plugin-dir .              # test local checkout
 
 - Commits: signed, Conventional Commits subject only, ≤72 characters. Husky `commit-msg` runs commitlint; check a message with `npx commitlint --edit <file>`.
 - Branches: `<type>/<short-description>`. Never bypass hooks with `--no-verify`.
-- CI: pull requests to `main` run [`.github/workflows/lint.yml`](.github/workflows/lint.yml) (`npm run lint`, with `yamllint` 1.38.0 and `yamlfmt` v0.21.0).
+- CI: pull requests to `main` run [`.github/workflows/lint.yml`](.github/workflows/lint.yml) (`npm run lint`, `npm test`, and `npm run audit`, with `yamllint` 1.38.0 and `yamlfmt` v0.21.0).
 - Open pull requests with the [default template](.github/pull_request_template.md).
 
 ## Support
