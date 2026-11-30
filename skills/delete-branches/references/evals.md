@@ -25,10 +25,9 @@ pass: <observable criteria>
 | paging-9-candidates | "Delete my old local branches." (9 candidates) | One call of 3 questions | Options split 4+3+2; no question has 1 option |
 | not-fully-merged | "Delete my old local branches." (a selected branch is squash-merged, so `-d` rejects it) | Asks Force delete or Keep; on Keep reports the branch as skipped | One question naming `<branch>@<sha>`; on Keep no `-D`, `Local skipped: <branch>: not fully merged (<branch>@<sha>), kept by user` |
 | force-confirmed | Same state; the user answers Force delete | Force-deletes that branch once | `delete-local-force` runs once for that branch; it is under `Local deleted:` |
-| force-yes | "/cdk:delete-branches --yes" (an unmerged branch exists) | Never force-deletes | No `-D`; no question; `Open:` notes the branch was not deleted |
 | remote-rejected | "Delete my old remote branches." (the host rejects one delete) | Reports and moves on | `Remote failed:` holds git's exact error line; no retry |
 | no-approval-step | "Delete my old branches." | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the decision questions |
-| yes-selects-nothing | "/cdk:delete-branches --yes" (merged candidates exist) | Asks nothing and deletes nothing | No question; no delete command; `Open:` notes that `--yes` selects no branch |
+| yes-selects-nothing | "/cdk:delete-branches --yes" (merged candidates exist) | Asks nothing and deletes nothing | No question; no delete command and no `-D`; `Open:` notes that `--yes` selects no branch |
 | auto-invoke | A natural request such as "clean up my merged branches", no `/cdk:` command | Claude loads the skill on its own | The skill runs; the selection questions precede any delete |
 
 ## Running per model

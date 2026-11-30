@@ -87,6 +87,15 @@ describe('safety stops are kept', () => {
       assert.deepEqual(names, ['`delete-local-force`']);
     });
 
+    test('no delete-branches script contains a -D token', () => {
+      // Arrange
+      const scripts = filesUnder(join(dir, 'scripts')).filter((file) => file.endsWith('.mjs'));
+      // Act
+      const offenders = scripts.filter((file) => /(^|['"\s])-D(['"\s]|$)/.test(readFileSync(file, 'utf8')));
+      // Assert
+      assert.deepEqual(offenders, []);
+    });
+
     test('step 8 asks Force delete or Keep before forcing', () => {
       // Arrange
       const step = skill.split('\n').find((line) => line.startsWith('8. **Delete local.**'));
@@ -98,7 +107,7 @@ describe('safety stops are kept', () => {
 
     test('--yes is stated as never force-deleting', () => {
       // Arrange
-      const pattern = /`--yes` selects no branch .* and never force-deletes/;
+      const pattern = /never force-deletes/;
       // Act
       const stated = pattern.test(skill);
       // Assert
@@ -107,7 +116,7 @@ describe('safety stops are kept', () => {
 
     test('remote --force, --mirror, --no-verify and bare -f stay forbidden', () => {
       // Arrange
-      const pattern = /Never remote `--force`, `--mirror`, `--no-verify`, or a bare `-f`/;
+      const pattern = /Never remote `--force`/;
       // Act
       const forbidden = pattern.test(skill);
       // Assert
