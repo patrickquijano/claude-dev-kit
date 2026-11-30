@@ -16,4 +16,3 @@ Shipped skill defaults that differ from this repo's rules. Here the project rule
 - `setup-husky`, `setup-formatters`, `setup-linters`: they install dependencies; `.claude/rules/principles.md` asks first.
 - `review-code-changes` (commits) and `switch-branch` (push): `.claude/CLAUDE.md` asks first outside a running skill's own step.
 - `setup-graphify`: it installs git hooks; this repo uses Husky.
-- `release-plugin`: its branch delete needs the ask in `.claude/CLAUDE.md` Boundaries.

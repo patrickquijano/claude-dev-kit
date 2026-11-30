@@ -73,14 +73,63 @@ describe('safety stops are kept', () => {
     });
   }
 
-  test('delete-branches never force-deletes', () => {
-    // Arrange
-    const text = filesUnder(join(skillsDir, 'delete-branches'))
-      .map((file) => readFileSync(file, 'utf8'))
-      .join('\n');
-    // Act
-    const forces = /force-delete|branch -D|-D\b/.test(text);
-    // Assert
-    assert.equal(forces, false);
+  describe('delete-branches force delete', () => {
+    const dir = join(skillsDir, 'delete-branches');
+    const skill = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+    const commands = readFileSync(join(dir, 'references', 'commands.md'), 'utf8');
+
+    test('branch -D appears only in the delete-local-force row', () => {
+      // Arrange
+      const rows = commands.split('\n').filter((line) => /branch -D/.test(line));
+      // Act
+      const names = rows.map((line) => line.split('|')[1].trim());
+      // Assert
+      assert.deepEqual(names, ['`delete-local-force`']);
+    });
+
+    test('no delete-branches script contains a -D token', () => {
+      // Arrange
+      const scripts = filesUnder(join(dir, 'scripts')).filter((file) => file.endsWith('.mjs'));
+      // Act
+      const offenders = scripts.filter((file) => /(^|['"\s])-D(['"\s]|$)/.test(readFileSync(file, 'utf8')));
+      // Assert
+      assert.deepEqual(offenders, []);
+    });
+
+    test('step 8 asks Force delete or Keep before forcing', () => {
+      // Arrange
+      const step = skill.split('\n').find((line) => line.startsWith('8. **Delete local.**'));
+      // Act
+      const asks = /\*\*Force delete\*\* · \*\*Keep \(Recommended\)\*\*/.test(step);
+      // Assert
+      assert.equal(asks, true);
+    });
+
+    test('--yes is stated as never force-deleting', () => {
+      // Arrange
+      const pattern = /never force-deletes/;
+      // Act
+      const stated = pattern.test(skill);
+      // Assert
+      assert.equal(stated, true);
+    });
+
+    test('remote --force, --mirror, --no-verify and bare -f stay forbidden', () => {
+      // Arrange
+      const pattern = /Never remote `--force`/;
+      // Act
+      const forbidden = pattern.test(skill);
+      // Assert
+      assert.equal(forbidden, true);
+    });
+
+    test('branch -D stays out of allowed-tools', () => {
+      // Arrange
+      const frontmatter = skill.split('\n---')[0];
+      // Act
+      const allowed = /branch -D/.test(frontmatter);
+      // Assert
+      assert.equal(allowed, false);
+    });
   });
 });
