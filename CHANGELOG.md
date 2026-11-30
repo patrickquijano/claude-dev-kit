@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.5] - 2026-11-30
+
 ### Fixed
 
 - The GitHub Projects skills accept a project URL that ends in `/views/N` and no longer take option ids from user input.
@@ -766,7 +768,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.4...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.5...HEAD
+[0.11.5]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.4...v0.11.5
 [0.11.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.3...v0.11.4
 [0.11.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.2...v0.11.3
 [0.11.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.1...v0.11.2
