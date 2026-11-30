@@ -21,6 +21,7 @@ Rows use the plain `git <subcommand> …` form with the repository root as the w
 | `ff-merge` | `git merge --ff-only '<upstream>'` | Fast-forward the current branch to its upstream | — |
 | `ff-update` | `git fetch '<remote>' '<upstream-branch>:<branch>'` | Fast-forward a non-current branch; refuses non-fast-forward | — |
 | `delete-local` | `git branch -d '<branch>'` | Delete a merged local branch | — |
+| `delete-local-force` | `git branch -D '<branch>'` | Delete a not fully merged local branch after the Force delete answer | — |
 | `branch-sha` | `git rev-parse --short '<branch>'` | Tip sha of a branch left undeleted as not fully merged | — |
 | `delete-remote` | `git push '<remote>' --delete '<branch>'` | Delete one remote branch | — |
 | `prune-remote` | `git fetch '<remote>' --prune` | Drop the deleted remote-tracking refs | — |
