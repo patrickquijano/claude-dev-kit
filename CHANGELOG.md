@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-30
+
+### Changed
+
+- `/cdk:delete-branches` no longer leaves a branch that `git branch -d` rejects as not fully merged (for example a squash-merged branch). It now asks per branch: Force delete runs `git branch -D` once, Keep reports the branch as skipped. Anything that relied on the skill never forcing a delete now sees a Force delete question; `--yes` still selects no branch and never forces.
+
 ## [0.11.5] - 2026-11-30
 
 ### Fixed
@@ -769,6 +775,7 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
 [unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.5...HEAD
+[0.12.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.5...v0.12.0
 [0.11.5]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.4...v0.11.5
 [0.11.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.3...v0.11.4
 [0.11.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.2...v0.11.3
