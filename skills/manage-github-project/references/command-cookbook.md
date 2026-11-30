@@ -4,7 +4,7 @@ Exact `gh` and GraphQL commands for each change. Run only what the preview showe
 
 ## Text variables
 
-Set each text variable from a single-quoted heredoc, then pass `"$VAR"`; never splice text into the command string. Generate a fresh unpredictable delimiter for each call, check that it is absent from the text, and never copy one from these docs (or write the text to a scratch file and read it with `VAR=$(cat <file>)`). Variables: `$OWNER`, `$TITLE`, `$DESCRIPTION`, `$README`, `$NAME`, `$OPTIONS` (the comma-joined option names), `$FILTER`, and the validated values `$NUMBER`, `$PROJECTID`, `$FIELDID`, `$VIEWID`, `$REPOOWNER`, `$REPO`, `$CURSOR` (opaque endCursor data). `$OWNER`, `$NUMBER`, and ids in the commands below are validated values (conventions.md Preflight step 5), set before the call and passed quoted (`"$VAR"`).
+Set each text variable from a single-quoted heredoc, then pass `"$VAR"`; never splice text into the command string. Generate a fresh unpredictable delimiter for each call, check that it is absent from the text, and never copy one from these docs (or write the text to a scratch file and read it with `VAR=$(cat <file>)`). Variables: `$TITLE`, `$DESCRIPTION`, `$README`, `$NAME`, `$OPTIONS` (the comma-joined option names), `$FILTER`, and the validated values `$NUMBER`, `$PROJECTID`, `$FIELDID`, `$VIEWID`, `$REPOOWNER`, `$REPO`, `$CURSOR` (opaque endCursor data). `$OWNER`, `$NUMBER`, and ids in the commands below are validated values (conventions.md Preflight step 5), set before the call and passed quoted (`"$VAR"`).
 
 ```bash
 TITLE=$(cat <<'<fresh-delimiter>'
@@ -13,7 +13,7 @@ TITLE=$(cat <<'<fresh-delimiter>'
 )
 ```
 
-`@me` is a `gh` alias, not a login: set `$OWNER` from `gh api user --jq .login` for the GraphQL calls, and keep `--owner @me` (`$OWNER` set to `@me`) only for `gh project` subcommands.
+`@me` is a `gh` alias, not a login: `$OWNER` is the login for GraphQL calls (set it from `gh api user --jq .login`) and `@me` for `gh project --owner`.
 
 ## Contents
 
@@ -76,7 +76,7 @@ gh project field-create "$NUMBER" --owner "$OWNER" --name "$NAME" --data-type DA
 gh project field-create "$NUMBER" --owner "$OWNER" --name "$NAME" --data-type SINGLE_SELECT --single-select-options "$OPTIONS"
 ```
 
-`--single-select-options` is comma-separated, so an option name that contains a comma → `Stopped: <step>: invalid option name` (this command does not support it; add such an option to an existing field through Single-select options below).
+`--single-select-options` is comma-separated, so an option name that contains a comma → `Stopped: <step>: invalid option name`, and the skill does not create the field. To add such an option, the user re-requests it as an option change on the existing field (created first with the other options), which uses `updateProjectV2Field` per Single-select options below.
 
 Check the name against `field-list` first (no duplicate, compared without case) and the 50-field cap.
 

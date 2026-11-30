@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The GitHub Projects skills accept a project URL that ends in `/views/N` and no longer take option ids from user input.
+- `/cdk:manage-github-project` stops on a single-select option name containing a comma, which `gh project field-create` cannot represent.
+- `/cdk:refine-github-project-backlog` searches the open issues of the item's own repository for duplicates instead of always using the current one.
+
 ## [0.11.4] - 2026-11-29
 
 ### Added

@@ -313,12 +313,62 @@ describe('GitHub Projects conventions', () => {
       const text = readConventions(skill);
       const urlPattern = '^https://github\\.com/(orgs|users)/([A-Za-z0-9-]+)/projects/([0-9]+)';
       // Act
-      const [pattern] = text.match(/a project URL `([^`]+)`/) ?? [];
+      const [, pattern] = text.match(/a project URL `([^`]+)`/) ?? [];
       // Assert
-      assert.ok(pattern?.includes(`${urlPattern}(/views/[0-9]+)?$`), 'views suffix missing');
+      assert.equal(pattern, `${urlPattern}(/views/[0-9]+)?$`, 'project URL pattern differs from the views-suffix form');
       assert.ok(!text.includes(`${urlPattern}$`), 'old project URL pattern still present');
     });
+
+    test(`${skill} states the option-id rule`, () => {
+      // Arrange
+      const text = readConventions(skill);
+      const rule = "Option ids come only from the project's field-list read by option name at run time";
+      // Act
+      const found = text.includes(rule);
+      // Assert
+      assert.ok(found, 'option-id rule missing');
+    });
+
+    test(`${skill} rejects a comma in a single-select option name`, () => {
+      // Arrange
+      const text = readConventions(skill);
+      const clause = 'an option name for `--single-select-options` contains no comma';
+      // Act
+      const found = text.includes(clause);
+      // Assert
+      assert.ok(found, 'option-name comma clause missing');
+    });
   }
+
+  test('manage-github-project cookbook names the invalid option name stop', () => {
+    // Arrange
+    const text = readCookbook('manage-github-project');
+    // Act
+    const found = text.includes('Stopped: <step>: invalid option name');
+    // Assert
+    assert.ok(found, 'invalid option name stop missing');
+  });
+
+  test('refine-github-project-backlog keeps the owner and repository patterns in conventions only', () => {
+    // Arrange
+    const text = read('refine-github-project-backlog');
+    // Act
+    const stops = ['Stopped: 3: invalid owner', 'Stopped: 3: invalid repository'].filter((s) => !text.includes(s));
+    // Assert
+    assert.deepEqual(stops, []);
+    assert.ok(!text.includes('^[A-Za-z0-9._-]+$'), 'repository pattern repeated in SKILL.md');
+    assert.ok(!text.includes('^[A-Za-z0-9-]+$'), 'owner pattern repeated in SKILL.md');
+  });
+
+  test('triage-github-project-items cookbook passes the cursor quoted with -f only', () => {
+    // Arrange
+    const text = readCookbook('triage-github-project-items');
+    // Act
+    const validated = text.match(/^- Validate before use per conventions\.md Preflight step 5[^\n]*/m)?.[0] ?? '';
+    // Assert
+    assert.ok(text.includes('(opaque data, passed quoted with `-f` only)'), 'cursor wording missing');
+    assert.ok(!validated.includes('$CURSOR'), 'cursor listed as validated');
+  });
 });
 
 describe('report-github-project', () => {
