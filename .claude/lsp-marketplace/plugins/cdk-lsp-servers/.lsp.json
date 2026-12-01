@@ -1,0 +1,12 @@
+{
+  "marksman": {
+    "command": "marksman",
+    "args": ["server"],
+    "extensionToLanguage": { ".md": "markdown" }
+  },
+  "yaml-language-server": {
+    "command": "yaml-language-server",
+    "args": ["--stdio"],
+    "extensionToLanguage": { ".yaml": "yaml", ".yml": "yaml" }
+  }
+}

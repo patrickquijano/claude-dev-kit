@@ -1,0 +1,15 @@
+{
+  "name": "cdk-lsp",
+  "owner": {
+    "name": "patrickquijano",
+    "url": "https://github.com/patrickquijano"
+  },
+  "plugins": [
+    {
+      "name": "cdk-lsp-servers",
+      "source": "./plugins/cdk-lsp-servers",
+      "description": "Markdown and YAML language servers for developing cdk."
+    }
+  ],
+  "description": "Local language servers for developing cdk."
+}

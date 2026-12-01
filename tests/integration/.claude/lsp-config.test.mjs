@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const readJson = (path) => JSON.parse(readFileSync(`${ROOT}${path}`, 'utf8'));
+
+const PLUGIN_DIR = '.claude/lsp-marketplace/plugins/cdk-lsp-servers';
+
+describe('jsconfig.json', () => {
+  test('leaves type checking off', () => {
+    // Arrange
+    const config = readJson('jsconfig.json');
+    // Act
+    const { checkJs } = config.compilerOptions;
+    // Assert
+    assert.equal(checkJs, false);
+  });
+
+  test('includes hooks and tests', () => {
+    // Arrange
+    const config = readJson('jsconfig.json');
+    // Act
+    const { include } = config;
+    // Assert
+    assert.ok(include.includes('hooks/**/*.mjs'));
+    assert.ok(include.includes('tests/**/*.mjs'));
+  });
+});
+
+describe('local LSP marketplace', () => {
+  test('lists a plugin whose name matches its plugin.json', () => {
+    // Arrange
+    const marketplace = readJson('.claude/lsp-marketplace/.claude-plugin/marketplace.json');
+    const manifest = readJson(`${PLUGIN_DIR}/.claude-plugin/plugin.json`);
+    // Act
+    const [entry] = marketplace.plugins;
+    // Assert
+    assert.equal(entry.name, manifest.name);
+    assert.ok(entry.source.startsWith('./'));
+  });
+
+  test('declares a command and dotted extensions for every server', () => {
+    // Arrange
+    const servers = Object.values(readJson(`${PLUGIN_DIR}/.lsp.json`));
+    // Act
+    const extensions = servers.flatMap((server) => Object.keys(server.extensionToLanguage));
+    // Assert
+    assert.ok(servers.length > 0);
+    assert.ok(servers.every((server) => typeof server.command === 'string' && server.command !== ''));
+    assert.ok(extensions.every((ext) => ext.startsWith('.')));
+  });
+});
+
+describe('.claude/settings.json', () => {
+  test('enables both LSP plugins', () => {
+    // Arrange
+    const settings = readJson('.claude/settings.json');
+    // Act
+    const { enabledPlugins } = settings;
+    // Assert
+    assert.equal(enabledPlugins['typescript-lsp@claude-plugins-official'], true);
+    assert.equal(enabledPlugins['cdk-lsp-servers@cdk-lsp'], true);
+  });
+});
