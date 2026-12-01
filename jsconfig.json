@@ -10,9 +10,11 @@
   "include": [
     "hooks/**/*.mjs",
     "tests/**/*.mjs",
+    "tests/**/.claude/**/*.mjs",
+    "tests/**/.husky/**/*.mjs",
     ".claude/**/*.mjs",
+    ".husky/**/*.mjs",
     "skills/**/*.mjs",
-    "agents/**/*.mjs",
     "eslint.config.mjs"
   ],
   "exclude": ["node_modules", "evals/results"]
