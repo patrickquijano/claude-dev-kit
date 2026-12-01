@@ -44,10 +44,10 @@ describe('local LSP marketplace', () => {
     const marketplace = readJson('.claude/lsp-marketplace/.claude-plugin/marketplace.json');
     const manifest = readJson(`${PLUGIN_DIR}/.claude-plugin/plugin.json`);
     // Act
-    const [entry] = marketplace.plugins;
+    const { plugins } = marketplace;
     // Assert
-    assert.equal(entry.name, manifest.name);
-    assert.ok(entry.source.startsWith('./'));
+    assert.equal(plugins.length, 1);
+    assert.ok(plugins.every((entry) => entry.name === manifest.name && entry.source.startsWith('./')));
   });
 
   test('declares a command and dotted extensions for every server', () => {
@@ -63,13 +63,26 @@ describe('local LSP marketplace', () => {
 });
 
 describe('.claude/settings.json', () => {
-  test('enables both LSP plugins', () => {
+  test('enables typescript-lsp and registers no marketplace path', () => {
     // Arrange
-    const settings = readJson('.claude/settings.json');
+    const raw = readFileSync(`${ROOT}.claude/settings.json`, 'utf8');
+    const settings = JSON.parse(raw);
     // Act
     const { enabledPlugins } = settings;
     // Assert
     assert.equal(enabledPlugins['typescript-lsp@claude-plugins-official'], true);
-    assert.equal(enabledPlugins['cdk-lsp-servers@cdk-lsp'], true);
+    assert.ok(!('extraKnownMarketplaces' in settings));
+    assert.ok(!raw.includes('/Users/'));
+    assert.ok(!raw.includes('/home/'));
+  });
+
+  test('local plugin id matches the id developers enable per machine', () => {
+    // Arrange
+    const marketplace = readJson('.claude/lsp-marketplace/.claude-plugin/marketplace.json');
+    const plugin = readJson(`${PLUGIN_DIR}/.claude-plugin/plugin.json`);
+    // Act
+    const id = `${plugin.name}@${marketplace.name}`;
+    // Assert
+    assert.equal(id, 'cdk-lsp-servers@cdk-lsp');
   });
 });

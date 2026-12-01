@@ -29,15 +29,6 @@
     ]
   },
   "enabledPlugins": {
-    "typescript-lsp@claude-plugins-official": true,
-    "cdk-lsp-servers@cdk-lsp": true
-  },
-  "extraKnownMarketplaces": {
-    "cdk-lsp": {
-      "source": {
-        "source": "directory",
-        "path": "/Users/patrickjosephquijano/source/repos/github.com/patrickquijano/claude-dev-kit/.claude/lsp-marketplace"
-      }
-    }
+    "typescript-lsp@claude-plugins-official": true
   }
 }
