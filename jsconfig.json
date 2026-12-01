@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2024",
+    "checkJs": false,
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": [
+    "hooks/**/*.mjs",
+    "tests/**/*.mjs",
+    "tests/**/.claude/**/*.mjs",
+    "tests/**/.husky/**/*.mjs",
+    ".claude/**/*.mjs",
+    ".husky/**/*.mjs",
+    "skills/**/*.mjs",
+    "eslint.config.mjs"
+  ],
+  "exclude": ["node_modules", "evals/results"]
+}

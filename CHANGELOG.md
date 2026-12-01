@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-01
+
+### Security
+
+- Development dependency `cross-spawn` is updated to 7.1.2 to clear GHSA-ghv9-86vm-4v8m; no skill, agent, or hook behavior changes.
+
 ## [0.12.0] - 2026-11-30
 
 ### Changed
@@ -774,7 +780,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.5...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.5...v0.12.0
 [0.11.5]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.4...v0.11.5
 [0.11.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.3...v0.11.4
