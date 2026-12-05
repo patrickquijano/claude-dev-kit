@@ -28,7 +28,7 @@
   },
   "overrides": {
     "katex": "^0.18.2",
-    "minimatch": "^11.0.3",
+    "minimatch": "^11.0.10",
     "re2js": "^2.8.8"
   },
   "engines": {
