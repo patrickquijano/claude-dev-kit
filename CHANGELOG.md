@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-05
+
+### Fixed
+
+- Adding the repository to claude.ai (Add marketplace or Upload plugin) no longer fails validation with "Zip must contain exactly one plugin.json. Found 2." The unshipped local LSP plugin under `.claude/lsp-marketplace` is now defined inline in its `marketplace.json`, so the repository holds one `plugin.json`; no skill, agent, or hook behavior changes.
+
 ## [0.12.2] - 2026-12-05
 
 ### Security
