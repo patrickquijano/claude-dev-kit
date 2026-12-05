@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.5] - 2026-12-05
+
+### Fixed
+
+- The marketplace entry for `cdk` in `.claude-plugin/marketplace.json` now uses `"source": "./"` instead of `"."`, matching the relative-path form that claude.ai's marketplace sync documents, to clear the "1 plugin failed validation" message when adding the repository as a marketplace in claude.ai; no skill, agent, or hook behavior changes.
+
 ## [0.12.4] - 2026-12-05
 
 ### Changed
