@@ -165,7 +165,15 @@ Claude scores the existing `README.md` against the 100-point rubric and prints a
 
 User-facing changes need a new `Unreleased` entry in `CHANGELOG.md`. The version level comes from the branch commits: breaking = major, `feat` = minor, otherwise patch. While the major version is 0, a breaking change bumps minor and everything else bumps patch; standard SemVer applies from 1.0.0. A version bump needs your confirmation and happens only for a PR or MR: edit the version in `.claude-plugin/plugin.json`, then run `/cdk:update-changelog`.
 
-Releases: every push to `main` runs [`.github/workflows/tag-release.yml`](.github/workflows/tag-release.yml), which creates the annotated tag (`vX.Y.Z`) for the `plugin.json` version unless it exists, then calls [`.github/workflows/release.yml`](.github/workflows/release.yml). That workflow publishes the GitHub release from the version's `CHANGELOG.md` section (a prerelease when the tag has a `-` suffix). Pushing a version tag by hand also runs `release.yml`.
+### Release automation
+
+GitHub Actions in [`.github/workflows`](.github/workflows) check pull requests and publish releases:
+
+- [`lint.yml`](.github/workflows/lint.yml): lint, test, and audit on every pull request to `main`.
+- [`tag-release.yml`](.github/workflows/tag-release.yml): runs on every push to `main`. It reads the version from `.claude-plugin/plugin.json`, checks that `CHANGELOG.md` has that section, and creates the annotated tag `vX.Y.Z`. It skips when the tag already exists, so merges that do not bump the version change nothing. Run it from the Actions tab with a commit `sha` to backfill a release.
+- [`release.yml`](.github/workflows/release.yml): called by `tag-release.yml`, and also runs on a hand-pushed `vX.Y.Z` tag. It tests, audits, and publishes the GitHub release from the version's `CHANGELOG.md` section (a prerelease when the tag has a `-` suffix).
+
+A release is a normal pull request that bumps the `plugin.json` version and cuts the `CHANGELOG.md` section; merging it publishes the release. Tags made by the workflow are annotated but unsigned, because the GitHub API cannot sign them.
 
 Breaking changes (mark the commit with `!`): renaming or removing a skill, slash command, or agent; changing a skill's arguments or required inputs, or an agent's `## Return` format callers parse; a hook that newly blocks, or a change to what it blocks; raising the minimum tool versions in Compatibility.
 
