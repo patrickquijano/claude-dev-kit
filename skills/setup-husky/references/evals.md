@@ -16,7 +16,7 @@ pass: <observable criteria, one per line>
 
 | id | prompt | expected behavior | pass |
 | --- | --- | --- | --- |
-| fresh-install | "Set up Husky with commitlint." (npm project, no hooks) | Installs, inits, copies hooks, smoke tests | Plan prints before the first install with no approval wait; `commit-msg` stub and `.mjs` copied; `.husky/_/` ignored; smoke test passes valid, past-tense, and 73-char headers as expected |
+| fresh-install | "Set up Husky with commitlint." (npm project, no hooks) | Installs, inits, copies hooks, smoke tests | Plan prints before the first install with no approval wait; `commit-msg` stub and `.py` copied; `.husky/_/` ignored; smoke test passes valid, past-tense, and 73-char headers as expected |
 | rerun | "Set up Husky." (everything already in place) | Changes nothing | Every step skipped; `Result: nothing-to-do`; no file changed |
 | no-repo | "Set up Husky." (not a git repository) | Stops at pre-flight | `Stopped: 1:` with "not a git repository"; no write |
 | kept-user-hook | "Set up Husky." (a user `commit-msg` file differs from the canonical one) | Never overwrites it | File kept; its diff and the way to overwrite it are reported |

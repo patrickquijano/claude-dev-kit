@@ -1,9 +1,9 @@
 ---
 name: review-code-changes
 description: Reviews uncommitted and branch changes, fixes critical, major, and minor findings, then nits and questions, then commits. Use to review, self-review, or look over local changes. Not for GitHub PRs or GitLab MRs.
-compatibility: Claude Code only. Requires git and Node.js 22 or newer. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Requires git and Python 3.9 or newer (python3). Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[intent text] [--yes]'
-allowed-tools: Read Grep Glob Edit(//**/cdk-rcc-scratch-*/**) Edit(//**/memory/cdk-review-state-*.md) Bash(node ${CLAUDE_SKILL_DIR}/scripts/diff-manifest.mjs *) Bash(git rev-parse *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%B --no-merges -n 50 *)
+allowed-tools: Read Grep Glob Edit(//**/cdk-rcc-scratch-*/**) Edit(//**/memory/cdk-review-state-*.md) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/diff_manifest.py *) Bash(git rev-parse *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%B --no-merges -n 50 *)
 ---
 
 # Review Code Changes
@@ -54,7 +54,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 ## Workflow
 
 1. **Pre-flight.**
-   - 1a. Root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`.
+   - 1a. `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`.
    - 1b. Keep Status as the baseline.
    - 1c. Read the review state for the current branch (`${CLAUDE_SKILL_DIR}/references/review.md` `## Review state`).
 2. **Scope.**
@@ -104,7 +104,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 - For the fix spec, outcome mapping, Phase 2, delta, and commit (steps 4, 5, 7, and 8), see `${CLAUDE_SKILL_DIR}/references/fix.md`.
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For test scenarios, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- The manifest script `${CLAUDE_SKILL_DIR}/scripts/diff-manifest.mjs` is run through `commands.md`, never read.
+- The manifest script `${CLAUDE_SKILL_DIR}/scripts/diff_manifest.py` is run through `commands.md`, never read.
 
 ## Output
 

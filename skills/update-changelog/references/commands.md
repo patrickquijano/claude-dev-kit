@@ -2,6 +2,7 @@
 
 | Name | Command | Purpose | MCP tool |
 | --- | --- | --- | --- |
+| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) | — |
 | `root` | `git rev-parse --show-toplevel` | Repository root (preloaded in Context) | — |
 | `current-branch` | `git rev-parse --abbrev-ref HEAD` | Current branch name (preloaded in Context) | — |
 | `origin-url` | `git remote get-url origin` | Origin host | — |
@@ -22,5 +23,5 @@
 | `unstaged-names` | `git diff --name-status` | Unstaged file changes | — |
 | `today` | `date +%F` | Today's date when the session context has none | — |
 | `format-md` | `<repo Markdown formatter command> <changelog path>` | Repo-configured formatter; permission-prompted | — |
-| `release-candidates` | `node ${CLAUDE_SKILL_DIR}/scripts/release-candidates.mjs candidates --latest <x.y.z or none> --types <Added,Removed,...>` | Patch, minor, major candidate versions as JSON | — |
-| `check-changelog` | `node ${CLAUDE_SKILL_DIR}/scripts/check-changelog.mjs check --changelog <changelog path>` | Header, order, format, and link findings as JSON; exit 1 on findings | — |
+| `release-candidates` | `python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py candidates --latest <x.y.z or none> --types <Added,Removed,...>` | Patch, minor, major candidate versions as JSON | — |
+| `check-changelog` | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_changelog.py check --changelog <changelog path>` | Header, order, format, and link findings as JSON; exit 1 on findings | — |

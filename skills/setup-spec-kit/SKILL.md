@@ -3,7 +3,7 @@ name: setup-spec-kit
 description: Installs GitHub Spec Kit if missing, initializes the project with its assess and bug extensions, and updates ignore files. Use only when the user explicitly asks to set up Spec Kit. Not for running the Spec Kit cycle.
 argument-hint: '[--yes]'
 compatibility: Claude Code only. Uses disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Bash(command -v specify) Bash(command -v uv) Bash(specify --version) Bash(specify extension list *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/plan-extensions.mjs *) Bash(git rev-parse --is-inside-work-tree)
+allowed-tools: Bash(command -v specify) Bash(command -v uv) Bash(specify --version) Bash(specify extension list *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan_extensions.py *) Bash(git rev-parse --is-inside-work-tree)
 disable-model-invocation: true
 ---
 
@@ -33,7 +33,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **CLI.** Print the plan (Rules). `has-specify` succeeds → skip, else run `install-specify`; record `version`. Missing uv or failed install: `${CLAUDE_SKILL_DIR}/references/cli.md`.
+1. **CLI.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Print the plan (Rules). `has-specify` succeeds → skip, else run `install-specify`; record `version`. Missing uv or failed install: `${CLAUDE_SKILL_DIR}/references/cli.md`.
 2. **Init.** Skip when `.specify/` and every core skill dir (extension dirs are step 3's) exist; else run `integration-install` or `init-here`. A non-empty project with speckit files it did not create stops. Cases and failures: `${CLAUDE_SKILL_DIR}/references/init.md`.
 3. **Extensions.** Run `plan-extensions`; per `extensions.adds` run `extension-add`, per `priorityFixes` run `extension-set-priority`. Then re-run `plan-extensions` and read `skills.missing` from it for the missing required skill dirs. Failures, missing dirs, and `ok: false`: `${CLAUDE_SKILL_DIR}/references/extensions.md`.
 4. **Git ignore.** Append the `gitignore.missing` lines from step 3's plan to root `.gitignore`. No `.gitignore` → create it only when `inside-work-tree` prints `true`; else skip. Leave `.specify/.gitignore` alone; `specify init` manages it.
@@ -48,7 +48,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For the init cases (step 2), see `${CLAUDE_SKILL_DIR}/references/init.md`.
 - For the core and extension skill dirs to verify (steps 2-3), see `${CLAUDE_SKILL_DIR}/references/required-skills.md`.
 - For extension failures and reinstall (step 3), see `${CLAUDE_SKILL_DIR}/references/extensions.md`.
-- For the latest tag, extension, missing skill dir, and `.gitignore` plan (steps 1, 3-4; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/plan-extensions.mjs`.
+- For the latest tag, extension, missing skill dir, and `.gitignore` plan (steps 1, 3-4; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/plan_extensions.py`.
 - For each linter and formatter ignore syntax (step 5), see `${CLAUDE_SKILL_DIR}/references/ignores.md`.
 - For test prompts and pass criteria, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 

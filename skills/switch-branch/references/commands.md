@@ -2,6 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
+| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
 | `inside-work-tree` | `git rev-parse --is-inside-work-tree` | Fails outside a git repo |
 | `status` | `git status` | Shows rebase, merge, cherry-pick |
 | `origin-url` | `git remote get-url origin` | Succeeds when origin exists (preloaded in Context) |
@@ -14,7 +15,7 @@
 | `verify-full-ref` | `git show-ref --verify --quiet <full ref>` | Full ref resolves |
 | `unique-commits` | `git rev-list --count <base>..HEAD` | Commits unique to the branch |
 | `changes` | `git status --porcelain=v1 -uall` | Uncommitted changes |
-| `free-name` | `node ${CLAUDE_SKILL_DIR}/scripts/branch-name.mjs --name <name> [--no-remote]` | JSON: a valid, free name or an error code (exit 1) |
+| `free-name` | `python3 ${CLAUDE_SKILL_DIR}/scripts/branch_name.py --name <name> [--no-remote]` | JSON: a valid, free name or an error code (exit 1) |
 | `commit-log` | `git log --format='%h %s%n%b%x1e' <base>..HEAD` | Unique commits (inline analysis only) |
 | `diff-stat` | `git diff --stat` | Unstaged change summary (inline analysis only) |
 | `diff-cached-stat` | `git diff --cached --stat` | Staged change summary (inline analysis only) |

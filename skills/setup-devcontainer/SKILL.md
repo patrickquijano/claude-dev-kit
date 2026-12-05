@@ -3,7 +3,7 @@ name: setup-devcontainer
 description: Sets up or updates a Dev Container or Codespaces config with stacks, services, and pinned tools, not a lone Dockerfile. Use only when the user explicitly asks to set up or update a devcontainer. Not for compose files.
 compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [stack, services, or notes]'
-allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(git remote get-url origin) Bash(command -v devcontainer) Bash(command -v docker) Bash(command -v shellcheck) Bash(command -v code) Bash(command -v node) Bash(node --version) Bash(node ${CLAUDE_SKILL_DIR}/scripts/pick-tag.mjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/check-json.mjs *) Bash(date +%s) Bash(code --list-extensions) Bash(shellcheck *) Bash(devcontainer read-configuration *) Bash(devcontainer exec --workspace-folder * --config * --id-label cdk-test=* true) Bash(docker ps -aq --filter label=cdk-test=*) Bash(docker volume ls -q --filter label=com.docker.compose.project=*) WebFetch(domain:hub.docker.com) WebFetch(domain:mcr.microsoft.com) WebFetch(domain:raw.githubusercontent.com) WebFetch(domain:api.github.com) WebFetch(domain:marketplace.visualstudio.com)
+allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(git remote get-url origin) Bash(command -v devcontainer) Bash(command -v docker) Bash(command -v shellcheck) Bash(command -v code) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/pick_tag.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_json.py *) Bash(date +%s) Bash(code --list-extensions) Bash(shellcheck *) Bash(devcontainer read-configuration *) Bash(devcontainer exec --workspace-folder * --config * --id-label cdk-test=* true) Bash(docker ps -aq --filter label=cdk-test=*) Bash(docker volume ls -q --filter label=com.docker.compose.project=*) WebFetch(domain:hub.docker.com) WebFetch(domain:mcr.microsoft.com) WebFetch(domain:raw.githubusercontent.com) WebFetch(domain:api.github.com) WebFetch(domain:marketplace.visualstudio.com)
 disable-model-invocation: true
 ---
 
@@ -42,15 +42,15 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Root = Context → Repo root, `<none>` → cwd. Update mode when `.devcontainer/devcontainer.json`, `.devcontainer.json`, or `.devcontainer/*/devcontainer.json` exists, else create; update → read each config and the files it references fully.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root = Context → Repo root, `<none>` → cwd. Update mode when `.devcontainer/devcontainer.json`, `.devcontainer.json`, or `.devcontainer/*/devcontainer.json` exists, else create; update → read each config and the files it references fully.
 2. **Analyze.** Spawn the `cdk:repo-analyzer` subagent (fallback: a read-only analyzer subagent) with the root only (brief in `flow.md` `## Spawn briefs`); it unavailable or malformed → collect the same facts inline. Use the result for every later step.
 3. **Clarify.** Ask services and Claude Code first, then only the questions that apply (including the host extensions from the analyzer's `Host extensions`, filtered to the stacks and tools), then only the gaps left. Recommended option first; derivable facts are never asked (`flow.md` `## Clarify`).
-4. **Look up** the base image tag, feature majors, and each service's tag, port, data directory, env vars, and health command (practices.md). Run the `node-probe` first: the base image tag comes from `pick-tag` when node exists, else the WebFetch lookup in practices.md. Failure → call 3; call 3 spent → step 10, then stop.
+4. **Look up** the base image tag, feature majors, and each service's tag, port, data directory, env vars, and health command (practices.md). The base image tag comes from `pick-tag`; `ok` false → the WebFetch lookup in practices.md. Failure → call 3; call 3 spent → step 10, then stop.
 5. **Draft.** devcontainer.json, Compose files, the `.gitattributes` LF rule, the firewall script, and the Dockerfile handoff arguments (`flow.md` `## Draft`).
 6. **Plan.** Print each file's content (a diff for existing files), the handoff arguments, the change list, and the effects (files written; the step 9 test container). Update mode with nothing to add or fix → `Result: nothing-to-do`, then step 10. Ask once (`--yes`: take Yes; the answer goes in the printed plan): "Run the up + exec test (pulls images, starts and removes a container)?" Yes (Recommended) | Skip; Skip → step 9 reports `up + exec test: skipped (not chosen)`. Then go to step 7.
 7. **Write** the step 5 files through implement-spec (the missing `.env` inline). Existing `.gitignore` and `.gitattributes` get only the missing lines. Writing first lets the Dockerfile's `COPY` sources exist when it is reviewed.
 8. **Dockerfile.** When needed, apply the one handoff rule (`flow.md` `## Dockerfile`); a reference fix is an implement-spec call.
-9. **Verify.** Validate, lint, and test per practices.md `## Checks` (analyzer `CLIs`; shellcheck via `tool-probe`, node via `node-probe`): JSON (when `node-probe` passes) and `read-configuration`, `compose-config` and `shellcheck-firewall`, then the real `devcontainer-up` smoke test with cleanup. Per failure round fix each failure in a file this run wrote with one implement-spec call (Fix-round variant), print the diff, re-run (cap in Rules).
+9. **Verify.** Validate, lint, and test per practices.md `## Checks` (analyzer `CLIs`; shellcheck via `tool-probe`): JSON and `read-configuration`, `compose-config` and `shellcheck-firewall`, then the real `devcontainer-up` smoke test with cleanup. Per failure round fix each failure in a file this run wrote with one implement-spec call (Fix-round variant), print the diff, re-run (cap in Rules).
 10. **Open items.** One fix pass (one implement-spec call, Fix-round variant) over leftovers in files this run wrote; the rest go in `Open:` (`flow.md` `## Open items`).
 11. **Report.** Print the Output.
 
@@ -60,8 +60,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For the implement-spec briefs, see `${CLAUDE_SKILL_DIR}/references/briefs.md`.
 - For clarify questions, drafting, the Dockerfile handoff, and open items, see `${CLAUDE_SKILL_DIR}/references/flow.md`.
 - For image, feature, service, Compose, Claude Code, firewall, handoff, and check rules, see `${CLAUDE_SKILL_DIR}/references/practices.md`.
-- To pick the newest stable base image tag, run `${CLAUDE_SKILL_DIR}/scripts/pick-tag.mjs`; it is run, never read.
-- To check that a config parses as JSON, run `${CLAUDE_SKILL_DIR}/scripts/check-json.mjs`; it is run, never read.
+- To pick the newest stable base image tag, run `${CLAUDE_SKILL_DIR}/scripts/pick_tag.py`; it is run, never read.
+- To check that a config parses as JSON, run `${CLAUDE_SKILL_DIR}/scripts/check_json.py`; it is run, never read.
 - For test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when step 3 asks a decision question.
 
@@ -79,7 +79,7 @@ Docker access: none | docker-outside-of-docker | docker-in-docker
 Files: <path (written | updated | kept)>, …
 Changes: <change — reason>, … | none
 Skipped practices: <item — reason> | none
-Checks: JSON <pass | fail | n/a (JSONC | no node | path)>, read-configuration <pass | fail | not installed>, compose config <pass | fail | not installed | n/a>, shellcheck <pass | fail | not installed | n/a>, up + exec test <pass | fail | not installed | skipped (no Dockerfile) | skipped (not chosen)>
+Checks: JSON <pass | fail | n/a (JSONC | path)>, read-configuration <pass | fail | not installed>, compose config <pass | fail | not installed | n/a>, shellcheck <pass | fail | not installed | n/a>, up + exec test <pass | fail | not installed | skipped (no Dockerfile) | skipped (not chosen)>
 Open: <item: impact; recommended fix, …> | none
 Next: <item>, … | none
 Result: done | nothing-to-do | stopped

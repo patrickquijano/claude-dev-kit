@@ -1,9 +1,9 @@
 ---
 name: rebase-onto
-description: Rebases the current branch onto the default or a named branch with signed commits, resolving each conflict with the user. Use when asked to rebase or sync with main via rebase. Not for merging branches or pushing without a rebase.
+description: Rebases the current branch onto the default or a named branch with signed commits, resolving each conflict with the user. Use when asked to rebase, update a branch from main, or sync with main via rebase. Not for merging branches or pushing without a rebase.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [optional target branch]'
-allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/check-signing.mjs *) Bash(git status *) Bash(git rev-parse *) Bash(git fetch --prune origin) Bash(git for-each-ref *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git log *) Bash(git show *) Bash(git diff *) Bash(git merge-base *) Bash(git rev-list *) Bash(git cherry *) Bash(glab mr list *) Bash(gh pr list *) mcp__plugin_github_github__list_pull_requests mcp__plugin_gitlab_gitlab__list_merge_requests Bash(git rebase --skip) Bash(git -c core.editor=true rebase --continue) Bash(git add *)
+allowed-tools: Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_signing.py *) Bash(git status *) Bash(git rev-parse *) Bash(git fetch --prune origin) Bash(git for-each-ref *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git log *) Bash(git show *) Bash(git diff *) Bash(git merge-base *) Bash(git rev-list *) Bash(git cherry *) Bash(glab mr list *) Bash(gh pr list *) mcp__plugin_github_github__list_pull_requests mcp__plugin_gitlab_gitlab__list_merge_requests Bash(git rebase --skip) Bash(git -c core.editor=true rebase --continue) Bash(git add *)
 ---
 
 # Rebase Onto
@@ -34,7 +34,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Context → Branch, `status`, `dirty-tracked`, and `check-signing`; any failure, or a protected current branch → stop. Detail: `${CLAUDE_SKILL_DIR}/references/flow.md` `## Pre-flight`.
+1. **Pre-flight.** Context → Branch, `python-version`, `status`, `dirty-tracked`, and `check-signing`; any failure, or a protected current branch → stop. Detail: `${CLAUDE_SKILL_DIR}/references/flow.md` `## Pre-flight`.
 2. **Remote branches.** `fetch`, then list candidates and the default; stop on failure or none (`flow.md` `## Remote branches`).
 3. **Target.** The named branch, else the default; report `divergence` (`flow.md` `## Target`).
 4. **Check.** Behind = 0 → `Result: nothing-to-do`. `merge-commits` non-empty → rebase with `--rebase-merges`, no question.
@@ -47,7 +47,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For pre-flight, target selection, the conflict loop and its analysis brief, push, and open items, see `${CLAUDE_SKILL_DIR}/references/flow.md`.
-- For the signing check (step 1), run `${CLAUDE_SKILL_DIR}/scripts/check-signing.mjs`; it is run, never read.
+- For the signing check (step 1), run `${CLAUDE_SKILL_DIR}/scripts/check_signing.py`; it is run, never read.
 - For test prompts and pass criteria, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when the conflict loop asks a decision question.
 

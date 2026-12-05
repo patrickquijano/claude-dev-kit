@@ -9,7 +9,7 @@ Candidates for the two practice questions (security, code quality) in step 7. Re
 ## Sources
 
 - Hooks reference, security section: <https://code.claude.com/docs/en/hooks>
-- Node.js security best practices: <https://nodejs.org/en/learn/getting-started/security-best-practices>
+- Python subprocess security considerations: <https://docs.python.org/3/library/subprocess.html#security-considerations>
 - OWASP Input Validation: <https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html>
 - OWASP OS Command Injection Defense: <https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html>
 - OWASP Error Handling: <https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html>
@@ -17,26 +17,26 @@ Candidates for the two practice questions (security, code quality) in step 7. Re
 
 ## Security candidates
 
-| ID  | Practice                                                              | Source                           |
-| --- | --------------------------------------------------------------------- | -------------------------------- |
-| S1  | Treat all stdin fields as untrusted; check type before use            | Hooks reference; OWASP Input     |
-| S2  | Spawn with an argument array, `shell: false`, never interpolate input | OWASP OS Command Injection; Node |
-| S3  | Set an explicit timeout on every child process                        | Node security best practices     |
-| S4  | Resolve file paths and keep them inside the project or plugin dir     | Hooks reference (path traversal) |
-| S5  | Quote or avoid shell variables; prefer exec form with `args`          | Hooks reference                  |
-| S6  | Never print secrets or env values; cap output length                  | OWASP Logging                    |
-| S7  | Block only when the event allows it; otherwise warn                   | Hooks reference (exit codes)     |
+| ID | Practice | Source |
+| --- | --- | --- |
+| S1 | Treat all stdin fields as untrusted; check type before use | Hooks reference; OWASP Input |
+| S2 | Spawn with an argument list, never `shell=True`, never interpolate input | OWASP OS Command Injection; Python subprocess |
+| S3 | Set an explicit timeout on every child process | Python subprocess docs |
+| S4 | Resolve file paths and keep them inside the project or plugin dir | Hooks reference (path traversal) |
+| S5 | Quote or avoid shell variables; prefer exec form with `args` | Hooks reference |
+| S6 | Never print secrets or env values; cap output length | OWASP Logging |
+| S7 | Block only when the event allows it; otherwise warn | Hooks reference (exit codes) |
 
 ## Code-quality candidates
 
-| ID  | Practice                                                                 | Source                          |
-| --- | ------------------------------------------------------------------------ | ------------------------------- |
-| Q1  | One error boundary: one capped stderr line, exit 1                       | OWASP Error Handling            |
-| Q2  | Side effects passed in as `deps` so the script is unit-testable          | Node security best practices    |
-| Q3  | Main guard so an import never runs the script                            | Node.js ES modules docs         |
-| Q4  | One merged JSON object on stdout, nothing else                           | Hooks reference (output)        |
-| Q5  | Steps run in order, stop at the first failure, name the step             | Hooks reference (parallel runs) |
-| Q6  | Pure helpers (`parseInput`, `requireField`) with positive/negative tests | Node.js test runner docs        |
+| ID  | Practice                                                                   | Source                          |
+| --- | -------------------------------------------------------------------------- | ------------------------------- |
+| Q1  | One error boundary: one capped stderr line, exit 1                         | OWASP Error Handling            |
+| Q2  | Side effects passed in as `deps` so the script is unit-testable            | Python subprocess docs          |
+| Q3  | `__main__` guard so an import never runs the script                        | Python `__main__` docs          |
+| Q4  | One merged JSON object on stdout, nothing else                             | Hooks reference (output)        |
+| Q5  | Steps run in order, stop at the first failure, name the step               | Hooks reference (parallel runs) |
+| Q6  | Pure helpers (`parse_input`, `require_field`) with positive/negative tests | pytest docs                     |
 
 ## Scoring
 

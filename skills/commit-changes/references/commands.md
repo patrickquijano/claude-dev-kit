@@ -2,8 +2,9 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `check-signing` | `node ${CLAUDE_SKILL_DIR}/scripts/check-signing.mjs` | JSON: `ok` or the failed signing checks (exit 1), run in the repo root |
-| `classify` | `node ${CLAUDE_SKILL_DIR}/scripts/classify-changes.mjs [--hints] [--paths <file>...]` | JSON: `path` small or analyzed, with reasons, run in the repo root |
+| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `check-signing` | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_signing.py` | JSON: `ok` or the failed signing checks (exit 1), run in the repo root |
+| `classify` | `python3 ${CLAUDE_SKILL_DIR}/scripts/classify_changes.py [--hints] [--paths <file>...]` | JSON: `path` small or analyzed, with reasons, run in the repo root |
 | `staged-names` | `git diff --cached --name-only` | Staged files |
 | `unstage` | `git restore --staged :/` | Unstage everything |
 | `status` | `git status --porcelain=v1 -uall` | Changed and untracked files |

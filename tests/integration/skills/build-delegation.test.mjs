@@ -304,7 +304,7 @@ describe('build-subagent allowed-tools', () => {
     const text = readFileSync(join(root, 'skills', 'build-subagent', 'SKILL.md'), 'utf8');
     // Act
     const tools =
-      /^allowed-tools: Read Glob Grep Edit\(\*\*\/\*\.bak\) AskUserQuestion WebFetch\(domain:code\.claude\.com\) Bash\(claude plugin validate \*\) Bash\(claude --version\) Bash\(node \$\{CLAUDE_SKILL_DIR\}\/scripts\/check-agent\.mjs \*\) Bash\(claude --print < \*\) Bash\(claude --print\) Bash\(claude --debug --print "hi"\) Bash\(claude --debug --print "hi" 2>&1\) Bash\(grep -i "does not recognize or apply"\)$/m.test(
+      /^allowed-tools: Read Glob Grep Edit\(\*\*\/\*\.bak\) AskUserQuestion WebFetch\(domain:code\.claude\.com\) Bash\(claude plugin validate \*\) Bash\(claude --version\) Bash\(python3 --version\) Bash\(python3 \$\{CLAUDE_SKILL_DIR\}\/scripts\/check_agent\.py \*\) Bash\(claude --print < \*\) Bash\(claude --print\) Bash\(claude --debug --print "hi"\) Bash\(claude --debug --print "hi" 2>&1\) Bash\(grep -i "does not recognize or apply"\)$/m.test(
         text
       );
     // Assert

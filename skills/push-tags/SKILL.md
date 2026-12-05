@@ -1,9 +1,9 @@
 ---
 name: push-tags
-description: Pushes local git tags missing on the remote by explicit name, and reports tags that differ between local and remote. Use when asked to push tags. Not for pushing commits or overwriting remote tags.
+description: Pushes local git tags missing on the remote by explicit name, and reports tags that differ between local and remote. Use when asked to push tags or publish a version tag. Not for pushing commits or overwriting remote tags.
 argument-hint: '[--yes] [repo-path]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git config --get *) Bash(git remote get-url *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/tag-diff.mjs *)
+allowed-tools: Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git config --get *) Bash(git remote get-url *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/tag_diff.py *)
 ---
 
 # Push Tags
@@ -23,7 +23,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Repository.** Path = the argument, else `.`. `repo-root`; failure → `Stopped: 1: not a git repository: <path>`.
+1. **Repository.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Path = the argument, else `.`. `repo-root`; failure → `Stopped: 1: not a git repository: <path>`.
 2. **Remote.** `current-branch` (fails when detached → skip). `branch-remote` set and not `.` → that remote, else `origin`. `remote-url` fails → `Stopped: 2: no remote`.
 3. **Diff.** `tag-diff`; code `remote-error` → `Stopped: 3: <message>`. Record `unpushed` and `mismatches`.
 4. **Nothing pending.** `unpushed` empty → `Result: nothing-to-do`, `Reason: no unpushed tags`; mismatches are still reported.
@@ -34,7 +34,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- For the tag diff (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/tag-diff.mjs`.
+- For the tag diff (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/tag_diff.py`.
 
 ## Output
 

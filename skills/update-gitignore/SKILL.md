@@ -1,6 +1,6 @@
 ---
 name: update-gitignore
-description: Finds generated, local, and secret paths not to commit and appends the chosen ones to .gitignore. Use when asked to update .gitignore. Not for untracking committed files or other ignore files.
+description: Finds generated, local, and secret paths not to commit and appends the chosen ones to .gitignore. Use when asked to update .gitignore, stop committing build output or secrets, or ignore generated files. Not for untracking committed files or other ignore files.
 argument-hint: '[--yes]'
 compatibility: Claude Code only. Uses CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(git check-ignore *)

@@ -6,6 +6,7 @@
 
 ## Pre-flight
 
+- `python-version` fails or reports below 3.9 → stop (`Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`); tell the user to install it and put `python3` on PATH.
 - Protected branch → stop (`Stopped: 1: protected branch`), since the rebase would rewrite it: the current branch is `main`, `master`, `develop`, `release/*`, or the `default-branch`'s local name (the part after `origin/`; unset → only the named ones). Never a question or a bypass, `--yes` included.
 - Detached `HEAD` → stop. `status` shows "rebase in progress" → stop; tell the user to finish it or `rebase-abort`. `dirty-tracked` non-empty → stop; tell the user to commit the changes first.
 - Signing: run `check-signing` with no argument (it defaults to the current directory). Exit 1 → stop and say each error's `fix`. Never edit signing config or retry unsigned; a signing failure during the rebase stops with the exact error line.

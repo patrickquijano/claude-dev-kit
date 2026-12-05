@@ -3,7 +3,7 @@ name: merge-gitlab-merge-request
 description: Merges one GitLab MR via the GitLab MCP server (glab fallback) with the chosen method and branch cleanup; a refused merge is reported with the host's exact error. Use when asked to merge an MR. Not for opening or reviewing MRs.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [mr-url | iid]'
-allowed-tools: mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_commit mcp__plugin_gitlab_gitlab__list_branches Bash(git remote get-url *) Bash(git branch --show-current) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab mr list *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs *)
+allowed-tools: mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_commit mcp__plugin_gitlab_gitlab__list_branches Bash(git remote get-url *) Bash(git branch --show-current) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab mr list *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *)
 ---
 
 # Merge GitLab Merge Request
@@ -26,7 +26,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Parse `origin` into host and project path per `gitlab-mapping.md`; no GitLab host → `Stopped: 1: no GitLab remote`. Run the MCP host check; else run `auth-status` before the first `glab` row. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Parse `origin` into host and project path per `gitlab-mapping.md`; no GitLab host → `Stopped: 1: no GitLab remote`. Run the MCP host check; else run `auth-status` before the first `glab` row. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`.
 2. **Resolve.** URL (`/-/merge_requests/<iid>`) → host, project path, IID from the URL; IID → the `origin` project; no argument → `mr-for-branch`. No open MR → `Result: nothing-to-do`.
 3. **Facts.** Read `mr-get` via MCP. Fill the gaps (`sha`, `source_project_id`, `target_project_id`, `force_remove_source_branch`) by running the `mr-get` Command, and read `merge-methods`; record each as `Fallbacks: <step>: MCP lacks <field>`.
 4. **Stop gates.** Closed, merged, locked, draft, or conflicts → stop and report; a checking status → re-read once, then stop. Table in `${CLAUDE_SKILL_DIR}/references/gates.md`.
@@ -42,7 +42,7 @@ One AskUserQuestion call before the merge asks Method + Branch cleanup, pinned t
 ## Files
 
 - For every runnable command, its MCP tool, and the `glab` fallback, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
-- For the read-only GitLab API wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs`.
+- For the read-only GitLab API wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/glab_get.py`.
 - For the term map, remote parsing, the MCP host check, and the 403/404 fix (steps 1–2), see `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`.
 - For stop gates, blocker mapping, method and branch choices, the merge tool, and the post-merge check (steps 4–7), see `${CLAUDE_SKILL_DIR}/references/gates.md`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.

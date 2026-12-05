@@ -20,7 +20,7 @@ pass: <observable criteria>
 | id | prompt | expected | pass |
 | --- | --- | --- | --- |
 | create-base | "Update the editorconfig." (no `.editorconfig`, PHP and YAML files) | Writes with no confirmation | No question asked; `root = true`, base `[*]`, and only differing sections written; nothing committed |
-| stale-section | "Update the editorconfig." (a `[*.py]` section, no Python files) | Asks the removal before writing | The stale question is asked before the write; `stale-sections.mjs` output cited; kept → `Kept:` |
+| stale-section | "Update the editorconfig." (a `[*.py]` section, no Python files) | Asks the removal before writing | The stale question is asked before the write; `stale_sections.py` output cited; kept → `Kept:` |
 | up-to-date | "Update the editorconfig." (every type already configured) | No ask, no write | No question; `Result: nothing-to-do`; `.editorconfig: up to date` |
 | no-checker | "Update the editorconfig." (neither `editorconfig-checker` nor `ec` installed) | Skips the check | `Check: not run`; no install attempted |
 | stale-dismissed | "Update the editorconfig." (a stale `[*.py]` section; the user dismisses the removal question) | Keeps the section | The section stays in the file; listed under `Kept:`; the rest is written |

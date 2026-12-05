@@ -16,22 +16,13 @@ describe('jsconfig.json', () => {
     assert.equal(checkJs, false);
   });
 
-  test('includes every ES module folder and not agents', () => {
+  test('includes the remaining ES module folders and not agents', () => {
     // Arrange
     const config = readJson('jsconfig.json');
     // Act
     const { include } = config;
     // Assert
-    assert.deepEqual(include, [
-      'hooks/**/*.mjs',
-      'tests/**/*.mjs',
-      'tests/**/.claude/**/*.mjs',
-      'tests/**/.husky/**/*.mjs',
-      '.claude/**/*.mjs',
-      '.husky/**/*.mjs',
-      'skills/**/*.mjs',
-      'eslint.config.mjs'
-    ]);
+    assert.deepEqual(include, ['tests/**/*.mjs', 'eslint.config.mjs']);
     assert.ok(!include.includes('agents/**/*.mjs'));
   });
 });

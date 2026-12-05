@@ -3,7 +3,7 @@ name: audit-subagent
 description: Audits one subagent or every subagent in a plugin against a Pass / Fail / Not checked checklist, scores it 1–5 per category, and fixes approved Fails. Use when asked to audit, review, check, or score a subagent. Not for building a subagent or auditing skills.
 argument-hint: '[--yes] [--report-only] [subagent file or plugin directory path]'
 compatibility: Claude Code only. Uses allowed-tools and argument-hint; claude.ai and API uploads reject unknown keys.
-allowed-tools: Read Glob Grep AskUserQuestion Bash(node ${CLAUDE_SKILL_DIR}/scripts/count.mjs *) Bash(claude plugin validate *)
+allowed-tools: Read Glob Grep AskUserQuestion Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/count.py *) Bash(claude plugin validate *)
 ---
 
 # Audit Subagent
@@ -32,18 +32,19 @@ Input: $ARGUMENTS (strip `--yes` and `--report-only` first)
 ## Workflow
 
 1. **Resolve input.**
+   - Run `python3 --version` first; a failure or a version below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
    - A subagent file is one `.md` file; a plugin directory has `.claude-plugin/plugin.json` and each `agents/**/*.md` is a target, skipping `*.bak`.
    - A path that is missing or neither → ask one question with AskUserQuestion for the path; never guess.
    - `--yes` with no usable input → `Stopped: 1: no input`.
 2. **Audit each subagent.**
    - Read the subagent file and every file its body names, then decide each check in `${CLAUDE_SKILL_DIR}/references/checks.md`; never read `*.bak`.
-   - Count lines, characters, and words with `node ${CLAUDE_SKILL_DIR}/scripts/count.mjs '<absolute path>'`, never by hand; it takes only an absolute path that matches `^[A-Za-z0-9._/-]+$` with no `..` segment as one single-quoted argument, and the script reads the file with `fs` itself and never embeds file text.
+   - Count lines, characters, and words with `python3 ${CLAUDE_SKILL_DIR}/scripts/count.py '<absolute path>'`, never by hand; it takes only an absolute path that matches `^[A-Za-z0-9._/-]+$` with no `..` segment as one single-quoted argument, and the script reads the file itself and never embeds file text.
    - Run `claude plugin validate <plugin dir>` for O1 when the target is under a plugin directory (the nearest ancestor with `.claude-plugin/plugin.json`); if it cannot run or there is none, O1 is Not checked.
 3. **Report.** Print the report per `checks.md`: first line the totals, then one row per check. A Fail never stops another subagent; a plugin run prints one combined report.
 4. **Score.** Default mode only.
    - `cdk:rubric-scorer` unavailable → `Not scored: scorer unavailable`, go to step 5.
    - Spawn one `cdk:rubric-scorer` per subagent in parallel in one message, kind `subagent-checklist`, with the Scorer brief in `${CLAUDE_SKILL_DIR}/references/briefs.md`.
-   - Re-check each category's Fail count against the report and the overall average with `node ${CLAUDE_SKILL_DIR}/scripts/count.mjs --mean <score> …`; a missing, failed, or mismatching return → respawn once, then `Not scored: <reason>`.
+   - Re-check each category's Fail count against the report and the overall average with `python3 ${CLAUDE_SKILL_DIR}/scripts/count.py --mean <score> …`; a missing, failed, or mismatching return → respawn once, then `Not scored: <reason>`.
 5. **Approve.** Default mode, at least one Fail.
    - Per subagent, ask one multi-select question of the Fail rows, at most 4 options per question and 4 questions per call.
    - `--yes` → every Fail row, listed under `Decisions:`; nothing to approve → go to step 8.
@@ -63,7 +64,7 @@ A plugin run audits each subagent on its own: one combined report, a score table
 - For the score scale and the Score table, see `${CLAUDE_SKILL_DIR}/references/rubric.md`.
 - For the Scorer brief and the Spec brief (steps 4 and 6), see `${CLAUDE_SKILL_DIR}/references/briefs.md`.
 - For test prompts (routing and behavior), see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- For counting and score means (steps 2 and 4), run `${CLAUDE_SKILL_DIR}/scripts/count.mjs`; it is run, never read.
+- For counting and score means (steps 2 and 4), run `${CLAUDE_SKILL_DIR}/scripts/count.py`; it is run, never read.
 
 ## Output
 

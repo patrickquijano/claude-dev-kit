@@ -3,7 +3,7 @@ name: build-skill
 description: Builds, updates, or improves a skill, then validates, audits, and adds evals. Use when asked to create a skill, fix a SKILL.md, or add evals. Not for subagents, hooks, or CLAUDE.md.
 argument-hint: '[--yes] [skill name or path] [what it should do]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Read Glob Grep Bash(node ${CLAUDE_SKILL_DIR}/scripts/validate-skill.mjs *) Bash(skills-ref validate *)
+allowed-tools: Read Glob Grep Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/validate_skill.py *) Bash(skills-ref validate *)
 ---
 
 # Build skill
@@ -79,7 +79,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 7. **Validate.**
 
-   a. Run `node ${CLAUDE_SKILL_DIR}/scripts/validate-skill.mjs <skill-dir> --kind <task|reference|background-only>`; no node → walk the manual checklist in `rules.md`.
+   a. Run `python3 ${CLAUDE_SKILL_DIR}/scripts/validate_skill.py <skill-dir> --kind <task|reference|background-only>`; `python3 --version` failing or below 3.9 → walk the manual checklist in `rules.md`.
 
    b. A fix list (check id, file, line, message) → invoke cdk:implement-spec with the fix-round variant of the brief.
 
@@ -130,7 +130,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For the fit stop, the skill kind (task, reference, background-only) that step 7 passes as `--kind`, and the subagent outline, see `${CLAUDE_SKILL_DIR}/references/skill-vs-subagent.md`.
 - For the evals template, routing cases, and running them per model, read at steps 6 and 9: `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For the skeleton of a new skill, see `${CLAUDE_SKILL_DIR}/assets/SKILL.template.md`.
-- For the mechanical checks, run `${CLAUDE_SKILL_DIR}/scripts/validate-skill.mjs`; it is run, never read.
+- For the mechanical checks, run `${CLAUDE_SKILL_DIR}/scripts/validate_skill.py`; it is run, never read.
 - For the complexity interview, criteria, weights, and rule texts, read `${CLAUDE_SKILL_DIR}/references/complexity.md` at step 4.
 - For the Spec brief (create, update, and fix-round variants), read `${CLAUDE_SKILL_DIR}/references/briefs.md` at steps 5–8.
 - For the plugin-directory batch (one run per skill, one combined report), read `${CLAUDE_SKILL_DIR}/references/batch.md` at step 11.

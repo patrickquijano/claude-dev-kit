@@ -89,7 +89,7 @@ describe('safety stops are kept', () => {
 
     test('no delete-branches script contains a -D token', () => {
       // Arrange
-      const scripts = filesUnder(join(dir, 'scripts')).filter((file) => file.endsWith('.mjs'));
+      const scripts = filesUnder(join(dir, 'scripts')).filter((file) => file.endsWith('.py'));
       // Act
       const offenders = scripts.filter((file) => /(^|['"\s])-D(['"\s]|$)/.test(readFileSync(file, 'utf8')));
       // Assert

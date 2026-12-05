@@ -298,7 +298,7 @@ describe('review-code-changes re-review state', () => {
 
   test('passes --since to scope and reads the branch through a granted command', () => {
     // Arrange
-    const scope = /diff-manifest\.mjs scope --root <root> \[--since <commit>\]/;
+    const scope = /diff_manifest\.py scope --root <root> \[--since <commit>\]/;
     const branch = /\| `branch` \| `git branch --show-current` \|/;
     const grant = /^allowed-tools: .*Bash\(git branch --show-current\)/m;
     // Act

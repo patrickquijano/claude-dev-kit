@@ -2,8 +2,8 @@
 name: build-gitlab-ci
 description: 'Creates or updates a GitLab CI/CD pipeline: thin .gitlab-ci.yml plus per-job files in .gitlab/ci, pinned images, CI Lint validated. Use when asked to write or change GitLab CI. Not for GitHub Actions.'
 argument-hint: '[--yes] [stack, stages, requirements]'
-compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys. Needs Node.js 22 or newer for scripts/.
-allowed-tools: Read Glob Grep Bash(node ${CLAUDE_SKILL_DIR}/scripts/*) Bash(git rev-parse *) Bash(gitlab-runner --version) WebFetch(domain:docs.gitlab.com) WebFetch(domain:hub.docker.com) WebSearch
+compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys. Needs Python 3.9 or newer for scripts/.
+allowed-tools: Read Glob Grep Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/resolve_image_tag.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/lint_ci.py *) Bash(git rev-parse *) Bash(gitlab-runner --version) WebFetch(domain:docs.gitlab.com) WebFetch(domain:hub.docker.com) WebSearch
 ---
 
 # Build GitLab CI
@@ -28,15 +28,15 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Discover.** Resolve the repo root (`git rev-parse --show-toplevel`); it fails (not a git repository) → `Result: stopped`, `Stopped: 1: not a git repository`. Read `.gitlab-ci.yml` and `.gitlab/ci/`. Detect the mode (create or update), the stack, package manager, lockfiles, Dockerfile, existing includes, jobs, stages, environments, and the runner and GitLab versions. Read the matching stack notes listed in Files (the generic one when unlisted).
+1. **Discover.** Run `python3 --version`; it fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Resolve the repo root (`git rev-parse --show-toplevel`); it fails (not a git repository) → `Result: stopped`, `Stopped: 1: not a git repository`. Read `.gitlab-ci.yml` and `.gitlab/ci/`. Detect the mode (create or update), the stack, package manager, lockfiles, Dockerfile, existing includes, jobs, stages, environments, and the runner and GitLab versions. Read the matching stack notes listed in Files (the generic one when unlisted).
 2. **Research.** Fetch the docs listed in `${CLAUDE_SKILL_DIR}/references/conventions.md` (keywords, includes, YAML optimization) and note each default the files would otherwise repeat.
 3. **Ask.** Only the gaps: stages, deploy targets, environments, triggers. Update mode: migrate jobs from the root file? inline external scripts? Record every default taken.
-4. **Resolve images.** Per `${CLAUDE_SKILL_DIR}/references/image-resolution.md`: run `node ${CLAUDE_SKILL_DIR}/scripts/resolve-image-tag.mjs <image> [variant]`; exit 1 (an image name the script rejects, such as one with a registry port) is handled like exit 2 there.
+4. **Resolve images.** Per `${CLAUDE_SKILL_DIR}/references/image-resolution.md`: run `python3 ${CLAUDE_SKILL_DIR}/scripts/resolve_image_tag.py <image> [variant]`; exit 1 (an image name the script rejects, such as one with a registry port) is handled like exit 2 there.
 5. **Feature flags.** Per `${CLAUDE_SKILL_DIR}/references/feature-flags.md`: set only the flags the jobs need.
 6. **Draft.** Start from `${CLAUDE_SKILL_DIR}/assets/templates/root.gitlab-ci.yml` and `${CLAUDE_SKILL_DIR}/assets/templates/job.gitlab-ci.yml`, keeping only the keys a job needs (a template key at its documented default, such as `timeout`, is dropped); one job per file, hidden templates one per file with the dot dropped from the file name. Update mode: a minimal diff.
 7. **Write.** Print each file with its purpose, the diff for existing files, the resolved images (old → new), flags, and assumptions; then write them through implement-spec (Rules) with no wait.
-8. **Validate.** Run `node ${CLAUDE_SKILL_DIR}/scripts/lint-ci.mjs <repo root>` (run, never read) and read its `method=` line and messages. Fix all findings of a round with one implement-spec call using the Fix-round variant, then re-run, at most 3 rounds. Exit 2 (no validator) → `Unverified:`. Exit 1 with no `method=` line (script error or no `.gitlab-ci.yml`) → no fix round; `Result: stopped`, `Stopped: 8: validator error`. A `scope=syntax` line (yamllint or PyYAML) → list `CI Lint: not run (needs glab, or GITLAB_TOKEN plus GITLAB_HOST unless the origin is gitlab.com)` under `Unverified:`.
-9. **Report.** Print the Output block. `Result: done` when the last lint-ci exit is 0, or 2 with `Validation: unavailable`; `nothing-to-do` when no file needed a change. A finding left after round 3 goes under `Open:`, with `Result: stopped` and `Stopped: 8: fix cap`.
+8. **Validate.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/lint_ci.py <repo root>` (run, never read) and read its `method=` line and messages. Fix all findings of a round with one implement-spec call using the Fix-round variant, then re-run, at most 3 rounds. Exit 2 (no validator) → `Unverified:`. Exit 1 with no `method=` line (script error or no `.gitlab-ci.yml`) → no fix round; `Result: stopped`, `Stopped: 8: validator error`. A `scope=syntax` line (yamllint or PyYAML) → list `CI Lint: not run (needs glab, or GITLAB_TOKEN plus GITLAB_HOST unless the origin is gitlab.com)` under `Unverified:`.
+9. **Report.** Print the Output block. `Result: done` when the last `lint_ci.py` exit is 0, or 2 with `Validation: unavailable`; `nothing-to-do` when no file needed a change. A finding left after round 3 goes under `Open:`, with `Result: stopped` and `Stopped: 8: fix cap`.
 
 ## Files
 
@@ -47,8 +47,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For the root and per-job skeletons, copy `${CLAUDE_SKILL_DIR}/assets/templates/root.gitlab-ci.yml` and `${CLAUDE_SKILL_DIR}/assets/templates/job.gitlab-ci.yml` at step 6.
 - For the implement-spec briefs (step 7 write, step 8 fix rounds), read `${CLAUDE_SKILL_DIR}/references/briefs.md` at steps 7 and 8.
 - For routing and behavior test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- To resolve an image tag, run `node ${CLAUDE_SKILL_DIR}/scripts/resolve-image-tag.mjs` at step 4; it is run, never read.
-- To validate the pipeline, run `node ${CLAUDE_SKILL_DIR}/scripts/lint-ci.mjs` at step 8; it is run, never read.
+- To resolve an image tag, run `python3 ${CLAUDE_SKILL_DIR}/scripts/resolve_image_tag.py` at step 4; it is run, never read.
+- To validate the pipeline, run `python3 ${CLAUDE_SKILL_DIR}/scripts/lint_ci.py` at step 8; it is run, never read.
 
 ## Output
 

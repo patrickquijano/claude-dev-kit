@@ -38,11 +38,6 @@ jobs:
           ref: ${{ env.TARGET_SHA }}
           persist-credentials: false
 
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: package.json
-
       - name: Create tag
         id: tag
         env:
@@ -59,7 +54,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
           # A missing CHANGELOG section fails here, before any tag exists.
-          node skills/create-github-release/scripts/release-notes.mjs section \
+          python3 skills/create-github-release/scripts/release_notes.py section \
             --version "$version" --changelog CHANGELOG.md > /dev/null
 
           if gh api "repos/${GH_REPO}/git/ref/tags/${tag}" > /dev/null 2>&1; then

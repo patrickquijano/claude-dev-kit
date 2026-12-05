@@ -3,7 +3,7 @@ name: setup-graphify
 description: Installs graphify, adds its hooks, builds the first code knowledge graph, and writes usage rules. Use only when the user explicitly asks to set up graphify or a code knowledge graph. Not for querying an existing graph.
 argument-hint: '[--yes]'
 compatibility: Claude Code only. Uses disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Bash(command -v graphify) Bash(command -v uv) Bash(command -v pipx) Bash(graphify --version) Bash(graphify hook status) Bash(git rev-parse *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/graphify-state.mjs state *)
+allowed-tools: Bash(command -v graphify) Bash(command -v uv) Bash(command -v pipx) Bash(graphify --version) Bash(graphify hook status) Bash(git rev-parse *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/graphify_state.py state *)
 disable-model-invocation: true
 ---
 
@@ -38,7 +38,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Context Repo root → repo root; run every later step from it. `<none>` (not a git repo) → use the current directory, skip the git hooks in step 4 and creating `.gitignore` in step 7 (step 7 still adds to an existing one); the `.prettierignore` and other line-based ignore entries still apply. Then print the plan per `${CLAUDE_SKILL_DIR}/references/plan.md` `## Plan`.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Context Repo root → repo root; run every later step from it. `<none>` (not a git repo) → use the current directory, skip the git hooks in step 4 and creating `.gitignore` in step 7 (step 7 still adds to an existing one); the `.prettierignore` and other line-based ignore entries still apply. Then print the plan per `${CLAUDE_SKILL_DIR}/references/plan.md` `## Plan`.
 2. **CLI.** Install `graphifyy` unless `has-graphify` succeeds; record `version`. Flow and failures: `${CLAUDE_SKILL_DIR}/references/details.md`.
 3. **Skill.** Run `state` once (the run for the plan is only a pre-check); steps 4-9 read this JSON. `skill` is `project` or `user` → skip. Else run `install-skill` (also does the Claude half of step 4: re-run `state` after it so step 4 reads the new `claudeHooks`).
 4. **Hooks.**
@@ -59,7 +59,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For CLI install, naming placeholders, and the `.gitignore` conflict, see `${CLAUDE_SKILL_DIR}/references/details.md`.
 - For per-tool ignore syntax in step 8, see `${CLAUDE_SKILL_DIR}/references/ignores.md`.
 - For the usage rules copied in step 9, see `${CLAUDE_SKILL_DIR}/assets/graphify-rules.md`.
-- To read the setup state and append ignore lines (steps 3-9; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/graphify-state.mjs`.
+- To read the setup state and append ignore lines (steps 3-9; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/graphify_state.py`.
 - For test prompts and pass criteria, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

@@ -3,7 +3,7 @@ name: setup-local-sonarqube
 description: Writes compose.sonar.yaml (SonarQube Community Build and a stack scanner), VS Code tasks, and an analysis token in .env.sonar. Use only when the user explicitly asks to set up local SonarQube. Not for CI scans.
 compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Glob AskUserQuestion WebSearch Bash(git rev-parse *) Bash(docker info *) Bash(docker compose -f compose.sonar.yaml config -q) Bash(docker compose -f compose.sonar.yaml ps -q sonarqube) Bash(docker compose -f compose.sonar.yaml up -d --wait --wait-timeout 300 sonarqube) Bash(docker compose -f compose.sonar.yaml stop sonarqube) Bash(node ${CLAUDE_SKILL_DIR}/scripts/sonar-setup.mjs *) WebFetch(domain:docs.sonarsource.com) WebFetch(domain:docs.docker.com)
+allowed-tools: Glob AskUserQuestion WebSearch Bash(python3 --version) Bash(git rev-parse *) Bash(docker info *) Bash(docker compose -f compose.sonar.yaml config -q) Bash(docker compose -f compose.sonar.yaml ps -q sonarqube) Bash(docker compose -f compose.sonar.yaml up -d --wait --wait-timeout 300 sonarqube) Bash(docker compose -f compose.sonar.yaml stop sonarqube) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/sonar_setup.py *) WebFetch(domain:docs.sonarsource.com) WebFetch(domain:docs.docker.com)
 disable-model-invocation: true
 ---
 
@@ -36,7 +36,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Root = Context → Repo root; `<none>` → stop (`not a git repo`). Then print the plan per `${CLAUDE_SKILL_DIR}/references/flow.md` `## Plan`; it names every effect (list in `flow.md` `## Pre-flight`). Detail: `${CLAUDE_SKILL_DIR}/references/flow.md` `## Pre-flight`.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root = Context → Repo root; `<none>` → stop (`not a git repo`). Then print the plan per `${CLAUDE_SKILL_DIR}/references/flow.md` `## Plan`; it names every effect (list in `flow.md` `## Pre-flight`). Detail: `${CLAUDE_SKILL_DIR}/references/flow.md` `## Pre-flight`.
 2. **Write.** Run `compose` with `--root <root>`; an `ask` (two build tools) → AskUserQuestion, then re-run with `--stack <choice>`. Detail: `flow.md` `## Stack`.
 3. **Exists.** `existing` `identical` → `compose` kept `compose.sonar.yaml` and re-wrote only the tasks; continue. `differs` → `compose` returns `stop` = `compose.sonar.yaml not created by this skill` and wrote nothing: `Result: stopped`, `Stopped: 3: compose.sonar.yaml not created by this skill`, the diff under `Open:`; never validate, start, or configure it, also under `--yes`. Detail: `flow.md` `## Exists`.
 4. **Unsupported stack.** Any `stop` except `invalid sonar.projectKey` and step 3's → spawn the `cdk:topic-researcher` subagent (fallback: a research subagent; inline research when it is unavailable); its answer and sources go under `Open:`. Detail: `flow.md` `## Unsupported stack`.
@@ -48,7 +48,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For pre-flight, the plan, stack handling, the existing file, unsupported stacks, validation, and configuring the server, and running the result (steps 1–7), see `${CLAUDE_SKILL_DIR}/references/flow.md`.
-- For the file contents, `${CLAUDE_SKILL_DIR}/scripts/sonar-setup.mjs` renders them through `compose` in `commands.md`; it is run, never read.
+- For the file contents, `${CLAUDE_SKILL_DIR}/scripts/sonar_setup.py` renders them through `compose` in `commands.md`; it is run, never read.
 - For test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

@@ -1,10 +1,10 @@
 ---
 name: commit-changes
-description: Groups uncommitted changes into atomic, signed Conventional Commits, moving off a protected branch first. Use when asked to commit. Not for pushing, amending, or opening a PR.
+description: Groups uncommitted changes into atomic, signed Conventional Commits, moving off a protected branch first. Use when asked to commit, save, or checkpoint changes, or to split a messy working tree into commits. Not for pushing, amending, or opening a PR.
 when_to_use: 'Also for "commit my changes", "split this into commits", or committing only some paths.'
-compatibility: Claude Code only, needs git and Node.js on PATH. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only, needs git and Python 3.9+ (python3) on PATH. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [optional grouping hints] [paths: <file> ...]'
-allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/check-signing.mjs) Bash(node ${CLAUDE_SKILL_DIR}/scripts/classify-changes.mjs *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git remote get-url *) Bash(mktemp *) Bash(git add *) Bash(git apply --cached *) Bash(glab api --paginate projects/:id/protected_branches) Bash(gh api repos/{owner}/{repo}/branches/{branch} --jq .protected)
+allowed-tools: Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_signing.py) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/classify_changes.py *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git remote get-url *) Bash(mktemp *) Bash(git add *) Bash(git apply --cached *) Bash(glab api --paginate projects/:id/protected_branches) Bash(gh api repos/{owner}/{repo}/branches/{branch} --jq .protected)
 ---
 
 # Commit Changes
@@ -28,14 +28,14 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Signed: always exactly `commit`, no other flags. Never `--no-gpg-sign`, `--no-verify`, `-n`, `--amend`, `--force`. `commit` stays out of `allowed-tools`, so the permission prompt guards it. This skill never switches, creates, or checks out a branch: on a protected branch it invokes the `cdk:switch-branch` skill (fallback: run the switch-branch skill).
 - Writes: no repo change before step 8, including unstaging and running the switch-branch skill (scratch files are temp), so a stop at steps 1-7 leaves the repo as found. `unstage` stays out of `allowed-tools`, so the permission prompt guards it. Never push here.
 - Caps: hook-fix retries 3 per commit; commitlint redrafts 3 per subject; grouping-subagent respawn after `Question` 1; grouping redo after a changed `status` 1. Cap hit → stop, `Open:` lists what is left.
-- Two paths from step 4, decided only by `${CLAUDE_SKILL_DIR}/scripts/classify-changes.mjs` (counts, path patterns, secret scan), never by reading diffs for meaning: small = main thread, no subagent, no questions; analyzed = the `cdk:change-analyzer` subagent (fallback: a read-only grouping subagent; brief and inline fallback in `flow.md` `## Spawn briefs`) so large diffs stay out of this context. It cannot ask: relay its `Question` with AskUserQuestion. Any doubt → analyzed.
+- Two paths from step 4, decided only by `${CLAUDE_SKILL_DIR}/scripts/classify_changes.py` (counts, path patterns, secret scan), never by reading diffs for meaning: small = main thread, no subagent, no questions; analyzed = the `cdk:change-analyzer` subagent (fallback: a read-only grouping subagent; brief and inline fallback in `flow.md` `## Spawn briefs`) so large diffs stay out of this context. It cannot ask: relay its `Question` with AskUserQuestion. Any doubt → analyzed.
 - `paths: <file> ...` in the input → classify, group, stage, and commit only those paths; every other dirty file goes under `Excluded: pre-existing`, unstaged. No `paths:` → all changes.
 - Atomic: one logical change per commit; config goes with the files it configures; a rename (`D` old + `??` new) stays in one commit so history shows a rename, not a delete and an add.
 - Secrets: a file name (`.env*` except `.env.example`, key files) or diff content (also in `.env.example`) matching the secret patterns in `flow.md` `## Spawn briefs` is left unstaged, listed under `Excluded`, and warned about.
 
 ## Workflow
 
-1. **Pre-flight.** Run `check-signing` (`conventions.md` `## Signing`). Exit 1 → stop and tell the user each error's `fix`.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Run `check-signing` (`conventions.md` `## Signing`). Exit 1 → stop and tell the user each error's `fix`.
 2. **Staged.** `staged-names` non-empty → note them for step 7; nothing is unstaged yet (`flow.md` `## Unstage`).
 3. **Collect.**
    1. `status`; with `paths:`, set the rest aside as `Excluded: pre-existing`.
@@ -58,7 +58,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For subject, protected-branch, and signing rules, see `${CLAUDE_SKILL_DIR}/references/conventions.md`.
 - For the small/analyzed limits, grouping, commit failures, and the summary, the `Open:` items (steps 2, 4, 5, 6, 7, 8, 10), see `${CLAUDE_SKILL_DIR}/references/flow.md`.
-- For the signing check (step 1) and the small or analyzed decision (step 4), run `${CLAUDE_SKILL_DIR}/scripts/check-signing.mjs` and `${CLAUDE_SKILL_DIR}/scripts/classify-changes.mjs`; they are run, never read.
+- For the signing check (step 1) and the small or analyzed decision (step 4), run `${CLAUDE_SKILL_DIR}/scripts/check_signing.py` and `${CLAUDE_SKILL_DIR}/scripts/classify_changes.py`; they are run, never read.
 - For test prompts and pass criteria, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

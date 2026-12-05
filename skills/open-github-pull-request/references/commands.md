@@ -4,6 +4,7 @@
 
 | Name | MCP tool (hint) | Command (`gh` fallback) | Purpose |
 | --- | --- | --- | --- |
+| `python-version` | — | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
 | `auth` | — | `gh auth status` | Must succeed in the fallback, else tell the user to run `gh auth login` |
 | `origin` | — | `git remote get-url origin` | Owner and repo of the working directory |
 | `default-branch` | — | `git symbolic-ref --short refs/remotes/origin/HEAD` | Base branch: output minus `origin/`; failure → ask |
@@ -15,8 +16,8 @@
 | `pr-files` | `mcp__plugin_github_github__pull_request_read` (`get_files`) | `gh pr view <n> --repo <owner>/<repo> --json files` | Changed files of an existing PR |
 | `commits` | — | `git log --format=%s%n%b --no-merges origin/<default>..HEAD` | Commit messages of the new PR |
 | `diff` | — | `git diff origin/<default>...HEAD` | Diff of the new PR |
-| `template-lookup` | `mcp__plugin_github_github__get_file_contents` (default branch) | `node ${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs 'repos/<owner>/<repo>/contents/<path>?ref=<default>'` | Probe the template paths in `body.md`; write a directory path with no trailing slash (`gh-get.mjs` rejects one); a directory listing lists candidates |
+| `template-lookup` | `mcp__plugin_github_github__get_file_contents` (default branch) | `python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py 'repos/<owner>/<repo>/contents/<path>?ref=<default>'` | Probe the template paths in `body.md`; write a directory path with no trailing slash (`gh_get.py` rejects one); a directory listing lists candidates |
 | `create` | `mcp__plugin_github_github__create_pull_request` | `gh pr create --repo <owner>/<repo> --base '<default>' --head '<head>' --title '<title>' --body-file <file> [--draft]` | Write: open the PR |
 | `update` | `mcp__plugin_github_github__update_pull_request` | `gh pr edit <n> --repo <owner>/<repo> --title '<title>' --body-file <file>` | Write: replace title and body |
 | `push` | — | `git push -u origin '<head>'` | Write: one normal push, no flags |
-| `check-title` | — | `node ${CLAUDE_SKILL_DIR}/scripts/check-title.mjs < <file>` | `{"ok":true}` exit 0, or `{"ok":false,"errors":[…]}` exit 1 |
+| `check-title` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py < <file>` | `{"ok":true}` exit 0, or `{"ok":false,"errors":[…]}` exit 1 |

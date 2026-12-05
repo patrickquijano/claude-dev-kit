@@ -13,7 +13,7 @@ describe('audit-skill follows the checklist model', () => {
     'names the report-only flag in the hint':
       /^argument-hint: '\[--yes\] \[--report-only\] \[skill or plugin directory path\]'$/m,
     'allows only the audit tools and Write for backups':
-      /^allowed-tools: Read Glob Grep Write AskUserQuestion Bash\(node \$\{CLAUDE_SKILL_DIR\}\/scripts\/count\.mjs \*\) Bash\(command -v skills-ref\) Bash\(skills-ref validate \*\)$/m,
+      /^allowed-tools: Read Glob Grep Write AskUserQuestion Bash\(python3 --version\) Bash\(python3 \$\{CLAUDE_SKILL_DIR\}\/scripts\/count\.py \*\) Bash\(command -v skills-ref\) Bash\(skills-ref validate \*\)$/m,
     'has the cannot-interact path':
       /^- Ask with AskUserQuestion\. Unavailable but a user can reply → ask as a numbered inline list and stop for the answer\. No user to reply \(headless\) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`\. Only `--yes` takes the Recommended option\./m,
     'does not ask to approve the implement-spec plan':
@@ -121,9 +121,9 @@ describe('audit-skill follows the checklist model', () => {
   test('keeps the count script argv-only in SKILL.md and checks.md and drops node -e', () => {
     // Arrange
     const head =
-      "- Count lines, characters, and words with `node ${CLAUDE_SKILL_DIR}/scripts/count.mjs '<absolute path>'`, never by hand";
+      "- Count lines, characters, and words with `python3 ${CLAUDE_SKILL_DIR}/scripts/count.py '<absolute path>'`, never by hand";
     const guard =
-      'it takes only an absolute path that matches `^[A-Za-z0-9._/-]+$` with no `..` segment as one single-quoted argument, and the script reads the file with `fs` itself and never embeds file text.';
+      'it takes only an absolute path that matches `^[A-Za-z0-9._/-]+$` with no `..` segment as one single-quoted argument, and the script reads the file itself and never embeds file text.';
     // Act
     const found = [read('SKILL.md'), read('references', 'checks.md')].map((text) =>
       text.split('\n').some((line) => line.trimStart().startsWith(head) && line.includes(guard))
@@ -234,7 +234,7 @@ describe('audit-skill briefs keep the Scorer and Spec contracts', () => {
       /^- `Target: <abs skill dir>`/m,
       /^- `Report:` followed by the fenced audit report$/m,
       /^- Add no check, report no finding, edit nothing, spawn no subagent\.$/m,
-      /^- Compute the overall average with `node -e`\./m,
+      /^- Compute the overall average with `python3 -c`\./m,
       /^Return, at most 40 lines:$/m
     ];
     // Assert
