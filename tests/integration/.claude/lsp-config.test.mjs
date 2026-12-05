@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -39,15 +39,16 @@ describe('jsconfig.json', () => {
 });
 
 describe('local LSP marketplace', () => {
-  test('lists a plugin whose name matches its plugin.json', () => {
+  test('lists one inline plugin with its servers file and no plugin.json', () => {
     // Arrange
     const marketplace = readJson('.claude/lsp-marketplace/.claude-plugin/marketplace.json');
-    const manifest = readJson(`${PLUGIN_DIR}/.claude-plugin/plugin.json`);
     // Act
     const { plugins } = marketplace;
     // Assert
     assert.equal(plugins.length, 1);
-    assert.ok(plugins.every((entry) => entry.name === manifest.name && entry.source.startsWith('./')));
+    assert.ok(plugins.every((entry) => entry.strict === false && entry.source.startsWith('./')));
+    assert.ok(plugins.every((entry) => entry.lspServers === './.lsp.json'));
+    assert.ok(!existsSync(`${ROOT}${PLUGIN_DIR}/.claude-plugin/plugin.json`));
   });
 
   test('declares a command and dotted extensions for every server', () => {
@@ -79,9 +80,8 @@ describe('.claude/settings.json', () => {
   test('local plugin id matches the id developers enable per machine', () => {
     // Arrange
     const marketplace = readJson('.claude/lsp-marketplace/.claude-plugin/marketplace.json');
-    const plugin = readJson(`${PLUGIN_DIR}/.claude-plugin/plugin.json`);
     // Act
-    const id = `${plugin.name}@${marketplace.name}`;
+    const id = `${marketplace.plugins[0].name}@${marketplace.name}`;
     // Assert
     assert.equal(id, 'cdk-lsp-servers@cdk-lsp');
   });
