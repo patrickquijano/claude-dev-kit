@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "cdk",
-      "source": ".",
+      "source": "./",
       "description": "Skills, custom agents, and hooks for developing in any framework or language."
     }
   ]
