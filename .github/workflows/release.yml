@@ -4,12 +4,22 @@ name: Release
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+  workflow_call:
+    inputs:
+      tag:
+        description: Version tag to release, for example v1.2.3.
+        required: true
+        type: string
+      sha:
+        description: Commit the tag points at.
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -23,7 +33,7 @@ jobs:
       - name: Check out tagged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node
@@ -48,12 +58,12 @@ jobs:
     permissions:
       contents: write
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Check out tagged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node
@@ -68,7 +78,7 @@ jobs:
           git fetch --no-tags origin "+refs/tags/${TAG}:refs/tags/${TAG}"
           tag_sha="$(git rev-parse "refs/tags/${TAG}^{commit}")"
           if [[ "$tag_sha" != "$(git rev-parse HEAD)" ]]; then
-            echo "Tag $TAG points at $tag_sha, not $GITHUB_SHA." >&2
+            echo "Tag $TAG points at $tag_sha, not $(git rev-parse HEAD)." >&2
             exit 1
           fi
 

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 const workflow = readFileSync(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
+const tagRelease = readFileSync(new URL('../../../.github/workflows/tag-release.yml', import.meta.url), 'utf8');
 const jobsText = workflow.slice(workflow.indexOf('\njobs:\n'));
 const job = (name) => {
   const lines = jobsText.split('\n');
@@ -63,7 +64,9 @@ describe('release.yml job split', () => {
     // Arrange
     const jobs = ['verify', 'release'].map(job);
     // Act
-    const sha = jobs.map((j) => j.split('\n').filter((l) => l.trim() === 'ref: ${{ github.sha }}').length);
+    const sha = jobs.map(
+      (j) => j.split('\n').filter((l) => l.trim() === 'ref: ${{ inputs.sha || github.sha }}').length
+    );
     const tagRef = jobs.map((j) => j.split('\n').some((l) => l.trim().startsWith('ref:') && l.includes('refs/tags/')));
     // Assert
     assert.deepEqual(sha, [1, 1]);
@@ -114,5 +117,63 @@ describe('release.yml job split', () => {
     const found = [block(top), block(job('verify')), block(job('release'))];
     // Assert
     assert.deepEqual(found, [['contents: read'], ['contents: read'], ['contents: write']]);
+  });
+});
+
+describe('release.yml reuse', () => {
+  test('is callable with a tag and a sha input', () => {
+    // Arrange
+    const call = workflow.slice(workflow.indexOf('  workflow_call:'), workflow.indexOf('\npermissions:'));
+    // Act
+    const inputs = [...call.matchAll(/^ {6}([a-z]+):$/gm)].map((m) => m[1]);
+    // Assert
+    assert.deepEqual(inputs, ['tag', 'sha']);
+  });
+});
+
+describe('tag-release.yml', () => {
+  test('runs on a plugin.json change on main and by dispatch', () => {
+    // Arrange
+    const on = tagRelease.slice(tagRelease.indexOf('on:'), tagRelease.indexOf('\npermissions:'));
+    // Act
+    const checks = [/branches: \[main\]/, /paths: \[\.claude-plugin\/plugin\.json\]/, /workflow_dispatch:/].map((r) =>
+      r.test(on)
+    );
+    // Assert
+    assert.deepEqual(checks, [true, true, true]);
+  });
+
+  test('grants write only to the tag and release jobs', () => {
+    // Arrange
+    const top = tagRelease.slice(0, tagRelease.indexOf('\njobs:\n'));
+    // Act
+    const writes = tagRelease.match(/contents: write/g) ?? [];
+    // Assert
+    assert.match(top, /permissions:\n {2}contents: read\n/);
+    assert.equal(writes.length, 2);
+  });
+
+  test('checks the changelog section before it creates the tag', () => {
+    // Arrange
+    const notes = tagRelease.indexOf('release-notes.mjs section');
+    const create = tagRelease.indexOf('git/refs');
+    // Act
+    const ordered = notes !== -1 && notes < create;
+    // Assert
+    assert.ok(ordered);
+  });
+
+  test('calls release.yml with the tag and sha it resolved', () => {
+    // Arrange
+    const call = tagRelease.slice(tagRelease.indexOf('\n  release:\n'));
+    // Act
+    const checks = [
+      /needs: tag/,
+      /uses: \.\/\.github\/workflows\/release\.yml/,
+      /tag: \$\{\{ needs\.tag\.outputs\.tag \}\}/,
+      /sha: \$\{\{ needs\.tag\.outputs\.sha \}\}/
+    ].map((r) => r.test(call));
+    // Assert
+    assert.deepEqual(checks, [true, true, true, true]);
   });
 });
