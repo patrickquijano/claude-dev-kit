@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-05
+
+### Security
+
+- Development dependency `minimatch` is updated to 11.0.10 to clear GHSA-c859-jr93-m5j4, GHSA-cf2h-pxjq-68xw, and GHSA-hqmv-qgp3-jx75, so `npm run audit` passes again; no skill, agent, or hook behavior changes.
+
 ## [0.12.1] - 2026-12-01
 
 ### Security
@@ -780,7 +786,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.1...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.2...HEAD
+[0.12.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.5...v0.12.0
 [0.11.5]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.11.4...v0.11.5
