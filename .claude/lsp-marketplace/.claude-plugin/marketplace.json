@@ -8,7 +8,14 @@
     {
       "name": "cdk-lsp-servers",
       "source": "./plugins/cdk-lsp-servers",
-      "description": "Markdown and YAML language servers for developing cdk."
+      "description": "Markdown (marksman) and YAML (yaml-language-server) language servers for developing cdk.",
+      "version": "0.1.0",
+      "author": {
+        "name": "patrickquijano",
+        "url": "https://github.com/patrickquijano"
+      },
+      "strict": false,
+      "lspServers": "./.lsp.json"
     }
   ],
   "description": "Local language servers for developing cdk."
