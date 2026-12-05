@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-05
+
+### Changed
+
+- **Breaking:** every script the plugin ships and runs is now Python 3.9+ on the standard library, replacing the Node.js scripts. This covers the skill scripts, the `/cdk:setup-husky` hook assets, the `/cdk:update-statusline` and `/cdk:build-hook` templates, and the plugin hooks, which now start through `hooks/run-python.sh`. Python 3.9 or newer with `python3` on `PATH` is now required; Node.js stays required only for the npm tools that `/cdk:setup-husky`, `/cdk:setup-formatters`, `/cdk:setup-linters`, and `/cdk:setup-nextjs-app` set up. Script command-line flags, output, and exit codes are unchanged apart from stricter argument errors (a flag without its value is now a usage error).
+- Every skill with a script now runs `python3 --version` first and stops with the reason when Python 3.9+ is missing. When Python is missing, the plugin hooks print one `cdk` line to stderr and do nothing else.
+- `/cdk:update-statusline` now installs `statusline.py` and sets the status line command to `python3`.
+- `/cdk:setup-husky` now installs `commit_msg.py` and `post_commit.py` and runs them with `python3`; commitlint still runs through Node.js.
+- `/cdk:build-hook` now generates Python hooks that run with `python3`, and its step timeouts are in seconds.
+- Several skill descriptions now name more of the phrases that should invoke them: `commit-changes`, `create-git-tag`, `push-tags`, `rebase-onto`, `setup-formatters`, `switch-branch`, `update-editorconfig`, `update-gitignore`, `update-readme`, and `update-rules`.
+- GitHub Actions: `lint.yml` and `release.yml` install `ruff` and `pytest` and run the Python tests, `tag-release.yml` and `release.yml` build release notes with Python, and Dependabot now also checks the `pip` dependencies.
+
+### Removed
+
+- `/cdk:setup-devcontainer` no longer probes for Node.js, because its JSON check runs in Python.
+
 ## [0.12.6] - 2026-12-05
 
 ### Fixed

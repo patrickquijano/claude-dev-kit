@@ -4,7 +4,7 @@ Claude Code plugin providing a development kit — skills, custom agents, and ho
 
 Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pull requests, reviews, releases) plus skill, README, and CLAUDE.md authoring with scored rubrics, so Claude follows the same conventions in every repository.
 
-> **Status:** pre-1.0 (v0.12.6). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
+> **Status:** pre-1.0 (v0.13.0). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 - [Compatibility](#compatibility)
 - [Install](#install)
@@ -18,18 +18,19 @@ Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pu
 ## Compatibility
 
 - [Claude Code](https://code.claude.com/docs) CLI (`claude`).
+- Python 3.9 or newer, with `python3` on `PATH` (on Windows, the Microsoft Store Python provides `python3`; the hooks also accept `python`). Every skill script and the plugin hooks run on the Python standard library alone; a skill with a script checks `python3 --version` first and stops with the reason when Python is missing.
 - Git; commit and rebase skills sign commits when signing is configured. `/cdk:setup-git` SSH signing needs Git 2.34+; OpenPGP needs GnuPG.
 - [`glab`](https://gitlab.com/gitlab-org/cli) CLI, authenticated, optional: `/cdk:commit-changes` and `/cdk:rebase-onto` use it to look up GitLab protected branches and merge requests; the GitLab merge request skills and `/cdk:create-gitlab-issue` use it when the GitLab MCP server is not connected.
 - [`gh`](https://cli.github.com/) CLI, authenticated, for the pull request skills, `/cdk:create-github-release`, and `/cdk:create-github-issue` when the GitHub MCP server is not connected; always for the GitHub Projects skills (`/cdk:manage-github-project`, `/cdk:manage-github-project-items`, `/cdk:triage-github-project-items`, `/cdk:refine-github-project-backlog`, `/cdk:report-github-project`), whose token needs the `project` scope for writes (`gh auth refresh -s project`) or `read:project` for read-only runs.
 - GitHub and GitLab MCP servers optional: skills call their tools first and fall back to `gh`/`glab` when a server is not connected or errors.
 - [`uv`](https://docs.astral.sh/uv/) for `/cdk:setup-spec-kit` when `specify` is not installed; `uv` or `pipx` (Python 3.10+) for `/cdk:setup-graphify` when `graphify` is not installed; `uv` (`uvx`) or `pipx` optional for `/cdk:update-dependabot` schema checks, without either it uses a manual checklist.
-- Node.js with npm, pnpm, yarn, or bun for `/cdk:setup-husky`, `/cdk:setup-nextjs-app` (Node.js at least the version in Next.js `engines.node`), and the npm tools of `/cdk:setup-formatters` and `/cdk:setup-linters`; Node.js alone for `/cdk:update-statusline`. Node.js 22 or newer for `/cdk:audit-code-security`. Node.js 20.1 or newer for `/cdk:update-rules`.
+- Node.js with npm, pnpm, yarn, or bun for `/cdk:setup-husky`, `/cdk:setup-nextjs-app` (Node.js at least the version in Next.js `engines.node`), and the npm tools of `/cdk:setup-formatters` and `/cdk:setup-linters`; `/cdk:setup-husky` hooks still run commitlint through Node.js.
 - The project's package manager for `/cdk:upgrade-dependencies`.
 - The .NET SDK (`dotnet`) and `curl` for `/cdk:setup-dotnet-api`; PHP and Composer for `/cdk:setup-laravel-api`.
 - Docker for `/cdk:build-dockerfile` build checks (`hadolint` optional), for `/cdk:setup-devcontainer` Compose checks ([`@devcontainers/cli`](https://github.com/devcontainers/cli) optional for `devcontainer read-configuration`), and for `/cdk:setup-local-sonarqube` (the generated `compose.sonar.yaml` runs the SonarQube server and scanner as containers; no host install).
 - `/cdk:build-github-workflow` and `/cdk:build-github-action`: authenticated [`gh`](https://cli.github.com/) optional for action and release lookups; [`actionlint`](https://github.com/rhysd/actionlint) optional for validation; Docker optional for a Docker action's build check.
 - `/cdk:build-gitlab-ci`: authenticated `glab` or a `GITLAB_TOKEN` optional for CI Lint validation; the token is sent only to the host in `GITLAB_HOST`, or to gitlab.com when `origin` is gitlab.com, so set `GITLAB_HOST` for a self-managed instance; falls back to `yamllint` or Python 3 with `yaml`.
-- Development only: Node.js >=22 with npm, `yamllint` and `yamlfmt` on `PATH`; `hadolint` optional (hook lints Dockerfiles when present).
+- Development only: Node.js >=22 with npm, Python 3.9+ with `pip install -r requirements-dev.txt` (`ruff`, `pytest`), `yamllint` and `yamlfmt` on `PATH`; `hadolint` optional (hook lints Dockerfiles when present).
 
 ## Install
 
@@ -134,10 +135,10 @@ Spawned by skills; not meant for direct use, except `cdk:topic-researcher`.
 
 | Event                                   | Script                            | Purpose                                                                                                                                                    |
 | --------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PostToolUse` (Write/Edit)              | `hooks/scripts/post-tool-use.mjs` | Format, then lint each file Claude edits with the repo's configured tools; failures go back to Claude as context, never blocking.                          |
-| `Stop`                                  | `hooks/scripts/stop.mjs`          | Format, then lint the whole repo with the same tools, per file type, only when that type's files changed; feeds errors and warnings back to Claude to fix. |
-| `SessionStart`                          | `hooks/scripts/session-start.mjs` | Inject today's date and time, plus one line noting project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules`) when the repo has them.                |
-| `SubagentStop` (`cdk:plan-implementer`) | `hooks/scripts/subagent-stop.mjs` | Blocks `cdk:plan-implementer` from finishing until its report carries passing `Proof:` exit codes; never blocks twice (when `stop_hook_active` is set).    |
+| `PostToolUse` (Write/Edit)              | `hooks/scripts/post_tool_use.py`  | Format, then lint each file Claude edits with the repo's configured tools; failures go back to Claude as context, never blocking.                          |
+| `Stop`                                  | `hooks/scripts/stop.py`           | Format, then lint the whole repo with the same tools, per file type, only when that type's files changed; feeds errors and warnings back to Claude to fix. |
+| `SessionStart`                          | `hooks/scripts/session_start.py`  | Inject today's date and time, plus one line noting project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules`) when the repo has them.                |
+| `SubagentStop` (`cdk:plan-implementer`) | `hooks/scripts/subagent_stop.py`  | Blocks `cdk:plan-implementer` from finishing until its report carries passing `Proof:` exit codes; never blocks twice (when `stop_hook_active` is set).    |
 
 ### Hook flow
 
@@ -182,10 +183,11 @@ Breaking changes (mark the commit with `!`): renaming or removing a skill, slash
 ```sh
 npm install                        # also installs Husky git hooks via prepare
 npm run format
-npm run lint                       # eslint, markdownlint-cli2, yamllint, yamlfmt, prettier
-npm test                           # unit, then integration (node:test)
-npm run test:unit
-npm run test:integration
+pip install -r requirements-dev.txt # ruff and pytest for the Python scripts
+npm run lint                       # eslint, ruff, markdownlint-cli2, yamllint, yamlfmt, prettier
+npm test                           # Node policy tests (node:test), then pytest
+npm run test:node
+npm run test:py
 npm run audit
 claude plugin validate --strict .
 claude plugin eval .               # LLM-graded eval suite in evals/; manual only, not run by hooks
@@ -196,7 +198,7 @@ claude --plugin-dir .              # test local checkout
 
 - Commits: signed, Conventional Commits subject only, ≤72 characters. Husky `commit-msg` runs commitlint; check a message with `npx commitlint --edit <file>`.
 - Branches: `<type>/<short-description>`. Never bypass hooks with `--no-verify`.
-- CI: pull requests to `main` run [`.github/workflows/lint.yml`](.github/workflows/lint.yml) (`npm run lint`, `npm test`, and `npm run audit`, with `yamllint` 1.38.0 and `yamlfmt` v0.21.0).
+- CI: pull requests to `main` run [`.github/workflows/lint.yml`](.github/workflows/lint.yml) (`npm run lint`, `npm test`, and `npm run audit`, with `ruff` 0.16.9, `pytest` 9.1.1, `yamllint` 1.38.0, and `yamlfmt` v0.21.0).
 - Open pull requests with the [default template](.github/pull_request_template.md).
 
 ## Support
