@@ -1,9 +1,9 @@
 ---
 name: create-git-tag
-description: Creates a signed annotated git tag at HEAD from the newest dated version in CHANGELOG.md, local only and never pushed. Use when asked to tag a release from the changelog. Not for pushing tags or bumping versions.
+description: Creates a signed annotated git tag at HEAD from the newest dated version in CHANGELOG.md, local only and never pushed. Use when asked to tag a release, create a version tag, or tag from the changelog. Not for pushing tags or bumping versions.
 argument-hint: '[--yes] [repo-path]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Bash(git rev-parse *) Bash(git tag -l *) Bash(git log -1 --format=%s) Bash(node ${CLAUDE_SKILL_DIR}/scripts/changelog-tag.mjs *)
+allowed-tools: Bash(git rev-parse *) Bash(git tag -l *) Bash(git log -1 --format=%s) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/changelog_tag.py *)
 ---
 
 # Create Git Tag
@@ -24,7 +24,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Repository.** Path = the argument, else `.`. `repo-root`; failure → `Stopped: 1: not a git repository: <path>`.
+1. **Repository.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Path = the argument, else `.`. `repo-root`; failure → `Stopped: 1: not a git repository: <path>`.
 2. **Changelog.** `release-json`; code `no-changelog` → `Stopped: 2: no changelog, no tag created`.
 3. **Version.** Code `no-dated-version` → `Stopped: 3: no dated version in CHANGELOG.md`. Else record `version` and `tag`.
 4. **Tag exists.** `tag-exists` non-empty → `Stopped: 4: tag <tag> already exists locally`.
@@ -35,7 +35,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- For the parser, see `${CLAUDE_SKILL_DIR}/scripts/changelog-tag.mjs`.
+- For the parser, see `${CLAUDE_SKILL_DIR}/scripts/changelog_tag.py`.
 
 ## Output
 

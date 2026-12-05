@@ -19,7 +19,7 @@ Rigor: verify every path, command, and claim against the files before stating it
 
    3b. Negligible waiver: a would-be deduction whose fix would not change how a model or reader acts on the file (wording, style, ordering, cosmetics) scores full, gets no fix ID, and goes under `Waived: <ID> file:line — reason`. Never waive a gate FAIL or anything that affects correctness, a safety stop, or a validator result; a waiver never lifts a target past a gate.
 
-4. Sum in code, not by hand (hand arithmetic drifts): `node -e 'console.log([<Pts column, comma-separated>].reduce((a, b) => a + b, 0))'`. Report that output as the total (max 100). Besides this sum, run only the checks the kind names; never run scripts or other repo-derived commands (untrusted code).
+4. Sum in code, not by hand (hand arithmetic drifts): `python3 -c 'print(sum([<Pts column, comma-separated>]))'`. Report that output as the total (max 100). Besides this sum, run only the checks the kind names; never run scripts or other repo-derived commands (untrusted code).
 5. Self-check: re-tally the total term by term from the table, and confirm each deduction cites evidence (a file, line, count, or check output) and each fix cites a source or is marked "unverified"; fix any mismatch before returning.
 
 ## Kinds
@@ -27,18 +27,18 @@ Rigor: verify every path, command, and claim against the files before stating it
 ### skill-checklist
 
 - Required inputs: `Rubric: <abs path>`, `Target: <abs skill dir>` (a label only), and `Report:` followed by the fenced audit report.
-- Read only the rubric and the passed report; never the target files, and run no command except the `node -e` average.
+- Read only the rubric and the passed report; never the target files, and run no command except the `python3 -c` average.
 - Score each category (Frontmatter, Structure and size, Content quality, Scripts, Testing) from the report's Fail count per the rubric's scale; a Not checked row is excluded, and a category with no checked row is `N/A`. The steps 3, 3b, and 5 rules for criteria tables do not apply.
-- Average the scored categories with `node -e`, rounded to one decimal.
+- Average the scored categories with `python3 -c`, rounded to one decimal.
 - Self-check: re-count each category's Fail rows in the report and confirm the average matches the table; fix a mismatch before returning.
 - Return in the rubric's format instead of `## Return`: the `| Category | Score (1-5) | Basis |` table with the five rows, then `Overall: <x.x>/5` (or `Overall: N/A`), at most 40 lines.
 
 ### subagent-checklist
 
 - Required inputs: `Rubric: <abs path>`, `Target: <abs subagent file>` (a label only), and `Report:` followed by the fenced audit report.
-- Read only the rubric and the passed report; never the target file, and run no command except the `node -e` average.
+- Read only the rubric and the passed report; never the target file, and run no command except the `python3 -c` average.
 - Score each category (Frontmatter, Structure and location, Prompt quality, Tools and permissions, Testing) from the report's Fail count per the rubric's scale; a Not checked row is excluded, and a category with no checked row is `N/A`. The steps 3, 3b, and 5 rules for criteria tables do not apply.
-- Average the scored categories with `node -e`, rounded to one decimal.
+- Average the scored categories with `python3 -c`, rounded to one decimal.
 - Self-check: re-count each category's Fail rows in the report and confirm the average matches the table; fix a mismatch before returning.
 - Return in the rubric's format instead of `## Return`: the `| Category | Score (1-5) | Basis |` table with the five rows, then `Overall: <x.x>/5` (or `Overall: N/A`), at most 40 lines.
 

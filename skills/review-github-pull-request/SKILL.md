@@ -4,7 +4,7 @@ description: 'Reviews one GitHub PR: resolves its addressed threads, posts sever
 when_to_use: Use for review PR 42, a PR URL, or a re-review after new commits.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number]'
-allowed-tools: 'Bash(node ${CLAUDE_SKILL_DIR}/scripts/filter-threads.mjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs *) Bash(gh auth status) Bash(gh repo view *) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh issue view *) Bash(git remote get-url *) Bash(git branch --show-current) mcp__plugin_github_github__get_me mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__get_file_contents mcp__plugin_github_github__issue_read'
+allowed-tools: 'Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/filter_threads.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh repo view *) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh issue view *) Bash(git remote get-url *) Bash(git branch --show-current) mcp__plugin_github_github__get_me mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__get_file_contents mcp__plugin_github_github__issue_read'
 ---
 
 # Review GitHub Pull Request
@@ -50,13 +50,13 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Fix loop: after step 8 the skill invokes `cdk:address-github-pull-request-review` once per round and re-judges the threads it posted (steps 8g–9), at most 3 rounds and only while the blocking count decreases, plus one post-approval invocation with `--nits-only` (step 9b); it never polls, re-triggers this skill, or invokes the address skill anywhere else; the questions that skill asks are its own.
 - A PR path used in a shell argument or scratch path must match `[A-Za-z0-9._/@+-]+` with no `..` segment and no leading `/` or `-`, and goes in single quotes; any other path is skipped and listed under `Skipped:`.
 - Orchestrator vs subagents: only this skill talks to the user and the host; at most 4 read-only subagents per parallel turn, over scratch copies, spawned per `## Spawn briefs` in the reference of the step, each with an inline fallback.
-- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The thread classifier `filter-threads.mjs` is the exception: run it as `${CLAUDE_SKILL_DIR}/references/threads.md` shows. Of the `gh api` rows, only the `gh-get.mjs` reads (including the `review-threads` GraphQL read) are granted; every write row is not in `allowed-tools` and prompts.
+- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The thread classifier `filter_threads.py` is the exception: run it as `${CLAUDE_SKILL_DIR}/references/threads.md` shows. Of the `gh api` rows, only the `gh_get.py` reads (including the `review-threads` GraphQL read) are granted; every write row is not in `allowed-tools` and prompts.
 - Host ops: call the row's MCP tool first; server not connected, error, or `—` → run the Command unchanged.
 - Caps: head-SHA-change redo 1, verdict-rejection resubmit 1, one respawn per area per batch for each trigger (`Need:`, missing coverage, malformed return), sweep 1 per batch, fix rounds 3. Caps keep one run from looping on a moving head or a failing subagent. A cap hit → report it under `Errors:` and continue or stop as the reference says.
 
 ## Workflow
 
-1. **Pre-flight.** Check `auth-status`, `origin` is `github.com`, then `repo-view`; failure → stop. Per `${CLAUDE_SKILL_DIR}/references/resolve.md`.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Check `auth-status`, `origin` is `github.com`, then `repo-view`; failure → stop. Per `${CLAUDE_SKILL_DIR}/references/resolve.md`.
 2. **Resolve.** Match a URL, number, or the branch's open PR; no match → `Result: nothing-to-do`. Closed or merged stops; draft blocks `APPROVE`. Then pick the mode per `${CLAUDE_SKILL_DIR}/references/threads.md` `## Mode`: first review, re-review (also the first run after an approval, which reviews only the changes since the approved SHA), or already approved (report `already approved`, `Result: nothing-to-do`, and stop).
 3. **Threads** per `${CLAUDE_SKILL_DIR}/references/threads.md`:
 
@@ -97,7 +97,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
 9. **Re-judge the fixes** (`${CLAUDE_SKILL_DIR}/references/post.md` `## Fix loop`). Only when the address skill reported `Pushed: <head ref> @ <short sha>` and the new head SHA differs from the reviewed SHA: re-fetch the head, run kind `threads` over every own gating thread still open after step 8, the set step 8g handed to the address skill (steps 3a–3c; no first-review kind, no sweep, no new thread), resolve those judged Fixed or Obsolete, then update the summary comment and the state review, which is never `APPROVE` here because nothing reviewed the pushed code. `Pushed: not pushed`, or no commit → no re-review; stop with the open threads under `Open:`.
    - 9a. Repeat steps 8g–9 only while the blocking count decreased; stop at round 3 or when no gating thread is open.
-   - 9b. **Nit pass.** Verdict `APPROVE` and own open `[nit]` or `[question]` threads (those in `filter-threads` `nongating` plus any posted in step 8), run after the step 8g–9 loop ends or is skipped on the final verdict, and the same checkout guards as 8g hold → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` once with the PR reference and `--nits-only` (plus `--yes` only when the user passed it), per `${CLAUDE_SKILL_DIR}/references/post.md` `## Nit pass`. Then review the pushed delta (critical, major, minor only) before keeping the approval; `APPROVE` again at the new head only when it is clean. No re-judge. Any guard mismatch → list each such thread under `Open:` with the reason.
+   - 9b. **Nit pass.** Verdict `APPROVE` and own open `[nit]` or `[question]` threads (those in `filter_threads` `nongating` plus any posted in step 8), run after the step 8g–9 loop ends or is skipped on the final verdict, and the same checkout guards as 8g hold → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` once with the PR reference and `--nits-only` (plus `--yes` only when the user passed it), per `${CLAUDE_SKILL_DIR}/references/post.md` `## Nit pass`. Then review the pushed delta (critical, major, minor only) before keeping the approval; `APPROVE` again at the new head only when it is clean. No re-judge. Any guard mismatch → list each such thread under `Open:` with the reason.
 10. **Report.** Print the Output; list what is left under `Open:`.
 
 ## Files
@@ -107,8 +107,8 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - For the mode, own-thread digest, thread states, the gating check, and the changes-requested branch (steps 2–4), see `${CLAUDE_SKILL_DIR}/references/threads.md`.
 - For scratch files, the four reviewer subagents, findings, the coverage check, the sweep, and the verdict table (steps 5–7), see `${CLAUDE_SKILL_DIR}/references/analyze.md`.
 - For the pre-post report, head-SHA check, resolves, summary comment, state review, errors, and the report (steps 8–10), see `${CLAUDE_SKILL_DIR}/references/post.md`.
-- For the thread classifier (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/filter-threads.mjs`.
-- For the read-only GitHub GET wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs`.
+- For the thread classifier (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/filter_threads.py`.
+- For the read-only GitHub GET wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh_get.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

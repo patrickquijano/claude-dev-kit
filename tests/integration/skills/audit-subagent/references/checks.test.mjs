@@ -6,9 +6,9 @@ const root = new URL('../../../../../skills/', import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, root), 'utf8');
 const checks = read('audit-subagent/references/checks.md');
 const snapshot = read('build-subagent/references/docs-snapshot.md');
-const checker = read('build-subagent/scripts/check-agent.mjs');
+const checker = read('build-subagent/scripts/check_agent.py');
 
-const quoted = (text) => [...text.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+const quoted = (text) => [...text.matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
 const ticked = (text) => [...text.matchAll(/`([a-z]+)`/g)].map((m) => m[1]);
 const gateRows = (text) => text.split('\n').filter((line) => /^\| v\d+\.\d+\.\d+ /.test(line));
 const gateText = (text) => gateRows(text).join('\n');
@@ -25,10 +25,10 @@ const snapshotColors = (text) =>
 describe('audit-subagent checks.md copied facts', () => {
   test('the F9 color list equals the docs snapshot and check-agent', () => {
     // Arrange
-    const checkerLine = checker.split('\n').find((line) => line.trim().startsWith('color: ['));
+    const checkerLine = checker.split('\n').find((line) => line.trim().startsWith('"color": ['));
     // Act
     const fromSnapshot = snapshotColors(snapshot);
-    const fromChecker = quoted(checkerLine);
+    const fromChecker = quoted(checkerLine.slice(checkerLine.indexOf('[')));
     const fromChecks = f9Colors(checks);
     // Assert
     assert.equal(fromSnapshot.length, 8);

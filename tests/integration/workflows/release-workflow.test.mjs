@@ -154,7 +154,7 @@ describe('tag-release.yml', () => {
 
   test('checks the changelog section before it creates the tag', () => {
     // Arrange
-    const notes = tagRelease.indexOf('release-notes.mjs section');
+    const notes = tagRelease.search(/release[-_]notes\.(?:mjs|py) section/);
     const create = tagRelease.indexOf('git/refs');
     // Act
     const ordered = notes !== -1 && notes < create;

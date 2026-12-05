@@ -1,9 +1,9 @@
 ---
 name: address-gitlab-merge-request-review
 description: Fixes and replies to discussions, review-body items, and failing pipelines on a GitLab MR. Use to address MR feedback, answer reviewer comments, or fix a pipeline. Not for reviewing MRs or GitHub.
-compatibility: Claude Code only. Requires node and git, and GitLab 15.7 or later (the MR `/diffs` API); glab for commands with no MCP tool (mr-files, reviewers, closing-issues) and as the fallback when the MCP host check fails. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Requires python3 (3.9+) and git, and GitLab 15.7 or later (the MR `/diffs` API); glab for commands with no MCP tool (mr-files, reviewers, closing-issues) and as the fallback when the MCP host check fails. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [mr-url | group/project!iid | iid] [--dry-run] [--nits-only]'
-allowed-tools: Read Grep Glob Bash(node ${CLAUDE_SKILL_DIR}/scripts/parse-mr-ref.mjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs *) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab issue view *) Bash(git remote get-url *) Bash(git rev-parse *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%G? *) Bash(git log --oneline -1 -- *) mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_pipeline mcp__plugin_gitlab_gitlab__get_job mcp__plugin_gitlab_gitlab__get_work_item mcp__plugin_gitlab_gitlab__list_project_members mcp__plugin_gitlab_gitlab__get_user
+allowed-tools: Read Grep Glob Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/parse_mr_ref.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab issue view *) Bash(git remote get-url *) Bash(git rev-parse *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%G? *) Bash(git log --oneline -1 -- *) mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_pipeline mcp__plugin_gitlab_gitlab__get_job mcp__plugin_gitlab_gitlab__get_work_item mcp__plugin_gitlab_gitlab__list_project_members mcp__plugin_gitlab_gitlab__get_user
 ---
 
 # Address GitLab Merge Request Review
@@ -45,7 +45,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
 ## Workflow
 
-0. **Input.** Follow `${CLAUDE_SKILL_DIR}/references/flow.md` `## Input`.
+0. **Input.** `python-version` fails or reports below 3.9 → `Stopped: 0: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Else follow `${CLAUDE_SKILL_DIR}/references/flow.md` `## Input`.
    - 0a. Parse the argument with the script; malformed or missing → ask (`--yes`: stop, `Stopped: 0: no MR reference` or `Stopped: 0: invalid MR reference`).
    - 0b. Check the MR state; closed, merged, or locked → stop.
    - 0c. Check that origin and the branch match the MR source and that the source is not the target, the project default, or a protected branch; mismatched → stop.
@@ -91,10 +91,10 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 ## Files
 
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
-- For the read-only GitLab API wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs`.
+- For the read-only GitLab API wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/glab_get.py`.
 - For the term map, remote parsing, the MCP host check, and the 403/404 fix, see `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`.
 - For the detail of steps 0–11, see `${CLAUDE_SKILL_DIR}/references/flow.md`.
-- For the MR reference parser (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/parse-mr-ref.mjs`.
+- For the MR reference parser (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/parse_mr_ref.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

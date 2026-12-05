@@ -44,6 +44,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Install pytest
+        run: pipx install pytest==9.1.1
+
       - name: Test
         run: npm test
 
@@ -66,11 +69,6 @@ jobs:
           ref: ${{ inputs.sha || github.sha }}
           persist-credentials: false
 
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: package.json
-
       - name: Assert tag still points at the checked-out commit
         run: |
           set -euo pipefail
@@ -85,7 +83,7 @@ jobs:
       - name: Write release notes
         run: |
           set -euo pipefail
-          node skills/create-github-release/scripts/release-notes.mjs section \
+          python3 skills/create-github-release/scripts/release_notes.py section \
             --version "${TAG#v}" --changelog CHANGELOG.md \
             | jq -r .notes > "$RUNNER_TEMP/notes.md"
 

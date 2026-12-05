@@ -14,7 +14,7 @@ Improve only: run `check-agent` and report each violation (rubric ID, `file:line
 
 - Run `check-agent` from `commands.md` with the agent file and `--scope`. It prints `{ok, errors, warnings}`; exit 0 ok, 1 errors, 2 bad usage (fix the call and re-run once, then `Open:`).
 - Each finding has `id`, `rubric`, `file`, `line`, `message`. A warning is not an error, but the audit checks it.
-- No `node`, or the script cannot run → `Checks: check-agent not run`, `Not tested: check-agent (no node)`; the audit judges the mechanical criteria by hand.
+- The script cannot run → `Checks: check-agent not run`, `Not tested: check-agent (cannot run)`; the audit judges the mechanical criteria by hand.
 
 ## Validate
 

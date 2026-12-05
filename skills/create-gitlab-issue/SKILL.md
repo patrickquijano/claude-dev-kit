@@ -3,7 +3,7 @@ name: create-gitlab-issue
 description: Creates a GitLab issue from the project's template, or updates one by URL or IID, filling every field and setting labels. Use when asked to open, file, or update a GitLab issue. Not for merge requests or GitHub issues.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [issue-url | iid] [change]'
-allowed-tools: Read Bash(git remote get-url *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(glab auth status --hostname *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab label list *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs *) mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_work_item mcp__plugin_gitlab_gitlab__list_work_items mcp__plugin_gitlab_gitlab__search_labels mcp__plugin_gitlab_gitlab__get_work_item_types mcp__plugin_gitlab_gitlab__list_repository_tree mcp__plugin_gitlab_gitlab__get_repository_file
+allowed-tools: Read Bash(git remote get-url *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(glab auth status --hostname *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab label list *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_work_item mcp__plugin_gitlab_gitlab__list_work_items mcp__plugin_gitlab_gitlab__search_labels mcp__plugin_gitlab_gitlab__get_work_item_types mcp__plugin_gitlab_gitlab__list_repository_tree mcp__plugin_gitlab_gitlab__get_repository_file
 ---
 
 # Create GitLab Issue
@@ -29,7 +29,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Tooling.** Parse `origin` into host and project path per `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`; no GitLab host → `Stopped: 1: no GitLab remote`. Run the MCP host check via `project-get`; else run `auth`. Record per operation whether it runs on MCP or `glab`. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`.
+1. **Tooling.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Parse `origin` into host and project path per `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`; no GitLab host → `Stopped: 1: no GitLab remote`. Run the MCP host check via `project-get`; else run `auth`. Record per operation whether it runs on MCP or `glab`. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`.
 2. **Target.** An issue URL (`/-/issues/<iid>` or `/-/work_items/<iid>`) or an IID or `#n` (project from `origin`) → update. Anything else → create. A `/-/merge_requests/` URL → `Stopped: 2: merge request, not an issue`. A work item whose type is not Issue or Incident → `Stopped: 2: <type>, not an issue`. A closed issue → `Stopped: 2: issue #<iid> is closed` unless the input says to update the closed issue (then update it and note it is closed under `Open:`); `--yes` never skips this stop.
 3. **Context.** Update: `issue-get`. Create: `issue-search` for open duplicates; on a match ask `Continue creating` | `Update #<iid>` (Recommended when the title matches) | `Stop`. Safety stop: a `--yes` run that would take `Update #<iid>` for an issue whose author is not the `current-user` username → `Result: stopped`, `Stopped: 3: duplicate #<iid> is not yours`, nothing written; `--yes` never skips it, because it would edit another person's text.
 4. **Template.** Pick per `${CLAUDE_SKILL_DIR}/references/template.md`: the project's `.gitlab/issue_templates/` on the default branch, then the bundled set. Several templates → the request decides, then `Default.md`, else ask. Update keeps the description's existing structure.
@@ -45,7 +45,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For template lookup, picking, filling, quick actions, the update merge, and label selection, read `${CLAUDE_SKILL_DIR}/references/template.md` at step 4.
 - For how to ask about a missing or ambiguous fact, read `${CLAUDE_SKILL_DIR}/references/questions.md` at step 3.
 - For the fallback templates, read the one `template.md` names: `${CLAUDE_SKILL_DIR}/assets/templates/bug-report.md`, `${CLAUDE_SKILL_DIR}/assets/templates/feature-request.md`, `${CLAUDE_SKILL_DIR}/assets/templates/custom.md`.
-- For the read-only API GET that lists and reads templates in the `glab` fallback, run `${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs` as `commands.md` shows.
+- For the read-only API GET that lists and reads templates in the `glab` fallback, run `${CLAUDE_SKILL_DIR}/scripts/glab_get.py` as `commands.md` shows.
 - For the evals, read `${CLAUDE_SKILL_DIR}/references/evals.md` only when testing or changing the skill.
 
 ## Output

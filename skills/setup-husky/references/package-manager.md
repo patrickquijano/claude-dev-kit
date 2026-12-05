@@ -1,6 +1,6 @@
 # Package Manager
 
-Package rules for this skill. `.husky/commit-msg.mjs` repeats the detection order at run time; keep them in sync.
+Package rules for this skill. `.husky/commit_msg.py` repeats the detection order at run time; keep them in sync.
 
 ## Package dir
 

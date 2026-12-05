@@ -3,7 +3,7 @@ name: update-statusline
 description: Creates or updates the user-scoped Claude Code status line, giving the git branch name a distinct emphasized color. Use only when the user explicitly asks to update the status line. Not for project-scoped status lines.
 compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Read Bash(node --version) Bash(cp ${CLAUDE_SKILL_DIR}/assets/statusline.mjs ~/.claude/statusline.mjs) Bash(cp ~/.claude/statusline.mjs ~/.claude/statusline.mjs.bak-*) Bash(date +*) Bash(chmod +x ~/.claude/statusline.mjs) Bash(printf '%s' *) Bash(node ~/.claude/statusline.mjs) Bash(NO_COLOR=1 node ~/.claude/statusline.mjs)
+allowed-tools: Read Bash(python3 --version) Bash(cp ${CLAUDE_SKILL_DIR}/assets/statusline.py ~/.claude/statusline.py) Bash(cp ~/.claude/statusline.py ~/.claude/statusline.py.bak-*) Bash(date +*) Bash(chmod +x ~/.claude/statusline.py) Bash(printf '%s' *) Bash(python3 ~/.claude/statusline.py) Bash(NO_COLOR=1 python3 ~/.claude/statusline.py)
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Context
 
-- Node version: !`node --version 2>/dev/null || echo '<none>'`
+- Python version: !`python3 --version 2>/dev/null || echo '<none>'`
 
 `<none>` = that read failed. A missing value or `[shell command execution disabled by policy]` = run the `commands.md` row.
 
@@ -35,12 +35,12 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Node version `<none>` → stop ("install Node.js").
-2. **Classify.** Read `statusLine` from `~/.claude/settings.json`: a command naming a script file → update that file; an inline command → update the command string; none → create from `assets/statusline.mjs`. Not `type: command` → stop and report.
+1. **Pre-flight.** Python version `<none>` or below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
+2. **Classify.** Read `statusLine` from `~/.claude/settings.json`: a command naming a script file → update that file; an inline command → update the command string; none → create from `assets/statusline.py`. Not `type: command` → stop and report.
 3. **Locate** the branch segment (the styled call that prints `git:(<name>)`, or the older `git(<name>)` wrapper). Not found → stop and report; never guess another segment.
 4. **Color.** Ask the color question per `color.md` with the grill table.
 5. **Print.** Show the diff, the backup path, and (create only) the `statusLine` object to add, per `plan.md`.
-6. **Write.** Back up, then edit per the Rules; create → copy the asset, set the chosen color, `chmod-exec`, add `statusLine`.
+6. **Write.** Back up, then edit per the Rules; create → copy the asset, set the chosen color, `chmod-exec`, add `statusLine` with `type: command` and `command: python3 ~/.claude/statusline.py`.
 7. **Smoke test.** Per `color.md` Smoke test; fix loop up to the cap.
 8. **Report** the Output.
 
@@ -49,7 +49,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the printed summary (step 5) and fix rounds, see `${CLAUDE_SKILL_DIR}/references/plan.md`.
 - For the color question, edit shape, and smoke test (steps 4, 6, 7), see `${CLAUDE_SKILL_DIR}/references/color.md`.
-- Copied into the user scope when none exists (never read): `${CLAUDE_SKILL_DIR}/assets/statusline.mjs`.
+- Copied into the user scope when none exists (never read): `${CLAUDE_SKILL_DIR}/assets/statusline.py`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when a step asks a decision question.
 - For test prompts and pass criteria, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 

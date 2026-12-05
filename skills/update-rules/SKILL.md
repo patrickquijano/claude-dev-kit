@@ -1,9 +1,9 @@
 ---
 name: update-rules
-description: Creates, updates, or scores CLAUDE.md and .claude/rules against a 100-point rubric, merging input guidelines. Use when asked to write, improve, or score them. Not for README.md or CHANGELOG.md.
-compatibility: Claude Code only; needs git and Node.js 20.1 or later on PATH. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+description: Creates, updates, or scores CLAUDE.md and .claude/rules against a 100-point rubric, merging input guidelines. Use when asked to write, improve, or score CLAUDE.md or project rules. Not for README.md or CHANGELOG.md.
+compatibility: Claude Code only; needs git and Python 3.9 or newer (python3) on PATH. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [guidelines text | file paths | score]'
-allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/count-context.mjs *)
+allowed-tools: Bash(python3 --version) Bash(git rev-parse *) Bash(git ls-files *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/count_context.py *)
 ---
 
 # Update Rules
@@ -41,7 +41,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Set root from Context → Repo root (`<none>` → cwd).
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Set root from Context → Repo root (`<none>` → cwd).
    - Pick the mode: `CLAUDE.md` or `.claude/CLAUDE.md` exists → update (both → ask which is the target); none → create, target `CLAUDE.md`. Existing `.claude/rules/` files are edited in place, never re-templated.
    - Input `score` or an audit-only request → score-only: steps 2, 6, 7, 9. No target file → `Result: nothing-to-do`, suggest create mode.
    - Split input: existing file paths → `Input files:`; the rest → `Input text:`.
@@ -80,7 +80,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For the 100-point rubric and placement rules, see `${CLAUDE_SKILL_DIR}/references/rubric.md`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
-- For the context line and glob match counts (steps 2, 4, and 6; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/count-context.mjs`.
+- For the context line and glob match counts (steps 2, 4, and 6; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/count_context.py`.
 - For the CLAUDE.md and rule skeletons filled in create mode, see `${CLAUDE_SKILL_DIR}/assets/template.md`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when the conflicts step or step 8 asks a decision question.
 

@@ -3,13 +3,13 @@
 | Name | Command | Purpose |
 | --- | --- | --- |
 | `repo-root` | `git rev-parse --show-toplevel` | Repository root (preloaded in Context) |
-| `tool-probe` | `command -v <tool>` | Check `devcontainer`, `docker`, `shellcheck`, `code`, or `node` exists |
-| `node-probe` | `node --version` | Node available; run before `json-check` and `pick-tag` |
-| `pick-tag` | `node ${CLAUDE_SKILL_DIR}/scripts/pick-tag.mjs --image <image> --mode <image\|dockerfile> [--runtime <version>]` | JSON `{ok, tag, source}`: newest stable MCR tag per practices.md `## Images`; `ok` false → the `## Images` WebFetch pick |
-| `pick-tag-hub` | `node ${CLAUDE_SKILL_DIR}/scripts/pick-tag.mjs --mode hub < <tags-file>` | JSON `{ok, tag}`: highest stable semver tag from Docker Hub tag names read from `<tags-file>`, a session scratch file outside the repo that the Write tool wrote (a JSON array of names, or `{results:[{name}]}`); `ok` false → WebFetch pick |
+| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `tool-probe` | `command -v <tool>` | Check `devcontainer`, `docker`, `shellcheck`, or `code` exists |
+| `pick-tag` | `python3 ${CLAUDE_SKILL_DIR}/scripts/pick_tag.py --image <image> --mode <image\|dockerfile> [--runtime <version>]` | JSON `{ok, tag, source}`: newest stable MCR tag per practices.md `## Images`; `ok` false → the `## Images` WebFetch pick |
+| `pick-tag-hub` | `python3 ${CLAUDE_SKILL_DIR}/scripts/pick_tag.py --mode hub < <tags-file>` | JSON `{ok, tag}`: highest stable semver tag from Docker Hub tag names read from `<tags-file>`, a session scratch file outside the repo that the Write tool wrote (a JSON array of names, or `{results:[{name}]}`); `ok` false → WebFetch pick |
 | `ext-list` | `code --list-extensions` | Host VS Code extension ids, read as data |
 | `run-id` | `date +%s` | Epoch seconds; the run id is `cdk-<seconds>`, used once for the whole test |
-| `json-check` | `node ${CLAUDE_SKILL_DIR}/scripts/check-json.mjs <abs path of devcontainer>` | Exit 0 and no output: devcontainer.json parses as JSON; exit 1: invalid (one stderr line); exit 2: path not absolute, has `..`, has a character outside `A-Za-z0-9._/-`, or resolves (symlinks followed) outside `CLAUDE_PROJECT_DIR` (default: the working directory), or `CLAUDE_PROJECT_DIR` does not exist (a usage or containment error, not a JSON failure): report `JSON: n/a (path)`, never `fail`, and do not enter the verify-fix loop for it |
+| `json-check` | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_json.py <abs path of devcontainer>` | Exit 0 and no output: devcontainer.json parses as JSON; exit 1: invalid (one stderr line); exit 2: path not absolute, has `..`, has a character outside `A-Za-z0-9._/-`, or resolves (symlinks followed) outside `CLAUDE_PROJECT_DIR` (default: the working directory), or `CLAUDE_PROJECT_DIR` does not exist (a usage or containment error, not a JSON failure): report `JSON: n/a (path)`, never `fail`, and do not enter the verify-fix loop for it |
 | `read-configuration` | `devcontainer read-configuration --workspace-folder <root> --config <devcontainer>` | CLI validates the config |
 | `compose-config` | `docker compose -f <dev compose files…> config --quiet` | Compose files resolve (not in allowed-tools, so the permission prompt approves it) |
 | `shellcheck-firewall` | `shellcheck <init-firewall.sh>` | Lint the firewall script this skill wrote |

@@ -1,1 +1,1 @@
-node .husky/post-commit.mjs "$@"
+python3 .husky/post_commit.py "$@"

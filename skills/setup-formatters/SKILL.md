@@ -1,9 +1,9 @@
 ---
 name: setup-formatters
-description: Sets up one formatter per repo file type at a verified version, with its config and ignore paths. Use only when the user explicitly asks to set up formatters. Not for linters.
+description: Sets up one formatter per repo file type at a verified version, with its config and ignore paths. Use only when the user explicitly asks to set up formatters, Prettier, or code formatting. Not for linters.
 compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(command -v *) Bash(npm view *) Bash(brew info *) Bash(node --version) Bash(php --version) Bash(dotnet --version) Bash(python3 --version) Bash(go version) Bash(node ${CLAUDE_SKILL_DIR}/scripts/pm-detect.mjs *) WebFetch(domain:pypi.org) WebFetch(domain:repo.packagist.org) WebFetch(domain:api.nuget.org) WebFetch(domain:proxy.golang.org)
+allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(command -v *) Bash(npm view *) Bash(brew info *) Bash(node --version) Bash(php --version) Bash(dotnet --version) Bash(python3 --version) Bash(go version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/pm_detect.py *) WebFetch(domain:pypi.org) WebFetch(domain:repo.packagist.org) WebFetch(domain:api.nuget.org) WebFetch(domain:proxy.golang.org)
 disable-model-invocation: true
 ---
 
@@ -42,7 +42,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Context Repo root `<none>` → stop ("not a git repository"). Work from the git root.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → stop ("Python 3.9+ is required for the skill scripts and python3 was not found") and tell the user to install it and put `python3` on PATH. Context Repo root `<none>` → stop ("not a git repository"). Work from the git root.
 2. **Detect.** Spawn the analyst (detect); keep `File types`, `Uncovered`, `Lists`, `Filled roles`, `Unfilled roles`, `Package`, `Ignore candidates`. `Gaps` → ask, respawn once. Unavailable or malformed → detect inline (`flow.md` `## Spawn briefs`). A filled formatter role keeps its tool; a type absent from `tools.md` → ask for a tool name.
 3. **Choose formatter.** Per `flow.md` `## Choose tools`.
 4. **Package manager.** Only when an npm tool is installed or checked; run `pm-detect` (`commands.md`), ask on `unknown`; a missing `package.json` is only listed in the plan, and step 6 creates it (`package-manager.md` `## Missing package.json`).
@@ -62,7 +62,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For the plan, tool choice, installs, the resolve pass (steps 3, 5, 6, 10), and spawn briefs (steps 2, 5, 9), see `${CLAUDE_SKILL_DIR}/references/flow.md`.
 - For package dir, manager detection, and exec forms (steps 4, 6, 9), see `${CLAUDE_SKILL_DIR}/references/package-manager.md`.
 - For ignore syntax and candidate paths (step 8), see `${CLAUDE_SKILL_DIR}/references/ignores.md`.
-- For the package-dir and manager detector (step 4; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/pm-detect.mjs`.
+- For the package-dir and manager detector (step 4; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/pm_detect.py`.
 - For test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when a step asks a decision question.
 

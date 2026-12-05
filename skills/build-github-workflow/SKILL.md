@@ -3,7 +3,7 @@ name: build-github-workflow
 description: Creates or updates GitHub Actions workflows in .github/workflows (CI, release, deploy, scheduled, PR bots), pinned and validated. Use when asked to write or change a workflow, not a custom action. Not for GitLab CI.
 argument-hint: '[--yes] <request> [target repo path]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: "Read Glob Grep Bash(node ${CLAUDE_SKILL_DIR}/scripts/check-workflows.mjs *) Bash(gh api -H 'Accept: application/vnd.github.raw+json' repos/actions/runner-images/contents/README.md) Bash(git ls-remote --tags --refs https://github.com/*) Bash(git ls-remote https://github.com/*) Bash(git rev-parse --show-toplevel)"
+allowed-tools: "Read Glob Grep Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_workflows.py *) Bash(gh api -H 'Accept: application/vnd.github.raw+json' repos/actions/runner-images/contents/README.md) Bash(git ls-remote --tags --refs https://github.com/*) Bash(git ls-remote https://github.com/*) Bash(git rev-parse --show-toplevel)"
 ---
 
 # Build GitHub workflows
@@ -27,12 +27,12 @@ Input: $ARGUMENTS (strip `--yes` first). No request → ask what the workflow do
 
 ## Workflow
 
-1. **Discover.** Resolve the repo root: the target path argument when given, else `git rev-parse --show-toplevel`; a root outside the working directory → `Result: stopped`, `Stopped: 1: target outside working directory`; a missing target path or a failed `git rev-parse` → ask for the repo path (`--yes`: `Result: stopped`, `Stopped: 1: no repo root`). List `.github/workflows/` and `.github/actions/`; detect the stack and the build, test, and lint commands from manifests and scripts; find workflows that already cover the request. Overlap → update that file instead of adding one.
+1. **Discover.** Run `python3 --version`; it fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Resolve the repo root: the target path argument when given, else `git rev-parse --show-toplevel`; a root outside the working directory → `Result: stopped`, `Stopped: 1: target outside working directory`; a missing target path or a failed `git rev-parse` → ask for the repo path (`--yes`: `Result: stopped`, `Stopped: 1: no repo root`). List `.github/workflows/` and `.github/actions/`; detect the stack and the build, test, and lint commands from manifests and scripts; find workflows that already cover the request. Overlap → update that file instead of adding one.
 2. **Ask.** Only blocking choices: trigger, environments, deploy target, runner type. Record every default taken.
 3. **Resolve versions.** Per `${CLAUDE_SKILL_DIR}/references/version-resolution.md`: action pins, runner labels, declared language versions.
 4. **Draft.** Create from the matching skeleton in `${CLAUDE_SKILL_DIR}/references/patterns.md`; update as a minimal diff. Steps repeated 3+ times become a `Follow-ups:` note for a custom action, not an unasked rewrite.
 5. **Write.** Print each file with its purpose, the diff for existing files, the resolved versions, permissions, secrets, and any `Breaking:` item; then write the files through implement-spec per the Rules, with no wait.
-6. **Validate.** Run `node ${CLAUDE_SKILL_DIR}/scripts/check-workflows.mjs <workflow paths>` (run, never read) and read its JSON. Each finding is fixed through implement-spec, then re-run, at most 3 rounds; a finding on a value left unresolved in step 3 is no fix-round goal and stays under `Unverified:`. `verified: false` (no `actionlint`, or no `yq`, `python3` with PyYAML, or `ruby`) → report the missing tool under `Unverified:`. No JSON (the checker printed one stderr line and exited 1, e.g. a path outside the working directory or an unreadable file) → no fix round; report that line under `Unverified:`.
+6. **Validate.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/check_workflows.py <workflow paths>` (run, never read) and read its JSON. Each finding is fixed through implement-spec, then re-run, at most 3 rounds; a finding on a value left unresolved in step 3 is no fix-round goal and stays under `Unverified:`. `verified: false` (no `actionlint`, or no `yq`, `python3` with PyYAML, or `ruby`) → report the missing tool under `Unverified:`. No JSON (the checker printed one stderr line and exited 1, e.g. a path outside the working directory or an unreadable file) → no fix round; report that line under `Unverified:`.
 7. **Report.** Print the Output block. `Result: nothing-to-do` when no file needed a change (update mode with nothing to change).
 
 ## Files
@@ -43,7 +43,7 @@ Input: $ARGUMENTS (strip `--yes` first). No request → ask what the workflow do
 - For CI, release, deploy, scheduled, PR-automation, and reusable workflow skeletons, read `${CLAUDE_SKILL_DIR}/references/patterns.md` at step 4.
 - For the implement-spec brief, see `${CLAUDE_SKILL_DIR}/references/briefs.md`.
 - For routing and behavior test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- To check workflows mechanically, run `${CLAUDE_SKILL_DIR}/scripts/check-workflows.mjs` at step 6; it is run, never read.
+- To check workflows mechanically, run `${CLAUDE_SKILL_DIR}/scripts/check_workflows.py` at step 6; it is run, never read.
 
 ## Output
 

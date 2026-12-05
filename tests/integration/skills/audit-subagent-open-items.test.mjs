@@ -21,7 +21,7 @@ describe('audit-subagent follows the checklist model', () => {
     'names the report-only flag in the hint':
       /^argument-hint: '\[--yes\] \[--report-only\] \[subagent file or plugin directory path\]'$/m,
     'allows only the audit tools':
-      /^allowed-tools: Read Glob Grep AskUserQuestion Bash\(node \$\{CLAUDE_SKILL_DIR\}\/scripts\/count\.mjs \*\) Bash\(claude plugin validate \*\)$/m,
+      /^allowed-tools: Read Glob Grep AskUserQuestion Bash\(python3 --version\) Bash\(python3 \$\{CLAUDE_SKILL_DIR\}\/scripts\/count\.py \*\) Bash\(claude plugin validate \*\)$/m,
     'has the cannot-interact path':
       /^- Ask with AskUserQuestion\. Unavailable but a user can reply → ask as a numbered inline list and stop for the answer\. No user to reply \(headless\) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`\. Only `--yes` takes the Recommended option\./m,
     'names the neighbour exclusions in the description':
@@ -62,7 +62,7 @@ describe('audit-subagent follows the checklist model', () => {
       /^ {3}- A path that is missing or neither → ask one question with AskUserQuestion for the path; never guess\./m,
     'ignores bak files': /^ {3}- Read the subagent file and every file its body names[^\n]*never read `\*\.bak`\./m,
     'counts with the count script':
-      /^ {3}- Count lines, characters, and words with `node \$\{CLAUDE_SKILL_DIR\}\/scripts\/count\.mjs '<absolute path>'`, never by hand;/m,
+      /^ {3}- Count lines, characters, and words with `python3 \$\{CLAUDE_SKILL_DIR\}\/scripts\/count\.py '<absolute path>'`, never by hand;/m,
     'runs plugin validate when the target is under a plugin directory':
       /^ {3}- Run `claude plugin validate <plugin dir>` for O1 when the target is under a plugin directory \(the nearest ancestor with `\.claude-plugin\/plugin\.json`\); if it cannot run or there is none, O1 is Not checked\./m,
     'reads the scorer definition once and reports not scored':
@@ -129,7 +129,7 @@ describe('audit-subagent follows the checklist model', () => {
     // Arrange
     const text = readFileSync(skillPath, 'utf8');
     // Act
-    const stale = /WebSearch|WebFetch|scripts\/(?!count\.mjs)|git -C|scratchpad|Fix memory/i.exec(text);
+    const stale = /WebSearch|WebFetch|scripts\/(?!count\.py)|git -C|scratchpad|Fix memory/i.exec(text);
     // Assert
     assert.equal(stale, null, `stale text: ${stale?.[0]}`);
   });
@@ -165,9 +165,9 @@ describe('audit-subagent follows the checklist model', () => {
   test('keeps the count script argv-only at both counting sites', () => {
     // Arrange
     const head =
-      "- Count lines, characters, and words with `node ${CLAUDE_SKILL_DIR}/scripts/count.mjs '<absolute path>'`, never by hand;";
+      "- Count lines, characters, and words with `python3 ${CLAUDE_SKILL_DIR}/scripts/count.py '<absolute path>'`, never by hand;";
     const guard =
-      'it takes only an absolute path that matches `^[A-Za-z0-9._/-]+$` with no `..` segment as one single-quoted argument, and the script reads the file with `fs` itself and never embeds file text.';
+      'it takes only an absolute path that matches `^[A-Za-z0-9._/-]+$` with no `..` segment as one single-quoted argument, and the script reads the file itself and never embeds file text.';
     // Act
     const missing = ['SKILL.md', 'references/checks.md'].filter(
       (file) =>
@@ -385,7 +385,7 @@ describe('audit-subagent briefs keep the Scorer and Spec contracts', () => {
       /^- `Target: <abs subagent file>`/m,
       /^- `Report:` followed by the fenced audit report$/m,
       /^- Add no check, report no finding, edit nothing, spawn no subagent\.$/m,
-      /^- Compute the overall average with `node -e`\./m,
+      /^- Compute the overall average with `python3 -c`\./m,
       /^Return, at most 40 lines:$/m
     ];
     // Assert

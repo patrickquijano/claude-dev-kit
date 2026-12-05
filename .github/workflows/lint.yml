@@ -35,6 +35,11 @@ jobs:
       - name: Install yamllint
         run: pipx install yamllint==1.38.0
 
+      - name: Install ruff and pytest
+        run: |
+          pipx install ruff==0.16.9
+          pipx install pytest==9.1.1
+
       - name: Install yamlfmt
         env:
           GH_TOKEN: ${{ github.token }}

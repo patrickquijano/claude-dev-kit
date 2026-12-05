@@ -2,9 +2,9 @@
 name: review-gitlab-merge-request
 description: 'Reviews one GitLab MR: resolves its own addressed threads, posts severity-labeled threads, and approves when none is unresolved. Use when asked to review a GitLab MR. Not for addressing MR feedback or GitHub PRs.'
 when_to_use: Use when asked to review, re-review, or approve a GitLab MR by URL, IID, or the current branch.
-compatibility: Claude Code only. Requires node and git; glab for commands with no MCP tool (compare-diff, approvals, summary-update) and as the fallback when the MCP host check fails. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Requires python3 (3.9+) and git; glab for commands with no MCP tool (compare-diff, approvals, summary-update) and as the fallback when the MCP host check fails. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [mr-url | iid]'
-allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/filter-threads.mjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab mr diff *) Bash(glab mr list *) Bash(glab issue view *) Bash(glab auth status --help) Bash(glab mr view --help) Bash(glab mr diff --help) Bash(glab mr list --help) Bash(glab issue view --help) Bash(glab mr approve --help) Bash(glab mr unapprove --help) Bash(glab api --help) mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_repository_file mcp__plugin_gitlab_gitlab__get_work_item
+allowed-tools: Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/filter_threads.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab mr diff *) Bash(glab mr list *) Bash(glab issue view *) Bash(glab auth status --help) Bash(glab mr view --help) Bash(glab mr diff --help) Bash(glab mr list --help) Bash(glab issue view --help) Bash(glab mr approve --help) Bash(glab mr unapprove --help) Bash(glab api --help) mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_repository_file mcp__plugin_gitlab_gitlab__get_work_item
 ---
 
 # Review GitLab Merge Request
@@ -50,15 +50,15 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Fix loop: after step 8 the skill invokes `cdk:address-gitlab-merge-request-review` once per round and re-judges the discussions it posted (steps 8g–9), at most 3 rounds and only while the blocking count decreases, plus one post-approval invocation with `--nits-only` (step 9b); it never polls, re-triggers this skill, or invokes the address skill anywhere else; the questions that skill asks are its own.
 - An MR path used in a shell argument or scratch path must match `[A-Za-z0-9._/@+-]+` with no `..` segment and no leading `/` or `-`, and goes in single quotes; any other path is skipped and listed under `Skipped:`.
 - Orchestrator vs subagents: only this skill talks to the user and the host; at most 4 read-only subagents per parallel turn, over scratch copies, spawned per `## Spawn briefs` in the reference of the step, each with an inline fallback.
-- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The thread classifier `filter-threads.mjs` is the exception: run it as `${CLAUDE_SKILL_DIR}/references/threads.md` shows. Run `glab <command> --help` before its first use.
+- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The thread classifier `filter_threads.py` is the exception: run it as `${CLAUDE_SKILL_DIR}/references/threads.md` shows. Run `glab <command> --help` before its first use.
 - Host ops: discover the GitLab MCP tools at runtime with ToolSearch (`gitlab merge request`). Use MCP only when `get_project` on the project path succeeds and its `web_url` host equals the remote host; otherwise use `glab`. Call the row's MCP tool first; error or `—` → run the Command unchanged.
 - Never print tokens; never use `--show-token`.
-- A username (the MR author or Self) goes in a shell argument only when it matches `[A-Za-z0-9._-]+`; any other value skips that command, and its rules are applied by hand. `filter-threads.mjs` enforces a stricter form for `--author` and `--self` (`[A-Za-z0-9_][A-Za-z0-9._-]{0,254}`: no leading `-` or `.`, at most 255 characters) and exits 2 on any other value.
+- A username (the MR author or Self) goes in a shell argument only when it matches `[A-Za-z0-9._-]+`; any other value skips that command, and its rules are applied by hand. `filter_threads.py` enforces a stricter form for `--author` and `--self` (`[A-Za-z0-9_][A-Za-z0-9._-]{0,254}`: no leading `-` or `.`, at most 255 characters) and exits 2 on any other value.
 - Caps: head-SHA-change redo 1, one respawn per area per batch for each trigger (`Need:`, missing coverage, malformed return), sweep 1 per batch, fix rounds 3. A cap hit → report it under `Errors:` and continue or stop as the reference says.
 
 ## Workflow
 
-1. **Pre-flight** (per `${CLAUDE_SKILL_DIR}/references/resolve.md` and `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`):
+1. **Pre-flight** (per `${CLAUDE_SKILL_DIR}/references/resolve.md` and `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`): `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
    - 1a. Parse `origin` into host and project path.
    - 1b. Run the MCP host check or `auth-status`.
    - 1c. Run `self`; no GitLab remote or no working tool → stop.
@@ -92,19 +92,19 @@ Marker (review and address skills only): `<!-- cdk-review -->`
    - 8g. Own gating (`[critical]`, `[major]`, or `[minor]`) discussions still open, and the local checkout is the MR head (same repo, branch equal to the source branch, clean tree, head not protected) → invoke ``Invoke the `cdk:address-gitlab-merge-request-review` skill (fallback: run the `cdk:address-gitlab-merge-request-review` skill)`` with the MR reference and `--yes` only when the user passed it. Any mismatch (fork, wrong branch, dirty tree, protected head) → skip, and list each open discussion under `Open:` with the reason.
 9. **Re-judge the fixes** (`${CLAUDE_SKILL_DIR}/references/post.md` `## Fix loop`). Only when the address skill reported `Pushed: <source branch> @ <short sha>` and the new head SHA differs from the reviewed SHA: re-fetch the head, run kind `threads` over every own gating discussion still open after step 8, the set step 8g handed to the address skill (steps 3a–3c; no first-review kind, no sweep, no new discussion), resolve those judged Fixed or Obsolete, then update the summary note and the state, which never `approve`s here because nothing reviewed the pushed code. `Pushed: not pushed`, or no commit → no re-review; stop with the open discussions under `Open:`.
    - 9a. Repeat steps 8g–9 only while the blocking count decreased; stop at round 3 or when no gating discussion is open.
-   - 9b. **Nit pass.** Verdict `APPROVE` and own open `[nit]` or `[question]` discussions (those in `filter-threads` `nongating` plus any posted in step 8), run after the step 8g–9 loop ends or is skipped on the final verdict, and the same checkout guards as 8g hold → invoke ``Invoke the `cdk:address-gitlab-merge-request-review` skill (fallback: run the `cdk:address-gitlab-merge-request-review` skill)`` once with the MR reference and `--nits-only` (plus `--yes` only when the user passed it), per `${CLAUDE_SKILL_DIR}/references/post.md` `## Nit pass`. Then review the pushed delta (critical, major, minor only) before keeping the approval; `approve` again at the new head only when it is clean, else `unapprove`. No re-judge. Any guard mismatch → list each such discussion under `Open:` with the reason.
+   - 9b. **Nit pass.** Verdict `APPROVE` and own open `[nit]` or `[question]` discussions (those in `filter_threads` `nongating` plus any posted in step 8), run after the step 8g–9 loop ends or is skipped on the final verdict, and the same checkout guards as 8g hold → invoke ``Invoke the `cdk:address-gitlab-merge-request-review` skill (fallback: run the `cdk:address-gitlab-merge-request-review` skill)`` once with the MR reference and `--nits-only` (plus `--yes` only when the user passed it), per `${CLAUDE_SKILL_DIR}/references/post.md` `## Nit pass`. Then review the pushed delta (critical, major, minor only) before keeping the approval; `approve` again at the new head only when it is clean, else `unapprove`. No re-judge. Any guard mismatch → list each such discussion under `Open:` with the reason.
 10. **Report.** Print the Output; list what is left under `Open:`.
 
 ## Files
 
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
-- For the read-only GitLab API wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs`.
+- For the read-only GitLab API wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/glab_get.py`.
 - For the term map, remote parsing, the MCP host check, the request-changes fallback, and the 403/404 fix, see `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`.
 - For pre-flight, MR resolution, and the closed, merged, locked, and draft rules (steps 1–2), see `${CLAUDE_SKILL_DIR}/references/resolve.md`.
 - For the mode, own-thread digest, thread states, the gating check, and the changes-requested branch (steps 2–4), see `${CLAUDE_SKILL_DIR}/references/threads.md`.
 - For scratch files, the four reviewer subagents, findings, the coverage check, the sweep, and the verdict table (steps 5–7), see `${CLAUDE_SKILL_DIR}/references/analyze.md`.
 - For the pre-post summary, head-SHA check, resolves, summary comment, state review, errors, and the report (steps 8–10), see `${CLAUDE_SKILL_DIR}/references/post.md`.
-- For the thread classifier (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/filter-threads.mjs`.
+- For the thread classifier (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/filter_threads.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

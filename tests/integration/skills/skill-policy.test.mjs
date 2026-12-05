@@ -47,6 +47,15 @@ describe('skill policy', () => {
       assert.equal(empty, false, 'allowed-tools must be a single-line value, not a list or block scalar');
     });
 
+    test(`${name} does not grant python -c or an unrestricted python`, () => {
+      // Arrange
+      const granted = /\bpython3?\s+(-c|\*)/.test(tools) || /Bash\(python3?\s*\*\)/.test(tools);
+      // Act
+      const none = !granted;
+      // Assert
+      assert.ok(none, 'allowed-tools grants python -c or an unrestricted python');
+    });
+
     test(`${name} does not grant node -e, --eval, -p, or --print`, () => {
       // Arrange
       const granted = /\bnode\s+(-e|--eval|-p|--print)\b/.test(tools);
@@ -96,7 +105,7 @@ describe('skill policy', () => {
     const tools = fieldOf(front, 'allowed-tools');
     // Assert
     assert.doesNotMatch(tools, /gh api|glab api/);
-    assert.match(tools, /host-get\.mjs/);
+    assert.match(tools, /host_get\.py/);
   });
 
   for (const skill of [
@@ -114,7 +123,7 @@ describe('skill policy', () => {
       const tools = fieldOf(front, 'allowed-tools');
       // Assert
       assert.doesNotMatch(tools, /gh api/);
-      assert.match(tools, /scripts\/gh-get\.mjs \*/);
+      assert.match(tools, /scripts\/gh(?:-get\.mjs|_get\.py) \*/);
     });
   }
 

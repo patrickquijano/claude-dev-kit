@@ -3,7 +3,7 @@ name: build-github-action
 description: Creates or updates a custom GitHub Action (composite, JavaScript, Docker) with action.yml, test workflow, and README. Use when asked to build or change a reusable action. Not for workflows.
 argument-hint: '[--yes] <request> [target repo path]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: "Read Glob Grep WebFetch(domain:hub.docker.com) Bash(node ${CLAUDE_SKILL_DIR}/scripts/check-action.mjs *) Bash(git ls-remote --tags --refs https://github.com/*) Bash(git ls-remote --tags https://github.com/*) Bash(git ls-remote --tags --refs origin) Bash(git rev-parse --show-toplevel) Bash(command -v *) Bash(npm view *) Bash(docker buildx imagetools inspect *) Bash(actionlint *) Bash(gh api -H 'Accept: application/vnd.github.raw+json' repos/actions/setup-node/contents/action.yml) Bash(gh api -H 'Accept: application/vnd.github.raw+json' repos/actions/runner-images/contents/README.md)"
+allowed-tools: "Read Glob Grep WebFetch(domain:hub.docker.com) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_action.py *) Bash(git ls-remote --tags --refs https://github.com/*) Bash(git ls-remote --tags https://github.com/*) Bash(git ls-remote --tags --refs origin) Bash(git rev-parse --show-toplevel) Bash(command -v *) Bash(npm view *) Bash(docker buildx imagetools inspect *) Bash(actionlint *) Bash(gh api -H 'Accept: application/vnd.github.raw+json' repos/actions/setup-node/contents/action.yml) Bash(gh api -H 'Accept: application/vnd.github.raw+json' repos/actions/runner-images/contents/README.md)"
 ---
 
 # Build GitHub action
@@ -26,14 +26,14 @@ Input: $ARGUMENTS (strip `--yes` first). No request → ask what the action does
 
 ## Workflow
 
-1. **Discover.** Resolve the repo root: the target path argument when given, else `git rev-parse --show-toplevel`; a root outside the working directory → `Result: stopped`, `Stopped: 1: target outside working directory` (`check-action.mjs` refuses such paths); a missing target path or a failed `git rev-parse` → ask for the repo path (`--yes`: `Result: stopped`, `Stopped: 1: no repo root`). List existing actions and workflows; find logic the new action would replace (steps repeated 3+ times). Decide local (`.github/actions/<name>/`) vs standalone repo; an existing action → update mode. Grep `.github/workflows/` for `uses:` lines that reference this action; they fill `Callers:`.
+1. **Discover.** Run `python3 --version`; it fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Resolve the repo root: the target path argument when given, else `git rev-parse --show-toplevel`; a root outside the working directory → `Result: stopped`, `Stopped: 1: target outside working directory` (`check_action.py` refuses such paths); a missing target path or a failed `git rev-parse` → ask for the repo path (`--yes`: `Result: stopped`, `Stopped: 1: no repo root`). List existing actions and workflows; find logic the new action would replace (steps repeated 3+ times). Decide local (`.github/actions/<name>/`) vs standalone repo; an existing action → update mode. Grep `.github/workflows/` for `uses:` lines that reference this action; they fill `Callers:`.
 2. **Ask.** Only blocking choices: type, input/output contract, supported runners, publishing. Record every default taken.
 3. **Pick the type.** Per `${CLAUDE_SKILL_DIR}/references/action-types.md`; state the choice and reason in one line.
 4. **Resolve versions.** Per `${CLAUDE_SKILL_DIR}/references/version-resolution.md`.
 5. **Draft.** `action.yml`, scripts, `test-<action-name>.yml`, and a local action's README from `${CLAUDE_SKILL_DIR}/references/action-types.md`; a standalone action's README and CHANGELOG are not drafted here (step 6 delegates them); update as a minimal diff.
 6. **Write.** Print each file with its purpose, the diff for existing files, resolved versions, permissions, and any `Breaking:` item; then write the files through implement-spec per the Rules, and for a standalone action invoke `cdk:update-readme` and, when published, `cdk:update-changelog` after the last implement-spec round.
 7. **Validate.**
-   - Run `node ${CLAUDE_SKILL_DIR}/scripts/check-action.mjs <action dir>` (run, never read) and read its JSON; `yaml: "unverified"` means no yq, python3 with PyYAML, or ruby is installed: list it under `Unverified:`, not as a fix round.
+   - Run `python3 ${CLAUDE_SKILL_DIR}/scripts/check_action.py <action dir>` (run, never read) and read its JSON; `yaml: "unverified"` means no yq, python3 with PyYAML, or ruby is installed: list it under `Unverified:`, not as a fix round.
    - When installed: `actionlint` on the test workflow.
    - JavaScript: the repo's test command (it goes through the normal permission prompt), then its build command once, which is this skill's `dist/` rebuild: first print the build command and the `dist/` paths it rewrites, then run it, and list each changed `dist/` file under `Files:`. A build failure is fixed in `src/` through implement-spec.
    - Docker: `docker build <dir>` (through the normal permission prompt, because a build runs the Dockerfile's commands).
@@ -48,7 +48,7 @@ Input: $ARGUMENTS (strip `--yes` first). No request → ask what the action does
 - For composite, JavaScript, and Docker skeletons, the test workflow, and the README template, read `${CLAUDE_SKILL_DIR}/references/action-types.md` at steps 3 and 5.
 - For the implement-spec brief, see `${CLAUDE_SKILL_DIR}/references/briefs.md`.
 - For routing and behavior test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- To check `action.yml` mechanically, run `${CLAUDE_SKILL_DIR}/scripts/check-action.mjs` at step 7; it is run, never read.
+- To check `action.yml` mechanically, run `${CLAUDE_SKILL_DIR}/scripts/check_action.py` at step 7; it is run, never read.
 
 ## Output
 

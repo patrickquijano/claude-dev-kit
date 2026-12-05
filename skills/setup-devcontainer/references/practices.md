@@ -99,7 +99,7 @@ Handoff arguments for the Dockerfile to write, space-separated `key=value`, valu
 
 Run by name from `commands.md`.
 
-- `json-check` on each devcontainer.json without comments, when `node-probe` passes (no node → `JSON: n/a (no node)`); a JSONC file with comments or trailing commas fails it by design → skip it and report `JSON: n/a (JSONC)`; `read-configuration` covers it. `json-check` exit 2 (a usage or containment error, such as a path with a space) → `JSON: n/a (path)`, never `fail`, and no verify-fix loop for it.
+- `json-check` on each devcontainer.json without comments; a JSONC file with comments or trailing commas fails it by design → skip it and report `JSON: n/a (JSONC)`; `read-configuration` covers it. `json-check` exit 2 (a usage or containment error, such as a path with a space) → `JSON: n/a (path)`, never `fail`, and no verify-fix loop for it.
 - `read-configuration` when `tool-probe` finds `devcontainer` (the `@devcontainers/cli` package, <https://github.com/devcontainers/cli>). Missing → report `not installed`; never install it.
 - Compose → `compose-config` on the dev compose files when `tool-probe` finds `docker`; missing → report `not installed`.
 - Lint: `shellcheck-firewall` on `init-firewall.sh` when this skill wrote it and `tool-probe` finds `shellcheck`; missing → `not installed`, never install. The Dockerfile is linted when it is written, not here.

@@ -3,7 +3,7 @@ name: create-github-release
 description: Creates a GitHub release with notes from CHANGELOG.md, or updates one by tag, URL, or ID, after weighted tag and draft-or-publish questions. Use when asked to create, cut, or update a release. Not for writing changelog entries or pushing tags.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [tag | release-url | release-id]'
-allowed-tools: Read Bash(node ${CLAUDE_SKILL_DIR}/scripts/release-notes.mjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/tag-plan.mjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs *) Bash(git remote *) Bash(git rev-parse *) Bash(git ls-remote --tags origin) Bash(git tag -v *) Bash(gh --version) Bash(gh auth status) Bash(gh release create --help) Bash(gh release edit --help) Bash(gh repo view *) Bash(gh release list *) Bash(gh release view *) Bash(gh pr list *) Bash(mktemp -d)
+allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/release_notes.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/tag_plan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(git remote *) Bash(git rev-parse *) Bash(git ls-remote --tags origin) Bash(git tag -v *) Bash(gh --version) Bash(gh auth status) Bash(gh release create --help) Bash(gh release edit --help) Bash(gh repo view *) Bash(gh release list *) Bash(gh release view *) Bash(gh pr list *) Bash(mktemp -d)
 ---
 
 # Create GitHub Release
@@ -26,7 +26,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Tooling.** Run `gh-version`, `auth`, `help-create`, `help-edit` from `${CLAUDE_SKILL_DIR}/references/commands.md` and confirm each needed flag exists. A missing `gh` or flag → that operation goes through the fallback; neither works → `Stopped: 1: no gh and no gh api`, saying how to install `gh` and run `gh auth login`.
+1. **Tooling.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Run `gh-version`, `auth`, `help-create`, `help-edit` from `${CLAUDE_SKILL_DIR}/references/commands.md` and confirm each needed flag exists. A missing `gh` or flag → that operation goes through the fallback; neither works → `Stopped: 1: no gh and no gh api`, saying how to install `gh` and run `gh auth login`.
 2. **Target.** A release URL → owner, repo, tag. A numeric ID → `release-view` through the fallback `Get by ID`. A tag or no input → owner and repo from `origin` (none or several remotes → ask). A release for the tag exists → update path, else create path.
 3. **Context.** Run `tags`, `releases`, `repo-view` (`viewerPermission` below `WRITE` → `Stopped: 3: viewerPermission <permission> below WRITE`), `compare` (from the latest release tag to `<default>`), `prs`, `changelog-file` at `<default>` then `versions`, `workflows`, `immutable`, and the asset count from `release-view`. No `CHANGELOG.md` → `Stopped: 3: no CHANGELOG.md`. Write `tag-input.json` and run `tag-plan`.
 4. **Tag** (create path; skipped for a user-supplied existing tag). Read `${CLAUDE_SKILL_DIR}/references/weighting.md`. No commits since the latest release → say so and include a `Stop` option. Candidates are only pushed tags in the `tags` result that have no release in `releases`, newest first; the latest unreleased tag is Recommended. Ask 2–4 candidates with weights, each with its evidence (including whether a `## [x.y.z]` section exists) and trade-off. None → `Result: stopped`, `Stopped: 4: tag missing`, `Next: run cdk:create-git-tag, then cdk:push-tags` (the `tag-plan` candidates name the next version), before any question; a `Stop` option carries the same `Next:`. A chosen tag that already has a release → update path.
@@ -42,9 +42,9 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For every runnable command and its purpose, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the tag and draft-or-published weights, the `tag-plan` input, and the option line, read `${CLAUDE_SKILL_DIR}/references/weighting.md` at steps 4 and 6.
 - For `gh api` operations when `gh` lacks a flag, read `${CLAUDE_SKILL_DIR}/references/gh-api-fallback.md` at step 1.
-- For the read-only GitHub GET wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs`.
-- For tag candidates and signals (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/tag-plan.mjs`.
-- For the changelog section, version list, and body merge (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/release-notes.mjs`.
+- For the read-only GitHub GET wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh_get.py`.
+- For tag candidates and signals (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/tag_plan.py`.
+- For the changelog section, version list, and body merge (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/release_notes.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

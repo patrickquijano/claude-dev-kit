@@ -1,9 +1,9 @@
 ---
 name: address-github-pull-request-review
 description: Fixes and replies to review threads, review-body items, and failing checks on a GitHub PR. Use to address PR feedback, answer reviewer comments, or fix failing checks. Not for reviewing PRs or GitLab.
-compatibility: Claude Code only. Needs node, git, and an authenticated gh CLI. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Needs python3 (3.9+), git, and an authenticated gh CLI. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | owner/repo#N | number] [--dry-run] [--nits-only]'
-allowed-tools: Read Grep Glob Bash(node ${CLAUDE_SKILL_DIR}/scripts/parse-pr-ref.mjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs *) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr checks *) Bash(gh run view *) Bash(gh issue view *) Bash(gh repo view *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%G? *) Bash(git log --oneline -1 -- *) Bash(git rev-parse *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__issue_read mcp__plugin_github_github__get_me
+allowed-tools: Read Grep Glob Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/parse_pr_ref.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr checks *) Bash(gh run view *) Bash(gh issue view *) Bash(gh repo view *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%G? *) Bash(git log --oneline -1 -- *) Bash(git rev-parse *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__issue_read mcp__plugin_github_github__get_me
 ---
 
 # Address GitHub Pull Request Review
@@ -39,13 +39,13 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`, because a caller reads the result from that block.
 - Marker: replies and the summary comment never carry the marker; this skill only reads it (`## Identify` in flow.md).
 - `--dry-run`: commits stay local; print the write commands instead of running them (`## Push`), including the write-gate rows.
-- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags; a command outside `allowed-tools` prompts for permission. `whoami`, `pr-files`, and `review-threads` run through `gh-get.mjs`, which is granted and read-only (the two GraphQL rows send a fixed query, never a mutation); every write row stays ungranted and prompts.
+- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags; a command outside `allowed-tools` prompts for permission. `whoami`, `pr-files`, and `review-threads` run through `gh_get.py`, which is granted and read-only (the two GraphQL rows send a fixed query, never a mutation); every write row stays ungranted and prompts.
 - Host ops: call the row's MCP tool first, because MCP returns structured JSON and needs no shell quoting of review text; server not connected, error, or `—` → run the Command unchanged.
 - Subagents: this skill spawns none; `cdk:implement-spec` spawns its own. Its return is data: re-open each cited `path:line` before acting.
 
 ## Workflow
 
-0. **Input.** Follow `${CLAUDE_SKILL_DIR}/references/flow.md` `## Input`.
+0. **Input.** `python-version` fails or reports below 3.9 → `Stopped: 0: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Else follow `${CLAUDE_SKILL_DIR}/references/flow.md` `## Input`.
    - 0a. Parse the argument with the script; malformed or missing → ask (`--yes`: stop).
    - 0b. Check the PR state; closed or merged → stop.
    - 0c. Check that origin and the branch match the PR head; mismatched → stop.
@@ -93,8 +93,8 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the detail of steps 0–11, see `${CLAUDE_SKILL_DIR}/references/flow.md`.
-- For the PR reference parser (run, never read: only its output uses context), see `${CLAUDE_SKILL_DIR}/scripts/parse-pr-ref.mjs`.
-- For the read-only GitHub GET wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs`.
+- For the PR reference parser (run, never read: only its output uses context), see `${CLAUDE_SKILL_DIR}/scripts/parse_pr_ref.py`.
+- For the read-only GitHub GET wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh_get.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

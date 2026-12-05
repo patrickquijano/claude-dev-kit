@@ -1,9 +1,9 @@
 ---
 name: build-dockerfile
 description: Writes, improves, or reviews a Dockerfile and .dockerignore per Docker best practices. Use when asked to write or review a Dockerfile. Not for compose files or devcontainer.json.
-compatibility: Claude Code only. Needs Node.js 22 or newer for `scripts/resolve-tag.mjs`. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Needs Python 3.9 or newer for `scripts/resolve_tag.py`. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] <app description | path | existing Dockerfile>'
-allowed-tools: Bash(git rev-parse *) Bash(command -v docker) Bash(command -v hadolint) Bash(docker build --check -f * *) Bash(hadolint *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/resolve-tag.mjs *) Bash(docker image inspect cdk-build-test:* --format *)
+allowed-tools: Bash(git rev-parse *) Bash(command -v docker) Bash(command -v hadolint) Bash(docker build --check -f * *) Bash(hadolint *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/resolve_tag.py *) Bash(docker image inspect cdk-build-test:* --format *)
 ---
 
 # Build Dockerfile
@@ -34,7 +34,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Root = Context, else cwd; read input, app dir, target, and mode (review | update | create). Review with no Dockerfile → `nothing-to-do` (`flow.md` `## Pre-flight`).
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root = Context, else cwd; read input, app dir, target, and mode (review | update | create). Review with no Dockerfile → `nothing-to-do` (`flow.md` `## Pre-flight`).
 2. **Analyze.** Collect stack, build and start facts, and existing Docker files. Review mode → step 6, then 7 (`flow.md` `## Analyze`).
 3. **Clarify.** Ask only missing facts; apply the defaults without asking. Devcontainer → skip (`flow.md` `## Clarify`).
 4. **Draft.** Resolve image tags with `resolve-tag` only for an image without an exact tag; build `Dockerfile` and `.dockerignore` from practices.md; print them (a diff when existing) and the change list (`flow.md` `## Draft`).
@@ -48,7 +48,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For pre-flight, analyze, clarify defaults, draft order, the verify loop, and the spawn brief, see `${CLAUDE_SKILL_DIR}/references/flow.md`.
 - For the implement-spec briefs (steps 5 and 6), read `${CLAUDE_SKILL_DIR}/references/briefs.md`.
 - For the Dockerfile rules (Required items, pins, cache, RUN, runtime, devcontainer target), see `${CLAUDE_SKILL_DIR}/references/practices.md`.
-- To resolve a Docker Hub base-image tag (step 4; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/resolve-tag.mjs`.
+- To resolve a Docker Hub base-image tag (step 4; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/resolve_tag.py`.
 - For test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when the Clarify step asks a decision question.
 

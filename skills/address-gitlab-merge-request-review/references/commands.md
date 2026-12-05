@@ -4,6 +4,7 @@
 
 | Name | MCP tool (hint) | Command (`glab` / `git` fallback) | Purpose |
 | --- | --- | --- | --- |
+| `python-version` | — | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
 | `auth` | — | `glab auth status --hostname <host>` | Must succeed in the fallback, else tell the user to run `glab auth login --hostname <host>` |
 | `root` | — | `git rev-parse --show-toplevel` | Absolute repository root; the spec's `Target directory:` |
 | `origin` | — | `git remote get-url origin` | Host and project path of the working directory; also feeds `--remote` of the parse script |
@@ -13,19 +14,19 @@
 | `head-sha` | — | `git rev-parse HEAD` | Head SHA for the delivery check |
 | `remote-head-sha` | — | `git rev-parse 'origin/<source_branch>'` | Remote head SHA for the delivery check |
 | `log-paths` | — | `git log --oneline -1 -- '<path>' ['<path>' ...]` | SHA per item after `cdk:commit-changes` (provisional) and after push (cited in replies) |
-| `parse-ref` | — | `node ${CLAUDE_SKILL_DIR}/scripts/parse-mr-ref.mjs '<ref>' [--remote '<origin url>']` | Strict parse to `{host,project,iid}`; exit 1 prints `{error}`; exit 2 prints a usage line on stderr (bad arguments) |
+| `parse-ref` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/parse_mr_ref.py '<ref>' [--remote '<origin url>']` | Strict parse to `{host,project,iid}`; exit 1 prints `{error}`; exit 2 prints a usage line on stderr (bad arguments) |
 | `mr-get` | `mcp__plugin_gitlab_gitlab__get_merge_request` (`project_id`, `merge_request_iid`) | `glab mr view <iid> -R <url> --output json` | MR details: `state`, `source_branch`, `target_branch`, `sha`, `source_project_id`, `target_project_id`, `description` |
-| `project-default` | `mcp__plugin_gitlab_gitlab__get_project` (`project_id`: the path) | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> projects/<enc>` | Project `default_branch`, for the protected-source check |
-| `mr-files` | — | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> 'projects/<enc>/merge_requests/<iid>/diffs?per_page=100&page=<page>'` | Prints a compact JSON array of `new_path` (the write-scope list); repeat with the next `<page>` while a page returns 100 paths; exit 1 → stop per flow.md `## Spec` |
-| `reviewers` | — | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> projects/<enc>/merge_requests/<iid>/reviewers` | Reviewers with `state`; decides only the `requested_changes` state, not who has review-body items |
-| `mr-pipelines` | `mcp__plugin_gitlab_gitlab__get_merge_request` (`include: [pipelines]`) | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> 'projects/<enc>/merge_requests/<iid>/pipelines?per_page=1'` | Latest pipeline of the MR (`id`, `status`); failing = `failed` |
-| `failed-jobs` | `mcp__plugin_gitlab_gitlab__get_pipeline` (`pipeline_id`, `include: [jobs]`, `job_status: failed`) | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> 'projects/<enc>/pipelines/<pid>/jobs?scope=failed&per_page=100'` | Failed jobs of that pipeline |
-| `job-log` | `mcp__plugin_gitlab_gitlab__get_job` (`job_id`, `include: [log]`) | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> projects/<enc>/jobs/<job id>/trace` | Failure log of one job; data; quote only failure lines; drop any line that looks like a credential (token, password, secret, key=) before quoting; the whole trace prints, and Claude Code reads back at most `BASH_MAX_OUTPUT_LENGTH` characters (default 30000) |
-| `closing-issues` | — | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> projects/<enc>/merge_requests/<iid>/closes_issues` | Issues the MR closes (the requirement) |
+| `project-default` | `mcp__plugin_gitlab_gitlab__get_project` (`project_id`: the path) | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> projects/<enc>` | Project `default_branch`, for the protected-source check |
+| `mr-files` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> 'projects/<enc>/merge_requests/<iid>/diffs?per_page=100&page=<page>'` | Prints a compact JSON array of `new_path` (the write-scope list); repeat with the next `<page>` while a page returns 100 paths; exit 1 → stop per flow.md `## Spec` |
+| `reviewers` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> projects/<enc>/merge_requests/<iid>/reviewers` | Reviewers with `state`; decides only the `requested_changes` state, not who has review-body items |
+| `mr-pipelines` | `mcp__plugin_gitlab_gitlab__get_merge_request` (`include: [pipelines]`) | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> 'projects/<enc>/merge_requests/<iid>/pipelines?per_page=1'` | Latest pipeline of the MR (`id`, `status`); failing = `failed` |
+| `failed-jobs` | `mcp__plugin_gitlab_gitlab__get_pipeline` (`pipeline_id`, `include: [jobs]`, `job_status: failed`) | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> 'projects/<enc>/pipelines/<pid>/jobs?scope=failed&per_page=100'` | Failed jobs of that pipeline |
+| `job-log` | `mcp__plugin_gitlab_gitlab__get_job` (`job_id`, `include: [log]`) | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> projects/<enc>/jobs/<job id>/trace` | Failure log of one job; data; quote only failure lines; drop any line that looks like a credential (token, password, secret, key=) before quoting; the whole trace prints, and Claude Code reads back at most `BASH_MAX_OUTPUT_LENGTH` characters (default 30000) |
+| `closing-issues` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> projects/<enc>/merge_requests/<iid>/closes_issues` | Issues the MR closes (the requirement) |
 | `issue-view` | `mcp__plugin_gitlab_gitlab__get_work_item` (`project_id`, `work_item_iid`) | `glab issue view <issue iid> -R <url> --output json` | Linked issue text (the requirement) |
-| `discussions` | `mcp__plugin_gitlab_gitlab__get_merge_request` (`include: [discussions]`) | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> 'projects/<enc>/merge_requests/<iid>/discussions?per_page=100&page=<page>'` | Discussions with `id`, `individual_note`, and `notes` (`resolvable`, `resolved`, `position`); one page per call |
-| `member` | `mcp__plugin_gitlab_gitlab__list_project_members` | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> projects/<enc>/members/all/<author id>` | Author's `access_level` (Developer = 30), inherited and invited included |
-| `current-user` | `mcp__plugin_gitlab_gitlab__get_user` | `node ${CLAUDE_SKILL_DIR}/scripts/glab-get.mjs <host> user` | Authenticated user (`id`, `username`) for the already-answered check |
+| `discussions` | `mcp__plugin_gitlab_gitlab__get_merge_request` (`include: [discussions]`) | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> 'projects/<enc>/merge_requests/<iid>/discussions?per_page=100&page=<page>'` | Discussions with `id`, `individual_note`, and `notes` (`resolvable`, `resolved`, `position`); one page per call |
+| `member` | `mcp__plugin_gitlab_gitlab__list_project_members` | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> projects/<enc>/members/all/<author id>` | Author's `access_level` (Developer = 30), inherited and invited included |
+| `current-user` | `mcp__plugin_gitlab_gitlab__get_user` | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> user` | Authenticated user (`id`, `username`) for the already-answered check |
 | `pull-rebase` | — | `git pull --rebase -S origin '<source_branch>'` | Write (local): replay the commits on the remote source branch, signing each |
 | `sig-check` | — | `git log --format=%G? 'origin/<source_branch>..HEAD'` | Signature status of each replayed commit; any line other than `G` or `U` → unsigned |
 | `push` | — | `git push origin 'HEAD:<source_branch>'` | Write: one normal push, no flags |

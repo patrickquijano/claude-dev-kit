@@ -3,7 +3,7 @@ name: open-github-pull-request
 description: Creates a GitHub PR from the diff, or updates one by URL or number, with a Conventional Commits title and the repo's filled template. Use when asked to open or update a PR. Not for merging or reviewing PRs.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number] [--draft]'
-allowed-tools: Read Bash(node ${CLAUDE_SKILL_DIR}/scripts/check-title.mjs *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%s%n%b --no-merges origin/*..HEAD) Bash(git diff origin/*...HEAD) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr list *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__get_file_contents
+allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%s%n%b --no-merges origin/*..HEAD) Bash(git diff origin/*...HEAD) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr list *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__get_file_contents
 ---
 
 # Open GitHub Pull Request
@@ -25,7 +25,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Tooling.** `origin` must be `github.com`; else `Stopped: 1: no GitHub remote`. Find the MCP tools for create, update, read, list, and file contents; none → run `auth`. Neither works → `Stopped: 1: no GitHub MCP and no gh auth`.
+1. **Tooling.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. `origin` must be `github.com`; else `Stopped: 1: no GitHub remote`. Find the MCP tools for create, update, read, list, and file contents; none → run `auth`. Neither works → `Stopped: 1: no GitHub MCP and no gh auth`.
 2. **Target.** A URL → owner, repo, number. A number → repo from `origin`. None → create, but an open PR from `pr-for-branch` → update that PR. Closed or merged → stop.
 3. **State** (create, or the update step 2 switches to when `pr-for-branch` finds an open PR). Warn on uncommitted changes. Branch not on the remote or ahead of it → push it at step 7.
 4. **Diff.** Create: `diff` and `commits` against `<default>`. Update: `pr-diff` and `pr-files`. Empty → `Result: nothing-to-do`.
@@ -38,8 +38,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For template selection, filling, the update merge, and the type map, see `${CLAUDE_SKILL_DIR}/references/body.md`.
 - For the fallback templates, read the one the type map names at step 6: `${CLAUDE_SKILL_DIR}/assets/templates/default.md`, `${CLAUDE_SKILL_DIR}/assets/templates/feature.md`, `${CLAUDE_SKILL_DIR}/assets/templates/bugfix.md`, `${CLAUDE_SKILL_DIR}/assets/templates/refactor.md`, `${CLAUDE_SKILL_DIR}/assets/templates/hotfix.md`.
-- For the title check (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/check-title.mjs`.
-- For the read-only `gh api` wrapper the `template-lookup` row runs (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs`.
+- For the title check (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/check_title.py`.
+- For the read-only `gh api` wrapper the `template-lookup` row runs (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh_get.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
 ## Output

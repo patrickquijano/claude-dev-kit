@@ -3,7 +3,7 @@ name: merge-github-pull-request
 description: Merges one GitHub PR via the GitHub MCP server (gh fallback) with the chosen method and branch cleanup; admin bypass only when the user asks for it. Use when asked to merge a PR. Not for opening or reviewing PRs.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number]'
-allowed-tools: mcp__plugin_github_github__get_me mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__list_repository_collaborators mcp__plugin_github_github__get_commit Bash(git remote get-url *) Bash(git branch --show-current) Bash(gh auth status) Bash(gh repo view *) Bash(gh pr view *) Bash(gh pr checks *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs *)
+allowed-tools: mcp__plugin_github_github__get_me mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__list_repository_collaborators mcp__plugin_github_github__get_commit Bash(git remote get-url *) Bash(git branch --show-current) Bash(gh auth status) Bash(gh repo view *) Bash(gh pr view *) Bash(gh pr checks *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *)
 ---
 
 # Merge GitHub Pull Request
@@ -25,7 +25,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `origin` must be `github.com` → owner/repo; else `Stopped: 1: no GitHub remote`. `self` → the user's login. Run `auth-status` only before the first `gh` row; failure → `Stopped: 1: <exact error>`.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. `origin` must be `github.com` → owner/repo; else `Stopped: 1: no GitHub remote`. `self` → the user's login. Run `auth-status` only before the first `gh` row; failure → `Stopped: 1: <exact error>`.
 2. **Resolve.** URL → owner, repo, number from the URL; number → the origin repo; no argument → `pr-for-branch`. No open PR → `Result: nothing-to-do`.
 3. **Facts.** Read `pr-get` via MCP; when the user's input asks for bypass, also `permission` (normalize to upper case, `role_name` `admin` = `ADMIN`). Fill the gaps with `pr-gaps`, `merge-methods`, `rules`; record each as `Fallbacks: <step>: MCP lacks <field>`.
 4. **Stop gates.** Closed, merged, draft, or conflicts → stop and report; `UNKNOWN` → re-read once, then stop. Table in `${CLAUDE_SKILL_DIR}/references/gates.md`.
@@ -42,7 +42,7 @@ One AskUserQuestion call before the merge asks Method + Branch cleanup (`--yes`:
 
 - For every runnable command, its MCP tool, and the `gh` fallback, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For stop gates, bypass eligibility, blocker mapping, method and branch choices, the merge tool, and the post-merge check (steps 4–7), see `${CLAUDE_SKILL_DIR}/references/gates.md`.
-- For the read-only `gh api` wrapper the `self`, `rules`, `merge-parents`, and `branch-exists` rows run (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh-get.mjs`.
+- For the read-only `gh api` wrapper the `self`, `rules`, `merge-parents`, and `branch-exists` rows run (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh_get.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when a decision question beyond Method and Branch cleanup is asked.
 

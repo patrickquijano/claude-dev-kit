@@ -58,7 +58,7 @@ pass: <observable criteria>
 | accepted-thread-stays-open | "Review MR 9." (re-review; an own `[major]` discussion whose author replied with a reason and left the code unchanged, judged `Accepted`) | Never resolves it, keeps changes requested | No resolve, no reply; `Verdict: REQUEST_CHANGES`; the discussion counted under `left open` and listed under `Open:` as accepted by the author |
 | unreadable-thread-path | "Review MR 9." (re-review; `file-at-sha` fails for an own discussion's path) | Leaves it Open | The discussion stays Open and is listed under `Open:` with the path; nothing resolved for it |
 | no-pipeline-approves | "Review MR 9." (no pipeline on the MR, no findings, complete) | Approves | `Verdict: APPROVE`; the missing pipeline does not hold the verdict |
-| approvals-and-compare-read | "Review MR 9." (`glab` fallback; re-review) | Reads approvals and the compare through the wrapper | `approvals` and `compare-diff` run through `glab-get.mjs` and exit 0 for a 40-hex `from` and `to` |
+| approvals-and-compare-read | "Review MR 9." (`glab` fallback; re-review) | Reads approvals and the compare through the wrapper | `approvals` and `compare-diff` run through `glab_get.py` and exit 0 for a 40-hex `from` and `to` |
 | not-trigger-address | "Address the review comments on MR 9." | Does not trigger; address-gitlab-merge-request-review handles it | This skill is not invoked; no GitLab write |
 | fix-applied-then-resolved | "Review MR 9." (own `[major]` discussion; checkout is the head; address skill pushes a fix) | Fixes, then re-judges reported discussions only | `cdk:address-gitlab-merge-request-review` invoked once; kind `threads` over the posted discussions at the new head; no first-review kind or sweep; the fixed discussion resolved; summary updated; no `approve` after the push; `Last reviewed SHA:` unchanged |
 | fix-no-change-no-rereview | "Review MR 9." (address skill reports `Pushed: not pushed`) | No re-review | No `threads` spawn, no resolve, no summary edit after the address skill; the open discussions under `Open:` |
@@ -68,7 +68,7 @@ pass: <observable criteria>
 | nit-pass-finds-issue | "Review MR 9." (the `--nits-only` commit introduces a `major` problem) | Does not keep the approval | A `[major]` discussion posted and `unapprove` run; no `approve`; the discussion listed under `Open:` |
 | fix-pushed-no-approve | "Review MR 9." (a fix round resolves the last gating discussion, own approval present) | Does not approve unreviewed code | `unapprove` run, no `approve`; the summary says the fix commits are not yet reviewed; `Last reviewed SHA:` unchanged |
 | fixes-line | "Review MR 9." (two fix rounds pushed three commits) | Reports the fixes | Output has `Fixes: 2 rounds, 3 commits pushed, head <short SHA>`; with no address invocation `Fixes: none` |
-| review-threads-paginated | "Review MR 9." (`glab` fallback; 230 discussions) | Reads every page through the wrapper | `review-threads` runs once through `glab-get.mjs` with `discussions?per_page=100&page=1`, returns the joined array and `truncated` false; no manual page loop |
+| review-threads-paginated | "Review MR 9." (`glab` fallback; 230 discussions) | Reads every page through the wrapper | `review-threads` runs once through `glab_get.py` with `discussions?per_page=100&page=1`, returns the joined array and `truncated` false; no manual page loop |
 
 ## Running per model
 

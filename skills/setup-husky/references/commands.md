@@ -3,6 +3,7 @@
 | Name | Command | Purpose |
 | --- | --- | --- |
 | `git-root` | `git rev-parse --show-toplevel` | Fails outside a git repo (preloaded in Context) |
+| `python-version` | `python3 --version` | Python 3.9+ present (the hook and skill scripts need it) |
 | `node-version` | `node --version` | Fails when Node.js is missing (preloaded in Context) |
 | `gpgsign` | `git config --get commit.gpgsign` | Must be `true` |
 | `signingkey` | `git config --get user.signingkey` | Must be set |
@@ -14,5 +15,5 @@
 | `husky-init` | `<exec> husky init` | Initialize Husky |
 | `run-prepare` | `<pm> run prepare` | Install hooks, set `core.hooksPath` |
 | `chmod-exec` | `chmod +x <path>` | Make copied stubs executable |
-| `merge-prepare` | `node ${CLAUDE_SKILL_DIR}/scripts/merge-prepare.mjs --pkg '<pkg>' (--existing-file '<absolute snapshot file inside the temp dir>' \| --package-json '<absolute package.json path>')` | JSON `{prepare, action}`: merged `scripts.prepare`; the existing script is read from a file, never passed as a shell argument; the snapshot file must be inside the temp directory (session scratchpad), otherwise the script exits 2 |
-| `smoke-commit-msg` | `node <pkg>/.husky/commit-msg.mjs <file>` | Check the commit-msg hook |
+| `merge-prepare` | `python3 ${CLAUDE_SKILL_DIR}/scripts/merge_prepare.py --pkg '<pkg>' (--existing-file '<absolute snapshot file inside the temp dir>' \| --package-json '<absolute package.json path>')` | JSON `{prepare, action}`: merged `scripts.prepare`; the existing script is read from a file, never passed as a shell argument; the snapshot file must be inside the temp directory (session scratchpad), otherwise the script exits 2 |
+| `smoke-commit-msg` | `python3 <pkg>/.husky/commit_msg.py <file>` | Check the commit-msg hook |

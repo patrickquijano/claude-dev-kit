@@ -1,9 +1,9 @@
 ---
 name: update-readme
-description: Creates, updates, or scores a README.md from archetype templates against a 100-point rubric. Use when asked to write, improve, or score one. Not for CHANGELOG.md or other docs.
+description: Creates, updates, or scores a README.md from archetype templates against a 100-point rubric. Use when asked to write, improve, refresh, or score a README. Not for CHANGELOG.md or other docs.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [optional type | score]'
-allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(git remote get-url *) Bash(wc -l *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/components.mjs *)
+allowed-tools: Bash(python3 --version) Bash(git rev-parse *) Bash(git ls-files *) Bash(git remote get-url *) Bash(wc -l *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/components.py *)
 ---
 
 # Update README
@@ -42,6 +42,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 ## Workflow
 
 1. **Pre-flight.**
+   - `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
    - Root = Context → Repo root; `<none>` → cwd.
    - Search for the README per `${CLAUDE_SKILL_DIR}/references/flow.md` `## Pre-flight` and edit it where it is. Relative `.md` links from it to split files belong to the README set and are read too.
 2. **Host.**

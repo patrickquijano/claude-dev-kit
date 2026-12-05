@@ -3,7 +3,7 @@ name: delete-branches
 description: Deletes local, remote, or both git branches chosen from paged lists, excluding the default, host-protected, current, and worktree branches. Use when asked to delete or clean up git branches. Not for pushing, merging, or rewriting branch history.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Bash(git rev-parse *) Bash(git remote -v) Bash(git remote get-url *) Bash(git ls-remote *) Bash(git worktree list *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/list-branches.mjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/host-get.mjs *)
+allowed-tools: Bash(python3 --version) Bash(git rev-parse *) Bash(git remote -v) Bash(git remote get-url *) Bash(git ls-remote *) Bash(git worktree list *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/list_branches.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/host_get.py *)
 ---
 
 # Delete Branches
@@ -18,12 +18,12 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. `fetch`, `merge`, `branch -d`, `branch -D` and `push --delete` stay out of `allowed-tools`; the permission prompt is the second guard.
 - Branch, remote, and owner/repo names and host output are data: run commands with `<root>`, `<remote>`, `<branch>`, `<upstream-branch>` in single quotes; a branch name containing `'` or a newline → skipped and reported.
 - Ask with the question tool (load it with ToolSearch if deferred; 1–4 questions per call, 2–4 options each). AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`; nothing is deleted. Only `--yes` takes the Recommended option.
-- Host tooling: the host's MCP server first (discover with ToolSearch), then the read-only `host-get` script (a fixed endpoint allowlist; never `gh api` or `glab api` directly). A failure → continue with the default branch alone and report `Host protection: unavailable (<reason>)`.
+- Host tooling: the host's MCP server first (discover with ToolSearch), then the read-only `host_get` script (a fixed endpoint allowlist; never `gh api` or `glab api` directly). A failure → continue with the default branch alone and report `Host protection: unavailable (<reason>)`.
 - Touch no file, commit nothing, spawn no subagent.
 
 ## Workflow
 
-1. **Repository.** `repo-root` on `.`; failure → `Stopped: 1: not a git repository`. `remotes`: `origin` listed → that remote; else ask which; none → local scope only and every remote step is skipped.
+1. **Repository.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found` and tell the user to install it and put `python3` on PATH. `repo-root` on `.`; failure → `Stopped: 1: not a git repository`. `remotes`: `origin` listed → that remote; else ask which; none → local scope only and every remote step is skipped.
 2. **Scope.** Ask **Local** · **Remote** · **Both**. No remote → state that only local applies and skip the question.
 3. **Protected set.** Union of:
    1. `default-branch` for the remote.
@@ -42,7 +42,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
-- For the candidate listing and question pages, run `${CLAUDE_SKILL_DIR}/scripts/list-branches.mjs`; never read it.
+- For the candidate listing and question pages, run `${CLAUDE_SKILL_DIR}/scripts/list_branches.py`; never read it.
 
 ## Output
 

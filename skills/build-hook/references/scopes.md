@@ -8,14 +8,14 @@ Where a hook lives per scope.
 | Project | `<repo>/.claude/settings.json` | `<repo>/.claude/hooks/`   |
 | User    | `~/.claude/settings.json`      | `~/.claude/hooks/`        |
 
-- Exec-form `args` path per scope is in the first block; `<e>` is the event name in kebab-case; one script per event per scope. Every config has a root `hooks` key.
+- Exec-form `args` path per scope is in the first block; `<e>` is the event name in snake_case; one script per event per scope. Every config has a root `hooks` key.
 - Unknown plugin dir → ask; `--yes` → `Result: stopped`, `Stopped: 2: no input`. Print the resolved paths before the write; field names and matchers come from the fetched reference.
 - User scope: `~` in `args` only when the fetched reference documents that exec form expands it.
 
 ```text
-Plugin:  ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/<e>.mjs
-Project: ${CLAUDE_PROJECT_DIR}/.claude/hooks/<e>.mjs
-User:    <absolute home path>/.claude/hooks/<e>.mjs
+Plugin:  ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/<e>.py
+Project: ${CLAUDE_PROJECT_DIR}/.claude/hooks/<e>.py
+User:    <absolute home path>/.claude/hooks/<e>.py
 ```
 
 ```json
@@ -27,8 +27,8 @@ User:    <absolute home path>/.claude/hooks/<e>.mjs
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/<e>.mjs"],
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/<e>.py"],
             "timeout": 30
           }
         ]

@@ -3,7 +3,7 @@ name: setup-linters
 description: Sets up linters per repo file type at verified versions, with configs, ignores, and only the rule disables a present formatter's docs list. Use only when the user explicitly asks to set up linters. Not for formatters.
 compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(command -v *) Bash(npm view *) Bash(brew info *) Bash(node --version) Bash(php --version) Bash(dotnet --version) Bash(python3 --version) Bash(go version) Bash(node ${CLAUDE_SKILL_DIR}/scripts/pm-detect.mjs *) WebFetch(domain:pypi.org) WebFetch(domain:repo.packagist.org) WebFetch(domain:api.nuget.org) WebFetch(domain:proxy.golang.org)
+allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(command -v *) Bash(npm view *) Bash(brew info *) Bash(node --version) Bash(php --version) Bash(dotnet --version) Bash(python3 --version) Bash(go version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/pm_detect.py *) WebFetch(domain:pypi.org) WebFetch(domain:repo.packagist.org) WebFetch(domain:api.nuget.org) WebFetch(domain:proxy.golang.org)
 disable-model-invocation: true
 ---
 
@@ -43,7 +43,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Context Repo root `<none>` → stop ("not a git repository"). Work from the git root.
+1. **Pre-flight.** `python-version` fails or reports below 3.9 → stop ("Python 3.9+ is required for the skill scripts and python3 was not found") and tell the user to install it and put `python3` on PATH. Context Repo root `<none>` → stop ("not a git repository"). Work from the git root.
 2. **Detect.** Spawn the analyst (detect); keep `File types`, `Uncovered`, `Lists`, `Filled roles`, `Unfilled roles`, `Ignore candidates`. `Gaps` → ask, respawn once. Unavailable or malformed → detect inline (`flow.md` `## Spawn briefs`). A filled linter role keeps its tool; a type absent from `tools.md` → ask for a tool name.
 3. **Formatters present.** Glob the formatter configs (`flow.md` `## Formatters present`). One → load `formatter-conflicts.md` and plan its disables; several → ask which applies; none → disable nothing.
 4. **Choose linters.** One candidate → use it; several → `multiSelect` question (`flow.md` `## Choose tools`).
@@ -63,7 +63,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For configs, check commands, and YAML alignment (steps 8-10), see `${CLAUDE_SKILL_DIR}/references/configs.md`.
 - For the formatter-specific rule disables and conflict checks (steps 3, 8, 10), read `${CLAUDE_SKILL_DIR}/references/formatter-conflicts.md` when a formatter is present.
 - For the plan, formatter detection, tool choice, package-manager rules, installs, the resolve pass (steps 3, 4, 5, 6, 7, 10, 11), and spawn briefs (steps 2, 6, 10), see `${CLAUDE_SKILL_DIR}/references/flow.md`.
-- For the package-dir and manager detector (step 5; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/pm-detect.mjs`.
+- For the package-dir and manager detector (step 5; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/pm_detect.py`.
 - For ignore syntax and candidate paths (step 9), see `${CLAUDE_SKILL_DIR}/references/ignores.md`.
 - For test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when a step asks a decision question.
