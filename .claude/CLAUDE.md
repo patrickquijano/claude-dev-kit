@@ -10,7 +10,7 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 - Plugin hooks: `hooks/hooks.json` → one entry script per event in `hooks/scripts/`, logic in `hooks/scripts/lib/`. Event behavior and error policy: `.claude/rules/hooks.md`.
 - Tests: `tests/unit/` and `tests/integration/`. Rules `.claude/rules/tests.md`, `.claude/rules/es-modules.md`.
 - Project Claude config: the `.claude/settings.json` `PostToolUse` hook runs `claude plugin validate --strict .` (via `.claude/hooks/post-tool-use.mjs`) after Claude edits a plugin component. `PreToolUse` (`pre-tool-use.mjs`, matcher `Bash`) gates `git commit`: a header over `.commitlintrc.json` `header-max-length` or a hook, signing, or amend bypass (`--no-verify`, `-n`, `HUSKY=0`, `core.hooksPath`, `commit.gpgsign=false`) exits 2.
-- LSP: `jsconfig.json` (checkJs off) gives tsserver one project across `.mjs` files; `typescript-lsp` is enabled in `.claude/settings.json`; the unshipped local marketplace `.claude/lsp-marketplace` (`cdk-lsp-servers`: marksman, yaml-language-server) is registered per developer in the gitignored `.claude/settings.local.json` (a `directory` source pointing at that folder plus an `enabledPlugins` entry `cdk-lsp-servers@cdk-lsp`); the two servers are brew-installed system tools.
+- LSP: `jsconfig.json` (checkJs off) gives tsserver one project across `.mjs` files; `typescript-lsp` is enabled in `.claude/settings.json`; the unshipped local marketplace `.claude/lsp-marketplace` (`cdk-lsp-servers`: marksman, yaml-language-server) is gitignored and kept per developer, registered in the gitignored `.claude/settings.local.json` (a `directory` source pointing at that folder plus an `enabledPlugins` entry `cdk-lsp-servers@cdk-lsp`); the two servers are brew-installed system tools.
 - Git hooks (Husky): `.husky/` + `.commitlintrc.json` enforce `.claude/rules/git.md`; canonical copies in `skills/setup-husky/assets/`, sync rule in `.claude/rules/git-hooks.md`.
 - CI: `.github/workflows/`: lint, test, and audit on PRs to `main`; the release on a `vX.Y.Z` tag push; weekly Dependabot update PRs.
 - Release policy: rules `.claude/rules/release.md`.
@@ -26,7 +26,7 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 - Repo format-lint hook smoke test: `echo '{}' | CLAUDE_PROJECT_DIR=$PWD node hooks/scripts/stop.mjs` (no output when no covered file changed since its last run)
 - Commit-gate hook smoke test: `echo '{"tool_input":{"command":"git commit -m \"<73-char header>\""}}' | CLAUDE_PROJECT_DIR=$PWD node .claude/hooks/pre-tool-use.mjs` (exit 2 and one stderr line; exit 0 for a header within `.commitlintrc.json` `header-max-length`)
 - Validate hook smoke test: `echo '{"tool_input":{"file_path":"'"$PWD"'/.claude-plugin/plugin.json"}}' | CLAUDE_PROJECT_DIR=$PWD node .claude/hooks/post-tool-use.mjs` (exit 0 and no output when valid)
-- LSP check: `node --test tests/integration/.claude/lsp-config.test.mjs`, and `claude plugin validate --strict .claude/lsp-marketplace`
+- LSP check: `node --test tests/integration/.claude/lsp-config.test.mjs`
 
 ## Precedence
 

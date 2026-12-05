@@ -21,6 +21,7 @@ Thumbs.db
 .remember/
 graphify-out/
 .claude/prompts/
+.claude/lsp-marketplace/
 
 # Plugin eval output
 evals/results/
