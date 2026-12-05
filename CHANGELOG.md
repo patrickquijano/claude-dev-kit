@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.6] - 2026-12-05
+
+### Fixed
+
+- `/cdk:push-commits` now states that a current branch missing from `origin` is a normal case: a failing `upstream` check is expected, not a stop, and the push uses `push-upstream` to create the remote branch and set the upstream. The summary says when it creates the remote branch, and a new eval case, `new-branch-no-remote`, covers it.
+
 ## [0.12.5] - 2026-12-05
 
 ### Fixed
