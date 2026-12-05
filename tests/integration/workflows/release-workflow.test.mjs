@@ -132,15 +132,14 @@ describe('release.yml reuse', () => {
 });
 
 describe('tag-release.yml', () => {
-  test('runs on a plugin.json change on main and by dispatch', () => {
+  test('runs on every push to main and by dispatch', () => {
     // Arrange
     const on = tagRelease.slice(tagRelease.indexOf('on:'), tagRelease.indexOf('\npermissions:'));
     // Act
-    const checks = [/branches: \[main\]/, /paths: \[\.claude-plugin\/plugin\.json\]/, /workflow_dispatch:/].map((r) =>
-      r.test(on)
-    );
+    const checks = [/branches: \[main\]/, /workflow_dispatch:/].map((r) => r.test(on));
     // Assert
-    assert.deepEqual(checks, [true, true, true]);
+    assert.deepEqual(checks, [true, true]);
+    assert.equal(/paths:/.test(on), false);
   });
 
   test('grants write only to the tag and release jobs', () => {

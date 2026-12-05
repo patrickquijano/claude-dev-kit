@@ -165,7 +165,7 @@ Claude scores the existing `README.md` against the 100-point rubric and prints a
 
 User-facing changes need a new `Unreleased` entry in `CHANGELOG.md`. The version level comes from the branch commits: breaking = major, `feat` = minor, otherwise patch. While the major version is 0, a breaking change bumps minor and everything else bumps patch; standard SemVer applies from 1.0.0. A version bump needs your confirmation and happens only for a PR or MR: edit the version in `.claude-plugin/plugin.json`, then run `/cdk:update-changelog`.
 
-Releases: merging a change to the `plugin.json` version into `main` runs [`.github/workflows/tag-release.yml`](.github/workflows/tag-release.yml), which creates the annotated tag (`vX.Y.Z`) and calls [`.github/workflows/release.yml`](.github/workflows/release.yml). That workflow publishes the GitHub release from the version's `CHANGELOG.md` section (a prerelease when the tag has a `-` suffix). Pushing a version tag by hand also runs `release.yml`.
+Releases: every push to `main` runs [`.github/workflows/tag-release.yml`](.github/workflows/tag-release.yml), which creates the annotated tag (`vX.Y.Z`) for the `plugin.json` version unless it exists, then calls [`.github/workflows/release.yml`](.github/workflows/release.yml). That workflow publishes the GitHub release from the version's `CHANGELOG.md` section (a prerelease when the tag has a `-` suffix). Pushing a version tag by hand also runs `release.yml`.
 
 Breaking changes (mark the commit with `!`): renaming or removing a skill, slash command, or agent; changing a skill's arguments or required inputs, or an agent's `## Return` format callers parse; a hook that newly blocks, or a change to what it blocks; raising the minimum tool versions in Compatibility.
 
