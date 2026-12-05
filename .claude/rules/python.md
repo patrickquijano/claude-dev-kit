@@ -9,7 +9,7 @@ Exemplar: `skills/switch-branch/scripts/branch_name.py` and `tests/unit/skills/s
 
 ## Scripts
 
-- Python 3.9+, stdlib only. Shebang `#!/usr/bin/env python3`, module docstring (purpose, CLI, exit codes), `from __future__ import annotations` first, type hints on every function, `snake_case.py` names (importable; a hyphenated Node name becomes `branch_name.py`).
+- Python 3.9+, stdlib only. Shebang `#!/usr/bin/env python3`, module docstring (purpose, CLI, exit codes), `from __future__ import annotations` first, type hints on every function, snake-case file names (importable; a hyphenated Node name becomes `branch_name.py`).
 - CLI via `argparse`; JSON or text output exactly as the replaced script printed it, so `commands.md` rows and callers keep working. Exit codes are unchanged.
 - Run commands with `subprocess.run([...], capture_output=True, text=True, timeout=N, check=False)` and an argument list; never `shell=True`, `eval`, or `exec`. Set an explicit `timeout`. Windows `.cmd` shims: resolve with `shutil.which` and pass the resolved path in the list.
 - Read and write text with `encoding="utf-8"` explicitly; write JSON with `ensure_ascii=False` only where the old script did. Use `pathlib`; never `os.system`.

@@ -10,7 +10,7 @@ const read = (rel) => readFileSync(join(root, rel), 'utf8');
 // Placeholders and names the rules mention on purpose without shipping them.
 const allowed = new Set(['MEMORY.md', 'husky.sh', 'AGENTS.md']);
 const skipPrefixes = ['-', 'http', '~', '@', 'origin/'];
-const fileLike = /\.(?:md|mjs|json|ya?ml|sh|js|toml)$|\/$|^\.?[\w-]+\/[\w./-]+$/;
+const fileLike = /\.(?:md|mjs|py|json|ya?ml|sh|js|toml)$|\/$|^\.?[\w-]+\/[\w./-]+$/;
 
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {
   cwd: root,
@@ -76,16 +76,16 @@ describe('project rules and repo skill evals reference real files', () => {
 
   test('the reference extractor finds a file name and skips a placeholder', () => {
     // Arrange
-    const text = 'See `lib/hook-io.mjs`, `<name>.md`, and `npm test`.';
+    const text = 'See `lib/hook_io.py`, `<name>.md`, and `npm test`.';
     // Act
     const found = references(text);
     // Assert
-    assert.deepEqual(found, ['lib/hook-io.mjs']);
+    assert.deepEqual(found, ['lib/hook_io.py']);
   });
 
   test('a stale path is reported as missing', () => {
     // Arrange
-    const ref = 'scripts/no-such-script.mjs';
+    const ref = 'scripts/no-such-script.py';
     // Act
     const found = exists(ref);
     // Assert
@@ -112,7 +112,7 @@ describe('project rules and repo skill evals reference real files', () => {
 
   test('a bare file name matches a nested file by suffix', () => {
     // Arrange
-    const ref = 'hook-io.mjs';
+    const ref = 'hook_io.py';
     // Act
     const found = exists(ref);
     // Assert
@@ -130,7 +130,7 @@ describe('project rules and repo skill evals reference real files', () => {
 
   test('a slashed suffix of a real path is reported as missing', () => {
     // Arrange
-    const ref = 'lib/hook-io.mjs';
+    const ref = 'lib/hook_io.py';
     // Act
     const found = exists(ref);
     // Assert
