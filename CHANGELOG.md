@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-05
+
 ### Changed
 
 - Merging to `main` now creates the annotated version tag and publishes the GitHub release automatically through GitHub Actions, so a release no longer needs a manual tag push; the release notes still come from the `CHANGELOG.md` section.
@@ -798,6 +800,7 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
 [unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.2...HEAD
+[0.12.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.0...v0.12.1
