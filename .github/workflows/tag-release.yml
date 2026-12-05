@@ -4,7 +4,6 @@ name: Tag Release
 on:
   push:
     branches: [main]
-    paths: [.claude-plugin/plugin.json]
   workflow_dispatch:
     inputs:
       sha:
