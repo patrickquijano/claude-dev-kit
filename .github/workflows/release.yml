@@ -45,7 +45,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Install pytest
-        run: pipx install pytest==9.1.1
+        run: pipx install pytest==9.2.0
 
       - name: Test
         run: npm test
