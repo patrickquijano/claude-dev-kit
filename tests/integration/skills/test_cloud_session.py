@@ -23,7 +23,8 @@ REST_SKILLS = [
     "review-github-pull-request",
     "update-changelog",
 ]
-ALL_CLOUD_SKILLS = sorted(STOP_SKILLS + REST_SKILLS)
+NOTE_SKILLS = ["switch-branch"]
+ALL_CLOUD_SKILLS = sorted(STOP_SKILLS + REST_SKILLS + NOTE_SKILLS)
 GRANT = "Bash(printenv CLAUDE_CODE_REMOTE)"
 BANNED = re.compile(r"gh (pr|issue|repo|project|auth) |graphql", re.IGNORECASE)
 
@@ -80,7 +81,7 @@ class TestCloudSessionRules:
         assert rows != []
         assert banned == []
 
-    @pytest.mark.parametrize("name", ["push-commits", "push-tags", "create-git-tag"])
+    @pytest.mark.parametrize("name", ["push-commits", "push-tags", "create-git-tag", "switch-branch"])
     def test_a_cloud_probe_row_exists_where_the_skill_branches_on_it(self, name):
         # Arrange
         commands = commands_text(name)

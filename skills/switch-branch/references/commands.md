@@ -2,6 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
+| `cloud` | `printenv CLAUDE_CODE_REMOTE` | `true` = a Claude cloud session: no push; empty or a failure = not cloud |
 | `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `inside-work-tree` | `git rev-parse --is-inside-work-tree` | Fails outside a git repo |
 | `status` | `git status` | Shows rebase, merge, cherry-pick |

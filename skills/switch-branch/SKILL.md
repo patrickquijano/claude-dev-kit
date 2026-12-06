@@ -3,7 +3,7 @@ name: switch-branch
 description: Derives a Conventional Branch name from the input, or from the commits and changes when none is given, switches to that new branch, and pushes it. Use when asked to move changes to a new branch, branch off, or start a branch from current work. Not for committing or opening a PR.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [branch name or description]'
-allowed-tools: Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/branch_name.py *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(git show-ref *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git rev-list *) Bash(git remote get-url *)
+allowed-tools: Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/branch_name.py *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(git show-ref *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git rev-list *) Bash(git remote get-url *) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Switch Branch
@@ -19,6 +19,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Cloud session: run `cloud`; `true` → a cloud session's git proxy accepts pushes only to the session's own branch, so step 5 offers no push, step 6 skips it, and `Open:` says `not pushed: a cloud session pushes only its own branch`. Any other output or a failure changes nothing.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Ask what the input and repo cannot answer. AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option (the Flags rule sets this skill's push exception).
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Here the push is skipped (`not pushed`) and an unanswerable `Question` → `Result: stopped`. Only a flag the user passed counts; never add one, except the next rule.
