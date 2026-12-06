@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-06
+
+### Changed
+
+- GitHub Actions: `lint.yml` and `release.yml` now install `ruff` 0.17.6 and `pytest` 9.2.0, matching `requirements-dev.txt`, and use `actions/setup-node` v7.2.0; no skill, agent, or hook behavior changes.
+
 ## [0.13.0] - 2026-12-05
 
 ### Changed

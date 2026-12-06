@@ -37,8 +37,8 @@ jobs:
 
       - name: Install ruff and pytest
         run: |
-          pipx install ruff==0.16.9
-          pipx install pytest==9.1.1
+          pipx install ruff==0.17.6
+          pipx install pytest==9.2.0
 
       - name: Install yamlfmt
         env:
