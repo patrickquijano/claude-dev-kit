@@ -16,6 +16,7 @@ def repo(tmp_path):
     env = {
         **os.environ,
         "HOME": str(tmp_path),
+        "CLAUDE_CODE_REMOTE": "",
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_AUTHOR_NAME": "t",

@@ -2,9 +2,10 @@
 """Check that git commit signing is configured.
 
 Checks a key, the SSH allowed signers file with that key, and gpgsign when `.husky/` exists.
+In a Claude cloud session (`CLAUDE_CODE_REMOTE=true`, which has no signing key) a failed check is a warning, not a stop.
 
 CLI: `--root <dir>` (default the current directory), JSON on stdout.
-Exit 0 = ok; 1 = a check failed. Reads git config and files only.
+Exit 0 = ok or cloud warning; 1 = a check failed. Reads git config, the environment, and files only.
 """
 
 from __future__ import annotations
@@ -76,6 +77,7 @@ class Deps:
     exists: Callable[[str], bool] = _exists
     home: str = field(default_factory=lambda: str(Path.home()))
     log: Callable[[str], None] = print
+    cloud: Callable[[], bool] = lambda: os.environ.get("CLAUDE_CODE_REMOTE") == "true"
 
 
 def signing_public_key(key: str, deps: Deps) -> str | None:
@@ -102,7 +104,7 @@ def check_signing(
 ) -> dict[str, Any]:
     """Return `{ok, errors}` from the `git config --get` values (empty = unset).
 
-    `husky` is true when `.husky/` exists.
+    `husky` is true when `.husky/` exists. In a cloud session the errors come back as `warnings` with `ok` true.
     """
     errors: list[dict[str, str]] = []
     if not key:
@@ -125,6 +127,8 @@ def check_signing(
     if husky and gpgsign != "true":
         message = ".husky/ exists but commit.gpgsign is not true"
         errors.append(_fail("gpgsign-off", message, "set commit.gpgsign to true"))
+    if errors and deps.cloud():
+        return {"ok": True, "cloud": True, "errors": [], "warnings": errors}
     return {"ok": not errors, "errors": errors}
 
 

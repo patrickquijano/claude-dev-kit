@@ -11,7 +11,7 @@ HOME = "/stub-home"
 
 
 def files(mapping):
-    return mod.Deps(home=HOME, read_file=lambda f: mapping.get(f))
+    return mod.Deps(cloud=lambda: False, home=HOME, read_file=lambda f: mapping.get(f))
 
 
 def codes(result):
@@ -50,6 +50,49 @@ class TestSigningPublicKey:
         result = mod.signing_public_key("/keys/ssh-key", deps)
         # Assert
         assert result == "other"
+
+
+class TestCheckSigningInCloud:
+    def test_turns_a_missing_key_into_a_warning(self):
+        # Arrange
+        deps = mod.Deps(cloud=lambda: True, home=HOME, read_file=lambda _f: None)
+        # Act
+        result = mod.check_signing(deps, key="", fmt="")
+        # Assert
+        assert (result["ok"], result["cloud"], result["errors"]) == (True, True, [])
+        assert [w["code"] for w in result["warnings"]] == ["no-signing-key"]
+
+    def test_turns_a_missing_signers_file_into_a_warning(self):
+        # Arrange
+        deps = mod.Deps(cloud=lambda: True, home=HOME, read_file=lambda _f: None)
+        # Act
+        result = mod.check_signing(deps, key=PUB, fmt="ssh", signers_file="/keys/allowed")
+        # Assert
+        assert (result["ok"], [w["code"] for w in result["warnings"]]) == (True, ["signers-file-missing"])
+
+    def test_adds_no_cloud_keys_when_nothing_failed(self):
+        # Arrange
+        deps = mod.Deps(cloud=lambda: True, home=HOME, read_file=lambda _f: None)
+        # Act
+        result = mod.check_signing(deps, key="ABCDEF", fmt="")
+        # Assert
+        assert result == {"ok": True, "errors": []}
+
+    def test_still_fails_a_missing_key_outside_cloud(self):
+        # Arrange
+        deps = mod.Deps(cloud=lambda: False, home=HOME, read_file=lambda _f: None)
+        # Act
+        result = mod.check_signing(deps, key="", fmt="")
+        # Assert
+        assert (result["ok"], codes(result)) == (False, ["no-signing-key"])
+
+    def test_still_fails_gpgsign_off_outside_cloud(self):
+        # Arrange
+        deps = mod.Deps(cloud=lambda: False, home=HOME, read_file=lambda _f: None)
+        # Act
+        result = mod.check_signing(deps, key="ABCDEF", fmt="", husky=True, gpgsign="false")
+        # Assert
+        assert (result["ok"], codes(result)) == (False, ["gpgsign-off"])
 
 
 class TestCheckSigning:
@@ -102,6 +145,7 @@ class TestCheckSigning:
 def run(config, **extra):
     out = []
     deps = mod.Deps(
+        cloud=lambda: False,
         git=lambda _root, key: config.get(key, ""),
         read_file=lambda _f: None,
         exists=lambda _p: False,
@@ -156,7 +200,7 @@ class TestMain:
     def test_prints_compact_json(self):
         # Arrange
         out = []
-        deps = mod.Deps(git=lambda _r, _k: "K", exists=lambda _p: False, home=HOME, log=out.append)
+        deps = mod.Deps(cloud=lambda: False, git=lambda _r, _k: "K", exists=lambda _p: False, home=HOME, log=out.append)
         # Act
         mod.main(["--root", "/repo"], deps)
         # Assert
@@ -166,7 +210,12 @@ class TestMain:
     def test_runs_git_against_the_root(self, argv):
         # Arrange
         roots = []
-        deps = mod.Deps(git=lambda root, _k: roots.append(root) or "K", exists=lambda _p: False, log=lambda _t: None)
+        deps = mod.Deps(
+            cloud=lambda: False,
+            git=lambda root, _k: roots.append(root) or "K",
+            exists=lambda _p: False,
+            log=lambda _t: None,
+        )
         # Act
         mod.main(argv, deps)
         # Assert
