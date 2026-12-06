@@ -4,7 +4,7 @@ Claude Code plugin providing a development kit — skills, custom agents, and ho
 
 Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pull requests, reviews, releases) plus skill, README, and CLAUDE.md authoring with scored rubrics, so Claude follows the same conventions in every repository.
 
-> **Status:** pre-1.0 (v0.13.1). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
+> **Status:** pre-1.0 (v0.13.2). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 - [Compatibility](#compatibility)
 - [Install](#install)
@@ -184,10 +184,8 @@ Breaking changes (mark the commit with `!`): renaming or removing a skill, slash
 npm install                        # also installs Husky git hooks via prepare
 npm run format
 pip install -r requirements-dev.txt # ruff and pytest for the Python scripts
-npm run lint                       # eslint, ruff, markdownlint-cli2, yamllint, yamlfmt, prettier
-npm test                           # Node policy tests (node:test), then pytest
-npm run test:node
-npm run test:py
+npm run lint                       # ruff, markdownlint-cli2, yamllint, yamlfmt, prettier
+npm test                           # pytest: script tests and Markdown policy tests
 npm run audit
 claude plugin validate --strict .
 claude plugin eval .               # LLM-graded eval suite in evals/; manual only, not run by hooks
