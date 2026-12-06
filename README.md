@@ -197,6 +197,7 @@ claude --plugin-dir .              # test local checkout
 - Commits: signed, Conventional Commits subject only, ≤72 characters. Husky `commit-msg` runs commitlint; check a message with `npx commitlint --edit <file>`.
 - Branches: `<type>/<short-description>`. Never bypass hooks with `--no-verify`.
 - CI: pull requests to `main` run [`.github/workflows/lint.yml`](.github/workflows/lint.yml) (`npm run lint`, `npm test`, and `npm run audit`, with `ruff` 0.17.6, `pytest` 9.2.0, `yamllint` 1.38.0, and `yamlfmt` v0.21.0).
+- Standards: the Python rules ([`python.md`](.claude/rules/python.md), [`tests.md`](.claude/rules/tests.md)) and the plugin rules ([`plugin.md`](.claude/rules/plugin.md)) are checked by `ruff`, `pytest`, and `claude plugin validate --strict .`.
 - Open pull requests with the [default template](.github/pull_request_template.md).
 
 ## Support
