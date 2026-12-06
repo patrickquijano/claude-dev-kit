@@ -108,7 +108,7 @@ class TestBuildSkillStandards:
         # Act
         found = [
             has_line(EVALS, baseline),
-            *(any(line.startswith(f"| {id} |") for line in EVALS.split("\n")) for id in ids),
+            *(any(line.startswith(f"| {skill_id} |") for line in EVALS.split("\n")) for skill_id in ids),
         ]
         # Assert
         assert found == [True] * 8

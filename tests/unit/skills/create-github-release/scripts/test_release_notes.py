@@ -141,8 +141,10 @@ class TestMerge:
         # Assert
         assert [result["kept"], result["merged"]] == [
             ["### Contributors\n\n- @someone"],
-            "A\n\n<!-- changelog:start -->\n### Added\n\n- new\n<!-- changelog:end -->\n\n"
-            "### Contributors\n\n- @someone\n\nB\n",
+            (
+                "A\n\n<!-- changelog:start -->\n### Added\n\n- new\n<!-- changelog:end -->\n\n"
+                "### Contributors\n\n- @someone\n\nB\n"
+            ),
         ]
 
     def test_keeps_a_prose_line_inside_the_block_unless_the_notes_already_hold_it(self):

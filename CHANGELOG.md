@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-06
+
+### Changed
+
+- Repository tooling and project rules only; no skill, agent, or hook behavior changes.
+- `.claude/rules/python.md` now records the Python standards the repo follows (PEP 8, PEP 257, PEP 484 and 585 typing on 3.9, the Ruff rule families, pytest strict mode, and the Python 3.9 and 3.10 end-of-life dates), and `.claude/rules/plugin.md` now records the Claude Code plugin and marketplace rules (manifest, layout, paths, reserved names, validation).
+- Rule conflicts fixed: `plugin.md` named a validator agent that this repo does not have and now uses `claude plugin validate --strict .`, the test rules live only in `tests.md`, and leftover Node-migration wording is gone from `python.md`.
+- `ruff` now also checks the `A`, `FA`, `FURB`, `ISC`, `PIE`, `T10`, `TID`, `ERA`, `RET`, and `LOG` rule families, and pytest fails on an unregistered marker or a config typo.
+- Development dependencies upgraded: `audit-ci` 7.1.1, `markdownlint-cli2` 0.24.2, and `prettier` 3.10.2.
+
 ## [0.13.2] - 2026-12-06
 
 ### Changed
@@ -844,7 +854,13 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.2...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.3...HEAD
+[0.13.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.2...v0.13.3
+[0.13.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.1...v0.13.2
+[0.13.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.0...v0.13.1
+[0.13.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.6...v0.13.0
+[0.12.6]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.5...v0.12.6
+[0.12.5]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.4...v0.12.5
 [0.12.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.12.1...v0.12.2

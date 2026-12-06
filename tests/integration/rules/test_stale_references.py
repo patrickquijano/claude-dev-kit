@@ -42,7 +42,7 @@ KNOWN_PATHS = list(KNOWN)
 
 def exists(ref):
     """Only a bare name (a file or a lone directory such as `lib/`) may match by suffix; a slashed path is exact."""
-    bare = "/" not in (ref[:-1] if ref.endswith("/") else ref)
+    bare = "/" not in (ref.removesuffix("/"))
     return (
         ref in ALLOWED
         or Path(f"{ROOT}/{ref}").exists()

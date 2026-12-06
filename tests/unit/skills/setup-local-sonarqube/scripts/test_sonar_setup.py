@@ -823,7 +823,7 @@ class TestRenderCompose:
     @pytest.mark.parametrize("key", [None, "a;b"])
     def test_rejects_a_stack_without_a_key_or_with_an_unsafe_one(self, key):
         # Arrange
-        inputs = scanner_of(*CLI, **{"key": key})
+        inputs = scanner_of(*CLI, key=key)
         # Act / Assert
         with pytest.raises(ValueError, match="key"):
             mod.render_compose(**inputs)

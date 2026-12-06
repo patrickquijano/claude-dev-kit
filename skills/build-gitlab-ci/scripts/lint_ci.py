@@ -190,7 +190,7 @@ def _output(res: RunResult) -> str:
 
 
 def _chomp(text: str) -> str:
-    return text[:-1] if text.endswith("\n") else text
+    return text.removesuffix("\n")
 
 
 def _lint_via_api(d: Deps, root: str, content: str) -> dict[str, Any] | None:

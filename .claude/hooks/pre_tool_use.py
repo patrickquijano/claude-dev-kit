@@ -31,8 +31,8 @@ BYPASS = (
     (re.compile(r"(?:^|\s)--no-verify(?:\s|\Z)"), "--no-verify"),
     (re.compile(r"(?:^|\s)--no-gpg-sign(?:\s|\Z)"), "--no-gpg-sign"),
     (re.compile(r"(?:^|[\s;&|])HUSKY=0(?:\s|\Z)"), "HUSKY=0"),
-    (re.compile(r"core\.hookspath", re.I), "core.hooksPath"),
-    (re.compile(r"commit\.gpgsign\s*=\s*(?:false|0|no|off)\b", re.I), "commit.gpgsign=false"),
+    (re.compile(r"core\.hookspath", re.IGNORECASE), "core.hooksPath"),
+    (re.compile(r"commit\.gpgsign\s*=\s*(?:false|0|no|off)\b", re.IGNORECASE), "commit.gpgsign=false"),
 )
 
 

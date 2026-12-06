@@ -142,7 +142,7 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     if len(args.root) != 1 or not is_safe_path(args.root[0]):
         d.error("usage: components.py <absolute root matching ^[A-Za-z0-9._/-]+$ with no .. segment>")
         return 2
-    root = args.root[0][:-1] if args.root[0].endswith("/") else args.root[0]
+    root = args.root[0].removesuffix("/")
     d.log(collect(root, d) or "Components: none (not a plugin)")
     return 0
 

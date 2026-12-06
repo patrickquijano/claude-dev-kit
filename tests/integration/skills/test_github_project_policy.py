@@ -170,7 +170,7 @@ def mutation_operations(text):
     operations = []
     for part in text.split("mutation")[1:]:
         rest = re.sub(r"^\w+", "", part.lstrip(), count=1, flags=re.ASCII).lstrip()
-        if rest.startswith("(") or rest.startswith("{"):
+        if rest.startswith(("(", "{")):
             operations.append(rest)
     return operations
 
