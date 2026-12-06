@@ -23,7 +23,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Repository.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Path = the argument, else `.`. `repo-root`; failure → `Stopped: 1: not a git repository: <path>`.
+1. **Repository.** `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Path = the argument, else `.`. `repo-root`; failure → `Stopped: 1: not a git repository: <path>`.
 2. **Remote.** `current-branch` (fails when detached → skip). `branch-remote` set and not `.` → that remote, else `origin`. `remote-url` fails → `Stopped: 2: no remote`.
 3. **Diff.** `tag-diff`; code `remote-error` → `Stopped: 3: <message>`. Record `unpushed` and `mismatches`.
 4. **Nothing pending.** `unpushed` empty → `Result: nothing-to-do`, `Reason: no unpushed tags`; mismatches are still reported.

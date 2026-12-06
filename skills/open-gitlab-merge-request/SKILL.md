@@ -26,7 +26,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Tooling.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Parse `origin` into host and project path per `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`; no GitLab host → `Stopped: 1: no GitLab remote`. Then run the MCP host check; else run `auth`. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`.
+1. **Tooling.** `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Parse `origin` into host and project path per `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`; no GitLab host → `Stopped: 1: no GitLab remote`. Then run the MCP host check; else run `auth`. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`.
 2. **Target.** A URL (`/-/merge_requests/<iid>`) → host, project path, IID. An IID → project from `origin`. A branch, or none → create, but an open MR from `mr-for-branch` → update that MR, never create a second. Closed, merged, or locked → stop.
 3. **State** (create, or the update step 2 switches to when `mr-for-branch` finds an open MR). Warn on uncommitted changes. Branch not on the remote or ahead of it → push it at step 7.
 4. **Diff.** Create: `diff` and `commits` against `<default>` (the target branch). Update: `mr-diff` and `mr-files`. Empty → `Result: nothing-to-do`.

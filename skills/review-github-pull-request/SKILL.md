@@ -56,7 +56,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Check `auth-status`, `origin` is `github.com`, then `repo-view`; failure → stop. Per `${CLAUDE_SKILL_DIR}/references/resolve.md`.
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Check `auth-status`, `origin` is `github.com`, then `repo-view`; failure → stop. Per `${CLAUDE_SKILL_DIR}/references/resolve.md`.
 2. **Resolve.** Match a URL, number, or the branch's open PR; no match → `Result: nothing-to-do`. Closed or merged stops; draft blocks `APPROVE`. Then pick the mode per `${CLAUDE_SKILL_DIR}/references/threads.md` `## Mode`: first review, re-review (also the first run after an approval, which reviews only the changes since the approved SHA), or already approved (report `already approved`, `Result: nothing-to-do`, and stop).
 3. **Threads** per `${CLAUDE_SKILL_DIR}/references/threads.md`:
 

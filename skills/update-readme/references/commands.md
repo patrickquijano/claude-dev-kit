@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `repo-root` | `git rev-parse --show-toplevel` | Repo root; fail falls back to cwd (preloaded in Context) |
 | `tracked-files` | `git ls-files` | Tracked files; inline fallback of the step 3 analyst |
 | `remote-url` | `git remote get-url origin` | Host (github, gitlab, bitbucket, gitea, generic); inline fallback of the step 3 analyst |

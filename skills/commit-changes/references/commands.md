@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `check-signing` | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_signing.py` | JSON: `ok` or the failed signing checks (exit 1), run in the repo root |
 | `classify` | `python3 ${CLAUDE_SKILL_DIR}/scripts/classify_changes.py [--hints] [--paths <file>...]` | JSON: `path` small or analyzed, with reasons, run in the repo root |
 | `staged-names` | `git diff --cached --name-only` | Staged files |

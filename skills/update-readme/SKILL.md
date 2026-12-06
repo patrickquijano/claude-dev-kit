@@ -42,7 +42,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 ## Workflow
 
 1. **Pre-flight.**
-   - `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
+   - `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
    - Root = Context → Repo root; `<none>` → cwd.
    - Search for the README per `${CLAUDE_SKILL_DIR}/references/flow.md` `## Pre-flight` and edit it where it is. Relative `.md` links from it to split files belong to the README set and are read too.
 2. **Host.**

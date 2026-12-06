@@ -4,7 +4,7 @@
 
 | Name | Command | Purpose | MCP tool |
 | --- | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) | — |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) | — |
 | `auth-status` | `gh auth status` | Must succeed, else tell the user to run `gh auth login` | — |
 | `root` | `git rev-parse --show-toplevel` | Absolute repository root; the spec's `Target directory:` | — |
 | `origin` | `git remote get-url origin` | Repo of the working directory; also feeds `--remote` of the parse script | — |

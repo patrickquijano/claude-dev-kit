@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the status line script needs it; preloaded) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the status line script needs it; preloaded) |
 | `timestamp` | `date +%Y%m%d-%H%M%S` | Backup suffix |
 | `backup` | `cp <file> <file>.bak-<timestamp>` | Back up before a change |
 | `copy-asset` | `cp ${CLAUDE_SKILL_DIR}/assets/statusline.py <target>` | Create when no status line exists |

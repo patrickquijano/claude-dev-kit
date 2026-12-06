@@ -6,7 +6,7 @@ Rows use the plain `git <subcommand> …` form with the repository root as the w
 
 | Name | Command | Purpose | MCP tool |
 | --- | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) | — |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) | — |
 | `repo-root` | `git rev-parse --show-toplevel` | Repository root; failure = not a repository | — |
 | `current-branch` | `git symbolic-ref --short -q HEAD` | Current branch; failure = detached | — |
 | `branch-remote` | `git config --get 'branch.<branch>.remote'` | Remote the branch tracks; `.` = local | — |

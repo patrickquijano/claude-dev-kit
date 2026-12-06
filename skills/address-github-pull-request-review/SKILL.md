@@ -1,7 +1,7 @@
 ---
 name: address-github-pull-request-review
 description: Fixes and replies to review threads, review-body items, and failing checks on a GitHub PR. Use to address PR feedback, answer reviewer comments, or fix failing checks. Not for reviewing PRs or GitLab.
-compatibility: Claude Code only. Needs python3 (3.9+), git, and an authenticated gh CLI. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Needs python3 (3.12+), git, and an authenticated gh CLI. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | owner/repo#N | number] [--dry-run] [--nits-only]'
 allowed-tools: Read Grep Glob Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/parse_pr_ref.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr checks *) Bash(gh run view *) Bash(gh issue view *) Bash(gh repo view *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%G? *) Bash(git log --oneline -1 -- *) Bash(git rev-parse *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__issue_read mcp__plugin_github_github__get_me
 ---
@@ -45,7 +45,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
 ## Workflow
 
-0. **Input.** `python-version` fails or reports below 3.9 → `Stopped: 0: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Else follow `${CLAUDE_SKILL_DIR}/references/flow.md` `## Input`.
+0. **Input.** `python-version` fails or reports below 3.12 → `Stopped: 0: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Else follow `${CLAUDE_SKILL_DIR}/references/flow.md` `## Input`.
    - 0a. Parse the argument with the script; malformed or missing → ask (`--yes`: stop).
    - 0b. Check the PR state; closed or merged → stop.
    - 0c. Check that origin and the branch match the PR head; mismatched → stop.

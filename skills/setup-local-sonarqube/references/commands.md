@@ -4,7 +4,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `repo-root` | `git rev-parse --show-toplevel` | Repository root (preloaded in Context) |
 | `detect` | `python3 ${CLAUDE_SKILL_DIR}/scripts/sonar_setup.py detect --root <root> [--stack <maven\|gradle>]` | JSON `{key, name, stack, scanner, jdk, wrapper, exclusions, excluded, dropped, stop?, ask?}`: read-only stack detection per `flow.md` `## Stack`; `--stack` resolves an `ask`; one stderr line and exit 1 on error |
 | `compose` | `python3 ${CLAUDE_SKILL_DIR}/scripts/sonar_setup.py compose --root <root> [--stack <maven\|gradle>]` | Detects the stack, resolves the tags (at most once per day), writes `compose.sonar.yaml` and `.vscode/tasks.json`; JSON `{path, stack, services, server, scanner, tasks, taskLabels, dropped, stop?, ask?, tasksStop?}`; an existing `compose.sonar.yaml` is kept, with `existing` (`identical` or `differs`) and `diff` added; an `ask` writes nothing; `image tag unresolved` error → stop |

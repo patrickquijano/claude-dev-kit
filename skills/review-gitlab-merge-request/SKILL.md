@@ -2,7 +2,7 @@
 name: review-gitlab-merge-request
 description: 'Reviews one GitLab MR: resolves its own addressed threads, posts severity-labeled threads, and approves when none is unresolved. Use when asked to review a GitLab MR. Not for addressing MR feedback or GitHub PRs.'
 when_to_use: Use when asked to review, re-review, or approve a GitLab MR by URL, IID, or the current branch.
-compatibility: Claude Code only. Requires python3 (3.9+) and git; glab for commands with no MCP tool (compare-diff, approvals, summary-update) and as the fallback when the MCP host check fails. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Requires python3 (3.12+) and git; glab for commands with no MCP tool (compare-diff, approvals, summary-update) and as the fallback when the MCP host check fails. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [mr-url | iid]'
 allowed-tools: Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/filter_threads.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab mr diff *) Bash(glab mr list *) Bash(glab issue view *) Bash(glab auth status --help) Bash(glab mr view --help) Bash(glab mr diff --help) Bash(glab mr list --help) Bash(glab issue view --help) Bash(glab mr approve --help) Bash(glab mr unapprove --help) Bash(glab api --help) mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_repository_file mcp__plugin_gitlab_gitlab__get_work_item
 ---
@@ -58,7 +58,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
 ## Workflow
 
-1. **Pre-flight** (per `${CLAUDE_SKILL_DIR}/references/resolve.md` and `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`): `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
+1. **Pre-flight** (per `${CLAUDE_SKILL_DIR}/references/resolve.md` and `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`): `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
    - 1a. Parse `origin` into host and project path.
    - 1b. Run the MCP host check or `auth-status`.
    - 1c. Run `self`; no GitLab remote or no working tool → stop.

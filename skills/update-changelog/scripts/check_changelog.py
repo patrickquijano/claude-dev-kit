@@ -44,7 +44,7 @@ def _core(version: str) -> tuple[int, int, int]:
 
 def _compare(a: str, b: str) -> int:
     """Descending order compares major, minor, patch only; a pre-release sorts equal to its core."""
-    for x, y in zip(_core(a), _core(b)):
+    for x, y in zip(_core(a), _core(b), strict=True):
         if x != y:
             return x - y
     return 0

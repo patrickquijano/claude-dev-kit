@@ -32,7 +32,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Context Repo root `<none>` → stop ("not a git repository; initialize one first"). Work from the git root.
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Context Repo root `<none>` → stop ("not a git repository; initialize one first"). Work from the git root.
 2. **File types.** List `tracked-files` plus `untracked-files` (ignored files never count); map and count per type. No catalog entry → `uncovered` ([flow](${CLAUDE_SKILL_DIR}/references/flow.md)).
 3. **Existing config.** Read root `.editorconfig`; mark each type already configured and note nested configs ([flow](${CLAUDE_SKILL_DIR}/references/flow.md)).
 4. **Initialize.** Plan what is missing; step 6 writes it:

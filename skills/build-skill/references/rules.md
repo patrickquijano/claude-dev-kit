@@ -107,7 +107,7 @@ Same name at several levels: enterprise over personal (user) over project; plugi
 ## Fallbacks
 
 - No web → label rules "bundled snapshot", never guess.
-- No Python 3.9+ → walk the manual checklist below.
+- No Python 3.12+ → walk the manual checklist below.
 - Unknown plugin dir → ask.
 - Missing frontmatter → treat as a create.
 - Name collision → warn (plugin skills are namespaced with the plugin name).

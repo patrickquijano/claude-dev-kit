@@ -134,7 +134,7 @@ def gradient_color(percentage: float) -> str:
     index = min(math.floor(position), len(GRADIENT_STOPS) - 2)
     fraction = position - index
     start, end = GRADIENT_STOPS[index], GRADIENT_STOPS[index + 1]
-    r, g, b = (_js_round(a + (z - a) * fraction) for a, z in zip(start, end))
+    r, g, b = (_js_round(a + (z - a) * fraction) for a, z in zip(start, end, strict=True))
     return f"\x1b[38;2;{r};{g};{b}m"
 
 

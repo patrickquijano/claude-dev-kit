@@ -3,7 +3,7 @@
 | Name | Command | Purpose |
 | --- | --- | --- |
 | `git-root` | `git rev-parse --show-toplevel` | Repository root (preloaded in Context) |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `pm-detect` | `python3 ${CLAUDE_SKILL_DIR}/scripts/pm_detect.py --root <git root> [--cwd <dir>]` | JSON: package dir, manager, missing-package name |
 | `list-files` | `git ls-files --cached --others --exclude-standard` | Tracked and untracked files for detect (fallback) |
 | `runtime-probe` | `node --version`, `php --version`, `dotnet --version`, `python3 --version`, `go version` | Runtime for engine checks (fallback) |

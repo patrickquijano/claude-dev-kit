@@ -19,7 +19,6 @@ import os
 import posixpath
 import re
 import secrets
-import socket
 import subprocess
 import sys
 import time
@@ -203,7 +202,7 @@ def _fetch_text(url: str) -> str:
             return res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as err:
         raise RuntimeError(f"Docker Hub request failed: HTTP {err.code}") from err
-    except (urllib.error.URLError, socket.timeout, ConnectionError) as err:
+    except (TimeoutError, urllib.error.URLError, ConnectionError) as err:
         raise NetworkError(str(err)) from err
 
 

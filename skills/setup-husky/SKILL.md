@@ -40,7 +40,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → stop ("Python 3.9+ is required for the skill scripts and python3 was not found") and tell the user to install it and put `python3` on PATH. Repo root `<none>` → stop ("not a git repository"). Node version `<none>` → stop ("install Node.js").
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → stop ("Python 3.12+ is required for the skill scripts and python3 was not found") and tell the user to install it and put `python3` on PATH. Repo root `<none>` → stop ("not a git repository"). Node version `<none>` → stop ("install Node.js").
 2. **Package dir.** Per `package-manager.md` Package dir. `<pkg>` = package dir relative to the git root (`.` at root).
 3. **Package manager.** Per `package-manager.md` Detect; `<exec>` and the add command come from its Commands table.
 4. **package.json.** Missing → note it; create it per `package-manager.md` Missing package.json once the plan is printed.

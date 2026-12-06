@@ -26,7 +26,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Parse `origin` into host and project path per `gitlab-mapping.md`; no GitLab host → `Stopped: 1: no GitLab remote`. Run the MCP host check; else run `auth-status` before the first `glab` row. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`.
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Parse `origin` into host and project path per `gitlab-mapping.md`; no GitLab host → `Stopped: 1: no GitLab remote`. Run the MCP host check; else run `auth-status` before the first `glab` row. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`.
 2. **Resolve.** URL (`/-/merge_requests/<iid>`) → host, project path, IID from the URL; IID → the `origin` project; no argument → `mr-for-branch`. No open MR → `Result: nothing-to-do`.
 3. **Facts.** Read `mr-get` via MCP. Fill the gaps (`sha`, `source_project_id`, `target_project_id`, `force_remove_source_branch`) by running the `mr-get` Command, and read `merge-methods`; record each as `Fallbacks: <step>: MCP lacks <field>`.
 4. **Stop gates.** Closed, merged, locked, draft, or conflicts → stop and report; a checking status → re-read once, then stop. Table in `${CLAUDE_SKILL_DIR}/references/gates.md`.

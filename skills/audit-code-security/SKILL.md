@@ -1,7 +1,7 @@
 ---
 name: audit-code-security
 description: Audits a whole repo for exploitable security flaws and fixes confirmed ones. Use to run a security audit, hunt vulnerabilities, or check injection risks. Not for reviewing one branch diff.
-compatibility: Claude Code only. Requires git and Python 3.9 or newer (python3). Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Requires git and Python 3.12 or newer (python3). Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [--profile quick|standard|deep] [--range <a>..<b>] [path …]'
 allowed-tools: Read Glob Grep Edit(**/.cdk-security-audit/**) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/audit_records.py *) Bash(git rev-parse *)
 ---
@@ -34,7 +34,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`.
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`.
    - 1a. Run `init` (`commands.md`) with the profile, range, and path scope; it fails with `not ignored by git` → step 1b; any other failure → `Result: stopped`, `Stopped: 1: <first stderr line>`.
    - 1b. Safety stop: `init` reports `not ignored by git` → `Result: stopped`, `Stopped: 1: run directory not ignored by git`; never `--yes`-skipped.
    - 1c. `files` is 0 → `Result: nothing-to-do`; a non-zero `sensitive` count and the `<run>/scope.json` path go under `Open:`.

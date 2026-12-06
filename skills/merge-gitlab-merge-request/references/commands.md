@@ -4,7 +4,7 @@
 
 | Name | MCP tool (hint) | Command (`glab` fallback) | Purpose |
 | --- | --- | --- | --- |
-| `python-version` | — | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | — | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `auth-status` | — | `glab auth status --hostname <host>` | Before the first `glab` row; failure → tell the user to `glab auth login --hostname <host>` |
 | `origin` | — | `git remote get-url origin` | Host and project path, host must be GitLab |
 | `branch` | — | `git branch --show-current` | Current branch for the branch match |

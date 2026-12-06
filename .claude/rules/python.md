@@ -12,15 +12,15 @@ Exemplar: `skills/switch-branch/scripts/branch_name.py` and `tests/unit/skills/s
 Sources: [PEP 8](https://peps.python.org/pep-0008/), [PEP 257](https://peps.python.org/pep-0257/), [PEP 484](https://peps.python.org/pep-0484/), [PEP 585](https://peps.python.org/pep-0585/), the [Python Developer's Guide status of versions](https://devguide.python.org/versions/), and the [Ruff docs](https://docs.astral.sh/ruff/configuration/).
 
 - Style is whatever `ruff format` and `ruff check` accept (PEP 8 naming through the `N` rules; docstrings per PEP 257 start with one summary line). Do not hand-format against the formatter. The 2-sentence limit in `principles.md` covers comments, not module docstrings.
-- Annotate every function in scripts and hooks (tests are exempt; no `ANN` rule enforces it). Use built-in generics (`list[str]`, `dict[str, Any]`) and `X | None` in annotations only: `from __future__ import annotations` makes that valid on 3.9, but `isinstance`, runtime-evaluated aliases, and `cast` arguments still need `typing.Optional`/`Union`.
-- Python 3.9 reached end of life on 2025-10-31 and 3.10 on 2026-10-01. The floor stays 3.9 (`requires-python`, `target-version`, `run-python.sh`, README, skill pre-flight) until the user decides to raise it (the dev tools need 3.10+, since `pytest` 9.2 requires it, so 3.9 compatibility of the scripts is held by `target-version` and the `UP` rules, not by a 3.9 test run); raising it is a breaking change under `.claude/rules/release.md`. Never use a feature newer than the floor (`match`, `tomllib`, `str | None` at runtime, `zip(strict=)`).
+- Annotate every function in scripts and hooks (tests are exempt; no `ANN` rule enforces it). Use built-in generics (`list[str]`, `dict[str, Any]`) and `X | None` (PEP 604) everywhere; `from __future__ import annotations` stays first in every module so annotations are never evaluated at import. Use `datetime.UTC`, `TimeoutError`, and `zip(strict=True)` where `ruff` (`UP`, `B905`) asks.
+- The floor is Python 3.12 (raised from 3.9 in 0.14.0; 3.9 reached end of life on 2025-10-31 and 3.10 on 2026-10-01). It lives in `requires-python`, `target-version`, `hooks/run-python.sh`, the README, the skill pre-flight rows, and the CI Python version, and the dev tools and the scripts share it. Raising it again is a breaking change under `.claude/rules/release.md`. Never use a feature newer than the floor.
 - Ruff families in `pyproject.toml`: `E W F I B UP S SIM N C4 PT RUF A FA FURB ISC PIE T10 TID ERA RET LOG`. Add a family only when it reports zero violations or the same change fixes them; never add `noqa` or `ignore` entries to pass. The two `ignore` entries carry a reason in `pyproject.toml`.
 - pytest runs with `strict_markers` and `strict_config`: an unregistered marker or a config typo fails instead of passing silently.
 - Dev tools are exact pins (`requirements-dev.txt`, `lint.yml`, `release.yml`); change all pins together and install them in a virtual environment or `pipx`, never with `--break-system-packages`.
 
 ## Scripts
 
-- Python 3.9+, stdlib only. Shebang `#!/usr/bin/env python3`, module docstring (purpose, CLI, exit codes), `from __future__ import annotations` first, snake-case file names so the module is importable.
+- Python 3.12+, stdlib only. Shebang `#!/usr/bin/env python3`, module docstring (purpose, CLI, exit codes), `from __future__ import annotations` first, snake-case file names so the module is importable.
 - CLI via `argparse`; JSON or text output and exit codes are a contract with `commands.md` rows and callers: change them only as a breaking change.
 - Run commands with `subprocess.run([...], capture_output=True, text=True, timeout=N, check=False)` and an argument list; never `shell=True`, `eval`, or `exec`. Set an explicit `timeout`. Windows `.cmd` shims: resolve with `shutil.which` and pass the resolved path in the list.
 - Read and write text with `encoding="utf-8"` explicitly; write JSON with `ensure_ascii=False` only where the script already did. Use `pathlib`; never `os.system`.
@@ -33,9 +33,9 @@ Sources: [PEP 8](https://peps.python.org/pep-0008/), [PEP 257](https://peps.pyth
 
 ## Python prerequisite in a skill
 
-- A skill with a `scripts/*.py` runs `python3 --version` first (`commands.md` row `python-version`, `allowed-tools` entry `Bash(python3 --version)`). It stops when the command fails or reports below 3.9: `Result: stopped`, `Stopped: <step>: Python 3.9+ is required for the skill scripts and python3 was not found`, plus one line telling the user to install it and put `python3` on PATH. Place this in the skill's existing pre-flight step (or as its first step) in that skill's own stop format.
+- A skill with a `scripts/*.py` runs `python3 --version` first (`commands.md` row `python-version`, `allowed-tools` entry `Bash(python3 --version)`). It stops when the command fails or reports below 3.12: `Result: stopped`, `Stopped: <step>: Python 3.12+ is required for the skill scripts and python3 was not found`, plus one line telling the user to install it and put `python3` on PATH. Place this in the skill's existing pre-flight step (or as its first step) in that skill's own stop format.
 - Commands run `python3 ${CLAUDE_SKILL_DIR}/scripts/<name>.py ...`; `allowed-tools` lists `Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/<name>.py *)`.
-- Plugin hooks launch through `hooks/run-python.sh`, which prints one `cdk` line to stderr and exits 1 when no Python 3.9+ is found.
+- Plugin hooks launch through `hooks/run-python.sh`, which prints one `cdk` line to stderr and exits 1 when no Python 3.12+ is found.
 
 ## Tests
 

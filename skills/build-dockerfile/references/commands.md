@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `repo-root` | `git rev-parse --show-toplevel` | Repo root; fail falls back to cwd (preloaded in Context) |
 | `docker-check` | `command -v docker` | Whether docker is installed |
 | `build-check` | `docker build --check -f <Dockerfile> <context>` | Build checks only, no image (run by the reviewer, or inline when it is unavailable) |

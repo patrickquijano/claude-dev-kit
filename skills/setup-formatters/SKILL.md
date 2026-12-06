@@ -42,7 +42,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → stop ("Python 3.9+ is required for the skill scripts and python3 was not found") and tell the user to install it and put `python3` on PATH. Context Repo root `<none>` → stop ("not a git repository"). Work from the git root.
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → stop ("Python 3.12+ is required for the skill scripts and python3 was not found") and tell the user to install it and put `python3` on PATH. Context Repo root `<none>` → stop ("not a git repository"). Work from the git root.
 2. **Detect.** Spawn the analyst (detect); keep `File types`, `Uncovered`, `Lists`, `Filled roles`, `Unfilled roles`, `Package`, `Ignore candidates`. `Gaps` → ask, respawn once. Unavailable or malformed → detect inline (`flow.md` `## Spawn briefs`). A filled formatter role keeps its tool; a type absent from `tools.md` → ask for a tool name.
 3. **Choose formatter.** Per `flow.md` `## Choose tools`.
 4. **Package manager.** Only when an npm tool is installed or checked; run `pm-detect` (`commands.md`), ask on `unknown`; a missing `package.json` is only listed in the plan, and step 6 creates it (`package-manager.md` `## Missing package.json`).
