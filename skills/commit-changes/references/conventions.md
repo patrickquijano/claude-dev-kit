@@ -21,3 +21,4 @@ Host from `origin-url`; run the `commands.md` rows verbatim:
 
 - `check-signing` verifies the signing key, the SSH allowed signers file holding that key (for `gpg.format` = `ssh`), and `commit.gpgsign` = `true` when `.husky/` exists. Exit 1 → stop, tell the user each error's `fix`.
 - Commit, rebase, or hook fails on signing → stop, tell user the exact error line. Never edit signing config (git config, keys, allowed signers file) or retry unsigned.
+- Cloud session (`check-signing` prints `cloud: true`; the environment has `CLAUDE_CODE_REMOTE=true` and no signing key): its `warnings` are not a stop. Continue with the same plain `commit`, report each commit as `[signature: N]` (or whatever `verify-log` shows), and add `Open: unsigned commits (cloud session has no signing key)`. Outside cloud nothing changes: a failed check still stops.

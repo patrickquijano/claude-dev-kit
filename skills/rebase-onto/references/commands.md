@@ -5,7 +5,7 @@
 | `current-branch` | `git rev-parse --abbrev-ref HEAD` | Branch name; `HEAD` = detached (preloaded in Context) | — |
 | `status` | `git status` | Shows "rebase in progress" | — |
 | `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) | — |
-| `check-signing` | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_signing.py` | JSON: `ok` or the failed signing checks (exit 1) | — |
+| `check-signing` | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_signing.py` | JSON: `ok` or the failed signing checks (exit 1); in a cloud session the failures come back as `warnings` with `ok: true` and `cloud: true` (exit 0) | — |
 | `dirty-tracked` | `git status --porcelain=v1 --untracked-files=no` | Uncommitted tracked changes | — |
 | `fetch` | `git fetch --prune origin` | Refresh remote refs | — |
 | `upstream` | `git rev-parse --abbrev-ref @{u}` | Upstream ref name | — |

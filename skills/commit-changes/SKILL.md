@@ -35,7 +35,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Run `check-signing` (`conventions.md` `## Signing`). Exit 1 → stop and tell the user each error's `fix`.
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Run `check-signing` (`conventions.md` `## Signing`). Exit 1 → stop and tell the user each error's `fix`; `cloud: true` → continue (`conventions.md` `## Signing`).
 2. **Staged.** `staged-names` non-empty → note them for step 7; nothing is unstaged yet (`flow.md` `## Unstage`).
 3. **Collect.**
    1. `status`; with `paths:`, set the rest aside as `Excluded: pre-existing`.
@@ -68,7 +68,7 @@ Path: small | analyzed
 Branch: <branch>
 Switched from: <protected/default branch or none>
 Commits:
-- <hash> <subject> [signature: G]
+- <hash> <subject> [signature: G | N]
 Commitlint: pass | skipped (not installed) | fail (<error line>) | n/a
 Excluded: <files or none>
 Open: <item: impact; recommended fix, …> | none

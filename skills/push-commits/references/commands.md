@@ -9,6 +9,7 @@
 | `default-branch` | `git symbolic-ref --short refs/remotes/origin/HEAD` | Origin default branch | — |
 | `upstream` | `git rev-parse --abbrev-ref @{u}` | Upstream ref name | — |
 | `pending-count` | `git rev-list --count HEAD --not --remotes=origin` | Commits on no origin ref; `0` = nothing pending | — |
+| `cloud` | `printenv CLAUDE_CODE_REMOTE` | `true` = a Claude cloud session; empty or a failure = not cloud | — |
 | `pending-log` | `git log --format='%h %G? %s' HEAD --not --remotes=origin` | Hash, signature status, and subject of each pending commit | — |
 | `remote-head` | `git ls-remote --heads origin 'refs/heads/<branch>'` | Remote branch sha; empty = not on remote | — |
 | `is-ancestor` | `git merge-base --is-ancestor <sha> HEAD` | Exit 0 = remote sha is in HEAD | — |

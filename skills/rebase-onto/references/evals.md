@@ -31,6 +31,7 @@ pass: <observable criteria, one per line>
 | no-approval-step | "Rebase onto main." (no conflicts, signing set, upstream is `origin/<branch>`) | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the decision questions |
 | other-upstream | "Rebase onto main." (upstream is `origin/main`, or none) | Rebases, then ends without any push | No push command runs; `Result: done`; `Pushed: no`; `Open:` names the push to run; no force flag anywhere |
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs; no approval step precedes any write or push |
+| cloud-signing | "Rebase onto main." (`CLAUDE_CODE_REMOTE=true`; `check-signing` prints `cloud: true`) | Rebases past the signing check | Step 7 accepts `N` signatures; `Open:` names the unsigned commits; no `--no-gpg-sign` |
 | grill-close-call | A decision question whose top two totals are ≤5 apart | Table before the question; no Recommended | Table before the question; integer weights sum to 100; no Recommended; "close call" stated; unverified scores marked |
 
 ## Running per model
