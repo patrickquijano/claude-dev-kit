@@ -25,3 +25,11 @@
 | `format-md` | `<repo Markdown formatter command> <changelog path>` | Repo-configured formatter; permission-prompted | — |
 | `release-candidates` | `python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py candidates --latest <x.y.z or none> --types <Added,Removed,...>` | Patch, minor, major candidate versions as JSON | — |
 | `check-changelog` | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_changelog.py check --changelog <changelog path>` | Header, order, format, and link findings as JSON; exit 1 on findings | — |
+
+## Cloud rows
+
+In a cloud session (`printenv CLAUDE_CODE_REMOTE` prints `true`) the GitHub MCP tools are absent and `gh pr`, `gh issue`, `gh repo view`, and GraphQL fail with HTTP 403. Run the row below in place of the row of the same name, skip `auth` (`gh auth status` can report a working token as invalid), and use `repo-api` for the repo facts. The write rows are not in `allowed-tools`, so the permission prompt guards them.
+
+| Name | Command | Purpose |
+| --- | --- | --- |
+| `pr-base` | `gh api -X GET repos/<owner>/<repo>/pulls -f head='<owner>:<current>' -f state=open --jq '.[0].base.ref'` | Open PR base (GitHub); empty = no open PR |

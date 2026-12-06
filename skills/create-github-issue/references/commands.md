@@ -19,3 +19,18 @@
 | `update` | `mcp__plugin_github_github__issue_write` (`update`) | `gh issue edit <n> --repo <owner>/<repo> --title '<title>' --body-file <file> [--add-label ... --remove-label ...]` | Write: replace title and body, change labels |
 
 Step 1 records, per operation, whether it runs on MCP or `gh`. `Tool:` reports `mcp`, `gh`, or `mcp+gh:<ops on gh>`.
+
+## Cloud rows
+
+In a cloud session (`printenv CLAUDE_CODE_REMOTE` prints `true`) the GitHub MCP tools are absent and `gh pr`, `gh issue`, `gh repo view`, and GraphQL fail with HTTP 403. Run the row below in place of the row of the same name, skip `auth` (`gh auth status` can report a working token as invalid), and use `repo-api` for the repo facts. The write rows are not in `allowed-tools`, so the permission prompt guards them.
+
+| Name | Command | Purpose |
+| --- | --- | --- |
+| `repo-api` | `gh api repos/<owner>/<repo> --jq '{private,default_branch,permissions,allow_squash_merge,allow_merge_commit,allow_rebase_merge,delete_branch_on_merge}'` | Repo facts; a failure means no access |
+| `issue-get` | `gh api repos/<owner>/<repo>/issues/<n>` | `number`, `html_url`, `title`, `body`, `labels`, `state`, `type` |
+| `issue-search` | `gh api -X GET search/issues -f q='repo:<owner>/<repo> is:issue is:open <query>'` | Open duplicates; `items[].user.login` is the author |
+| `label-list` | `gh api --paginate repos/<owner>/<repo>/labels` | The repo's label set |
+| `label-get` | `gh api repos/<owner>/<repo>/labels/<label>` | Confirm one label exists |
+| `label-create` | `gh api -X POST repos/<owner>/<repo>/labels -f name='<label>'` | Write, asked: create a missing label |
+| `create` | `gh api -X POST repos/<owner>/<repo>/issues -F title=@<title file> -F body=@<file> [-f 'labels[]=<label>']...` | Write: open the issue |
+| `update` | `gh api -X PATCH repos/<owner>/<repo>/issues/<n> -F title=@<title file> -F body=@<file> [-f 'labels[]=<label>']...` | Write: replace title and body; a `labels[]` list replaces the labels |

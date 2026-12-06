@@ -3,7 +3,7 @@ name: open-github-pull-request
 description: Creates a GitHub PR from the diff, or updates one by URL or number, with a Conventional Commits title and the repo's filled template. Use when asked to open or update a PR. Not for merging or reviewing PRs.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number] [--draft]'
-allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%s%n%b --no-merges origin/*..HEAD) Bash(git diff origin/*...HEAD) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr list *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__get_file_contents
+allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%s%n%b --no-merges origin/*..HEAD) Bash(git diff origin/*...HEAD) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr list *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__get_file_contents Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Open GitHub Pull Request
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Cloud session: run `printenv CLAUDE_CODE_REMOTE`; `true` → use the `## Cloud rows` of `${CLAUDE_SKILL_DIR}/references/commands.md` in place of the MCP tools and the `gh pr`, `gh issue`, and GraphQL rows; any other output or a failure changes nothing.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - No attribution and no mention of AI or tools in the title or body; no secrets.
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one. `--yes` never covers a destructive step (overwriting a dirty or unnamed file): it is skipped and listed under `Open:`.

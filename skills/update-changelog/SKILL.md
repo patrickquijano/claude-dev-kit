@@ -3,7 +3,7 @@ name: update-changelog
 description: Creates or updates CHANGELOG.md release notes per Keep a Changelog from commits and local changes, or cuts a dated `release`. Use when asked to update the changelog. Not for README.md or other docs.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [release [<version> [YYYY-MM-DD]]] [base <branch>]'
-allowed-tools: Bash(python3 --version) Bash(git rev-parse *) Bash(git status *) Bash(git remote get-url *) Bash(git fetch --prune origin) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git merge-base *) Bash(git log *) Bash(git diff *) Bash(git tag --list *) Bash(git show *) Bash(date +%F) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_changelog.py *) Bash(gh pr list *) Bash(glab mr list *) mcp__plugin_github_github__list_pull_requests mcp__plugin_gitlab_gitlab__list_merge_requests
+allowed-tools: Bash(python3 --version) Bash(git rev-parse *) Bash(git status *) Bash(git remote get-url *) Bash(git fetch --prune origin) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git merge-base *) Bash(git log *) Bash(git diff *) Bash(git tag --list *) Bash(git show *) Bash(date +%F) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_changelog.py *) Bash(gh pr list *) Bash(glab mr list *) mcp__plugin_github_github__list_pull_requests mcp__plugin_gitlab_gitlab__list_merge_requests Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Update Changelog
@@ -19,6 +19,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Cloud session: run `printenv CLAUDE_CODE_REMOTE`; `true` → use the `## Cloud rows` of `${CLAUDE_SKILL_DIR}/references/commands.md` in place of the MCP tools and the `gh pr`, `gh issue`, and GraphQL rows; any other output or a failure changes nothing.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Ask what the input and repo cannot answer (`--yes`: record it instead).
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one. An ask listed in `flow.md` `## Fallback` takes that row's action instead of its Recommended option, and so does an ask with no recommended option.

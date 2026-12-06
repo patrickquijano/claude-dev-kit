@@ -25,3 +25,19 @@
 | `merge-commit` | `gh pr view <n> --repo <owner>/<repo> --json state,mergeCommit` | Merged state and merge commit SHA | `mcp__plugin_github_github__pull_request_read` (`get`) |
 | `merge-parents` | `python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py repos/<owner>/<repo>/commits/<merge sha> --jq '.parents \| length'` | Parent count of the merge commit | `mcp__plugin_github_github__get_commit` (parents of the SHA) |
 | `branch-exists` | `python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py repos/<owner>/<repo>/branches/<ref>` | Head ref still present (200) or gone (404) | — |
+
+## Cloud rows
+
+In a cloud session (`printenv CLAUDE_CODE_REMOTE` prints `true`) the GitHub MCP tools are absent and `gh pr`, `gh issue`, `gh repo view`, and GraphQL fail with HTTP 403. Run the row below in place of the row of the same name, skip `auth-status` (`gh auth status` can report a working token as invalid), and use `repo-api` for the repo facts. The write rows are not in `allowed-tools`, so the permission prompt guards them.
+
+| Name | Command | Purpose |
+| --- | --- | --- |
+| `repo-api` | `gh api repos/<owner>/<repo> --jq '{private,default_branch,permissions,allow_squash_merge,allow_merge_commit,allow_rebase_merge,delete_branch_on_merge}'` | Repo facts; a failure means no access |
+| `pr-for-branch` | `gh api -X GET repos/<owner>/<repo>/pulls -f head='<owner>:<branch>' -f state=open` | Open PR for the branch; empty array = no match |
+| `pr-get` | `gh api repos/<owner>/<repo>/pulls/<n>` | `state`, `draft`, `user.login`, `base.ref`, `head.ref`, `head.sha`, `head.repo.full_name` (cross-repo when it differs from `base.repo.full_name`), `mergeable`, `mergeable_state` |
+| `reviews` | `gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews` | Review states |
+| `checks` | `gh api repos/<owner>/<repo>/commits/<head sha>/check-runs` | Check results: `conclusion` per run; required-only filtering is unavailable, so treat `mergeable_state` `blocked` as required checks or reviews missing |
+| `merge-gh` | `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=<method> -f sha=<sha>` | Write: standard merge; the host refuses a stale `sha` |
+| `delete-branch` | `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<head>` | Write: delete the head branch after a merge, when the user chose Delete branch |
+| `merge-admin` | `—` | Admin bypass has no REST route: stop with `Stopped: <step>: admin bypass is unavailable in a cloud session` |
+| `merge-commit` | `gh api repos/<owner>/<repo>/pulls/<n> --jq '{merged,merge_commit_sha}'` | Merged state and merge commit SHA |
