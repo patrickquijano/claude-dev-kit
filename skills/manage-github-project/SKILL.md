@@ -3,7 +3,7 @@ name: manage-github-project
 description: Creates or updates a GitHub Projects v2 project (title, description, readme, visibility), adds custom fields, adds or renames single-select options, creates or updates views, and links a repository. Use when asked to set up, configure, or restructure a GitHub project board. Not for items, triage, backlog refinement, or reports.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [--dry-run] <request or project URL>'
-allowed-tools: Read Bash(gh --version) Bash(gh auth status) Bash(gh project list *) Bash(gh project view *) Bash(gh project field-list *) Bash(gh project item-list *)
+allowed-tools: Read Bash(gh --version) Bash(gh auth status) Bash(gh project list *) Bash(gh project view *) Bash(gh project field-list *) Bash(gh project item-list *) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Manage GitHub Project
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` and `--dry-run` first)
 
 ## Rules
 
+- Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: GitHub Projects need the GraphQL API, which a cloud session does not allow; run this from Claude Code on your computer`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Never delete a project, field, view, or item, and never call a delete mutation or `gh project ... delete`; a request to delete is refused with `Stopped: 3: delete is not supported`. Safety stop; `--yes` never skips it.
 - Missing token scope → stop with the exact fix from conventions.md Preflight (`gh auth refresh -s read:project` for a read-only run, `gh auth refresh -s project` for any write). Safety stop; `--yes` never skips it.

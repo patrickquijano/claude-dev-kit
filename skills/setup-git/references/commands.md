@@ -2,6 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
+| `cloud` | `printenv CLAUDE_CODE_REMOTE` | `true` = a Claude cloud session: stop; empty or a failure = not cloud |
 | `git-version` | `git --version` | Git installed and version (preloaded in Context) |
 | `toplevel` | `git rev-parse --show-toplevel` | Repository root (preloaded in Context) |
 | `init` | `git init` | Initialize the repo |

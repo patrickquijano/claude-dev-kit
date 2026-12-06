@@ -3,7 +3,7 @@ name: report-github-project
 description: Builds read-only reports from a GitHub Project covering status counts, items by assignee or priority, stale items, sprint progress, and blocked items, with a drafted status-update text that is never posted. Use for a sprint report, a status report for the board, or to see what is stale or blocked. Not for changing items or posting updates.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] <project URL, or owner and project number>'
-allowed-tools: Read Bash(gh project list *) Bash(gh project view *) Bash(gh project item-list *) Bash(gh project field-list *) Bash(gh auth status) Bash(gh --version)
+allowed-tools: Read Bash(gh project list *) Bash(gh project view *) Bash(gh project item-list *) Bash(gh project field-list *) Bash(gh auth status) Bash(gh --version) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Report GitHub Project
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: GitHub Projects need the GraphQL API, which a cloud session does not allow; run this from Claude Code on your computer`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Read-only, with no write path at all: this skill creates, edits, moves, archives, and deletes nothing, and posts nothing. Every GraphQL call is a `query`, never a `mutation`, and `allowed-tools` holds no write command, because a report that can also write stops being safe to run on any project.
 - Asked to also change something (set a Status, assign, retitle, post the status update): refuse in plain words, say this skill only reads and that the item-editing work is done by a separate backlog skill, and continue with the report.

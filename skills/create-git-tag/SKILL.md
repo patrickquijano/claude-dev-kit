@@ -3,7 +3,7 @@ name: create-git-tag
 description: Creates a signed annotated git tag at HEAD from the newest dated version in CHANGELOG.md, local only and never pushed. Use when asked to tag a release, create a version tag, or tag from the changelog. Not for pushing tags or bumping versions.
 argument-hint: '[--yes] [repo-path]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Bash(git rev-parse *) Bash(git tag -l *) Bash(git log -1 --format=%s) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/changelog_tag.py *)
+allowed-tools: Bash(git rev-parse *) Bash(git tag -l *) Bash(git log -1 --format=%s) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/changelog_tag.py *) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Create Git Tag
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: a local tag would live only in the throwaway cloud container and cannot be pushed from it`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Flags: `--yes` = unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one. `--yes` never covers a destructive step (force-push, branch delete, `git reset --hard`, overwriting a dirty or unnamed file); none exists here, and the tag stays local.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags.

@@ -16,7 +16,7 @@ def read_conventions(skill):
     return (ROOT / "skills" / skill / "references" / "conventions.md").read_text(encoding="utf-8")
 
 
-READ_ONLY_BASE = ["Read", "Bash(gh --version)", "Bash(gh auth status)"]
+READ_ONLY_BASE = ["Read", "Bash(gh --version)", "Bash(gh auth status)", "Bash(printenv CLAUDE_CODE_REMOTE)"]
 READ_FIX = "gh auth refresh -s read:project"
 WRITE_FIX = "gh auth refresh -s project"
 SPECS = [
@@ -61,6 +61,7 @@ SPECS = [
             "Read",
             "Bash(gh --version)",
             "Bash(gh auth status)",
+            "Bash(printenv CLAUDE_CODE_REMOTE)",
             "Bash(gh project view *)",
             "Bash(gh project field-list *)",
             "Bash(gh project item-list *)",
@@ -99,6 +100,7 @@ SPECS = [
             "Bash(gh project field-list *)",
             "Bash(gh auth status)",
             "Bash(gh --version)",
+            "Bash(printenv CLAUDE_CODE_REMOTE)",
         ],
     },
 ]

@@ -3,7 +3,7 @@ name: create-github-release
 description: Creates a GitHub release with notes from CHANGELOG.md, or updates one by tag, URL, or ID, after weighted tag and draft-or-publish questions. Use when asked to create, cut, or update a release. Not for writing changelog entries or pushing tags.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [tag | release-url | release-id]'
-allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/release_notes.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/tag_plan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(git remote *) Bash(git rev-parse *) Bash(git ls-remote --tags origin) Bash(git tag -v *) Bash(gh --version) Bash(gh auth status) Bash(gh release create --help) Bash(gh release edit --help) Bash(gh repo view *) Bash(gh release list *) Bash(gh release view *) Bash(gh pr list *) Bash(mktemp -d)
+allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/release_notes.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/tag_plan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(git remote *) Bash(git rev-parse *) Bash(git ls-remote --tags origin) Bash(git tag -v *) Bash(gh --version) Bash(gh auth status) Bash(gh release create --help) Bash(gh release edit --help) Bash(gh repo view *) Bash(gh release list *) Bash(gh release view *) Bash(gh pr list *) Bash(mktemp -d) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Create GitHub Release
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: a cloud session cannot write GitHub releases; publish the tag and release from your computer`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Use the `gh` CLI for every release read and write; use `gh api` only as `${CLAUDE_SKILL_DIR}/references/gh-api-fallback.md` says.
 - Which calls are granted and which prompt: `${CLAUDE_SKILL_DIR}/references/commands.md`.

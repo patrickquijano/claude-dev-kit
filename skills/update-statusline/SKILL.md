@@ -3,7 +3,7 @@ name: update-statusline
 description: Creates or updates the user-scoped Claude Code status line, giving the git branch name a distinct emphasized color. Use only when the user explicitly asks to update the status line. Not for project-scoped status lines.
 compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Read Bash(python3 --version) Bash(cp ${CLAUDE_SKILL_DIR}/assets/statusline.py ~/.claude/statusline.py) Bash(cp ~/.claude/statusline.py ~/.claude/statusline.py.bak-*) Bash(date +*) Bash(chmod +x ~/.claude/statusline.py) Bash(printf '%s' *) Bash(python3 ~/.claude/statusline.py) Bash(NO_COLOR=1 python3 ~/.claude/statusline.py)
+allowed-tools: Read Bash(python3 --version) Bash(cp ${CLAUDE_SKILL_DIR}/assets/statusline.py ~/.claude/statusline.py) Bash(cp ~/.claude/statusline.py ~/.claude/statusline.py.bak-*) Bash(date +*) Bash(chmod +x ~/.claude/statusline.py) Bash(printf '%s' *) Bash(python3 ~/.claude/statusline.py) Bash(NO_COLOR=1 python3 ~/.claude/statusline.py) Bash(printenv CLAUDE_CODE_REMOTE)
 disable-model-invocation: true
 ---
 
@@ -19,6 +19,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: it edits user-level settings in the cloud container, which is discarded; run this on your computer`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Ask (`--yes`: record) what the input and files cannot answer.
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one.

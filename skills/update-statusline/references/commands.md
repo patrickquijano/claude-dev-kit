@@ -2,6 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
+| `cloud` | `printenv CLAUDE_CODE_REMOTE` | `true` = a Claude cloud session: stop; empty or a failure = not cloud |
 | `python-version` | `python3 --version` | Python 3.12+ present (the status line script needs it; preloaded) |
 | `timestamp` | `date +%Y%m%d-%H%M%S` | Backup suffix |
 | `backup` | `cp <file> <file>.bak-<timestamp>` | Back up before a change |

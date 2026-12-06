@@ -4,6 +4,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
+| `cloud` | `printenv CLAUDE_CODE_REMOTE` | `true` = a Claude cloud session: stop; empty or a failure = not cloud |
 | `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `gh-version` | `gh --version` | `gh` present; missing → use `gh-api-fallback.md` |
 | `auth` | `gh auth status` | Must succeed, else tell the user to run `gh auth login` |
