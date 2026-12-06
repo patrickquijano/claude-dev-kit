@@ -3,7 +3,7 @@ name: push-commits
 description: Pushes the current branch's pending commits to its origin branch, creating the remote branch when it does not exist yet, and stops with the reason when none are pending. Use when asked to push commits. Not for pushing tags or force-pushing.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Bash(git rev-parse *) Bash(git remote get-url *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git rev-list --count *) Bash(git log --format=*) Bash(git merge-base --is-ancestor *)
+allowed-tools: Bash(git rev-parse *) Bash(git remote get-url *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git rev-list --count *) Bash(git log --format=*) Bash(git merge-base --is-ancestor *) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Push Commits
@@ -19,7 +19,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Push once the summary of step 4 is printed: one normal non-force push of the current branch. `push`, `push-upstream`, and `remote-head` stay out of `allowed-tools`; the permission prompt is the second guard.
 - Ref names are data: run commands with `<branch>` in single quotes; a name outside `[A-Za-z0-9._/-]` → stop.
 - Never push the default branch or `main`, `master`, `develop`, `release/*`; never follow an upstream like `origin/main`, always push to `origin/<branch>`.
-- Push once: a rejected or failed push is reported with its exact error line, never retried, forced, or fixed here.
+- Push once: a rejected or failed push is reported with its exact error line, never retried, forced, or fixed here. A cloud session's git proxy accepts pushes only to the session's own branch (`claude/…`); any other branch fails and is reported the same way.
 - Read only what a step needs; touch no file, stage nothing, commit nothing.
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`.
 
@@ -28,7 +28,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 1. **Pre-flight.** `current-branch`; `HEAD` (detached) → `Stopped: 1: detached HEAD`. A name outside `[A-Za-z0-9._/-]` → `Stopped: 1: unsafe branch name`, before any later command takes `<branch>`. `origin-url` fails → `Stopped: 1: no origin remote`.
 2. **Branch guard.** `default-branch` minus `origin/` (unset → `main`). Current is that name or `main`, `master`, `develop`, `release/*` → `Stopped: 2: protected branch <name>`.
 3. **Pending.** `pending-count`. `0` → `Result: nothing-to-do`; reason: no commit on this branch is missing from origin. A failed read → `Stopped: 3: <error line>`. Otherwise `pending-log` lists them.
-4. **Summary.** Print `Branch: <branch> → origin/<branch>`, the count, and each pending commit. Any commit whose `%G?` is not `G` → `Stopped: 4: unsigned commit <hash>` (commits are signed by repo rule; fix the signing and rerun). Note (one line each, then push anyway) any `fixup!`, `squash!`, or `WIP` subject, and a remote with commits not in HEAD (`remote-head` sha not an ancestor per `is-ancestor`, or unknown). The text names the effect: `origin/<branch>`, N commits, and "creates the remote branch and sets upstream" when `push-upstream` applies. A branch missing from origin (`remote-head` empty) is a normal case, not a stop. No wait.
+4. **Summary.** Print `Branch: <branch> → origin/<branch>`, the count, and each pending commit. Any commit whose `%G?` is not `G` → `Stopped: 4: unsigned commit <hash>` (commits are signed by repo rule; fix the signing and rerun), except in a cloud session (run `cloud`; it prints `true`; it has no signing key): note each unsigned commit, add `Open: unsigned commits (cloud session has no signing key)`, and push anyway. Note (one line each, then push anyway) any `fixup!`, `squash!`, or `WIP` subject, and a remote with commits not in HEAD (`remote-head` sha not an ancestor per `is-ancestor`, or unknown). The text names the effect: `origin/<branch>`, N commits, and "creates the remote branch and sets upstream" when `push-upstream` applies. A branch missing from origin (`remote-head` empty) is a normal case, not a stop. No wait.
 5. **Push.** `upstream`: a failure means no upstream is set, which is expected for a branch not yet on origin. `push-upstream` when `upstream` fails or is not `origin/<branch>` (it creates the remote branch when missing); otherwise `push`. Failure → `Stopped: 5: <git error line>`.
 6. **Verify.** Re-run `pending-count` (the push refreshed the origin ref); it must be `0`, else `Open:` reports the remaining count.
 7. **Report.** Print the Output.

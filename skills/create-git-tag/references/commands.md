@@ -6,6 +6,7 @@ Rows use the plain `git <subcommand> …` form with the repository root as the w
 
 | Name | Command | Purpose | MCP tool |
 | --- | --- | --- | --- |
+| `cloud` | `printenv CLAUDE_CODE_REMOTE` | `true` = a Claude cloud session: stop; empty or a failure = not cloud | — |
 | `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) | — |
 | `repo-root` | `git rev-parse --show-toplevel` | Repository root; failure = not a repository | — |
 | `release-json` | `python3 ${CLAUDE_SKILL_DIR}/scripts/changelog_tag.py '<root>/CHANGELOG.md'` | JSON `{ok, version, tag, message}` or a stop code (`no-changelog`, `no-dated-version`) | — |

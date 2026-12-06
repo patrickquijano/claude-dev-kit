@@ -40,7 +40,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 4. **Check.** Behind = 0 → `Result: nothing-to-do`. `merge-commits` non-empty → rebase with `--rebase-merges`, no question.
 5. **Rebase.** `upstream` = `origin/<current>` → record `upstream-sha` (the lease). Run `rebase`; success → step 7.
 6. **Conflict loop.** Per conflicted commit: analyze each file, ask, resolve, `continue` (`flow.md` `## Conflict loop`).
-7. **Verify and push.** `status` clean and no rebase in progress; `signatures` all `G`. Then push (`flow.md` `## Push`).
+7. **Verify and push.** `status` clean and no rebase in progress; `signatures` all `G` (`N` allowed when step 1 reported `cloud: true`). Then push (`flow.md` `## Push`).
 8. **Report.** List `Open:` per `flow.md` `## Open items`; print the Output.
 
 ## Files
@@ -55,7 +55,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ```text
 Rebased: <current> onto <target>
-Commits replayed: <count> [signature: G]
+Commits replayed: <count> [signature: G | N]
 Conflicts: <file — resolution> or none
 Skipped: <commits or none>
 Pushed: <remote>/<current> (force-with-lease) | no

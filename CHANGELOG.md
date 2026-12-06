@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-06
+
+### Added
+
+- Cloud sessions such as Claude Project threads are now recognized (`CLAUDE_CODE_REMOTE=true`). Local sessions behave exactly as before.
+- `open-github-pull-request`, `review-github-pull-request`, `address-github-pull-request-review`, `merge-github-pull-request`, `create-github-issue`, and `update-changelog` list `gh api` REST rows to use in a cloud session, where the GitHub MCP tools are missing and `gh pr`, `gh issue`, and GraphQL are refused. Admin bypass has no REST route, so a cloud merge stops with a reason instead.
+
+### Changed
+
+- In a cloud session, which has no commit signing key, `commit-changes`, `rebase-onto`, and `push-commits` continue with unsigned commits and list them under `Open:` instead of stopping. The `check_signing.py` script reports the failed checks as `warnings` with `cloud: true`.
+- In a cloud session, `push-tags`, `create-git-tag`, `create-github-release`, `setup-git`, `update-statusline`, and the five GitHub Projects skills stop at the start with `Stopped: 1: cloud session: <reason>`, since a cloud session cannot push tags, write releases, use the GraphQL API, or keep user-level settings.
+- `switch-branch` skips the push in a cloud session, because only the session's own branch can be pushed there.
+
 ## [0.15.0] - 2026-12-06
 
 ### Changed
@@ -870,7 +883,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.0...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.3...v0.14.0
 [0.13.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.2...v0.13.3

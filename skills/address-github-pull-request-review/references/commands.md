@@ -30,3 +30,22 @@
 | `push` | `git push origin 'HEAD:<head>'` | Write: one normal push, no flags | — |
 | `thread-reply` | `gh api graphql -f query='mutation($t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{url}}}' -f t=<thread id> -F b=@<file>` | Write: reply on one thread; the MCP tool takes the first comment's `databaseId` | `mcp__plugin_github_github__add_reply_to_pull_request_comment` |
 | `pr-comment` | `gh pr comment <n> --repo <owner>/<repo> --body-file <file>` | Write: one PR comment listing each review-body item and its outcome | `mcp__plugin_github_github__add_issue_comment` |
+
+## Cloud rows
+
+In a cloud session (`printenv CLAUDE_CODE_REMOTE` prints `true`) the GitHub MCP tools are absent and `gh pr`, `gh issue`, `gh repo view`, and GraphQL fail with HTTP 403. Run the row below in place of the row of the same name, skip `auth-status` (`gh auth status` can report a working token as invalid), and use `repo-api` for the repo facts. The write rows are not in `allowed-tools`, so the permission prompt guards them.
+
+| Name | Command | Purpose |
+| --- | --- | --- |
+| `repo-api` | `gh api repos/<owner>/<repo> --jq '{private,default_branch,permissions,allow_squash_merge,allow_merge_commit,allow_rebase_merge,delete_branch_on_merge}'` | Repo facts; a failure means no access |
+| `pr-view` | `gh api repos/<owner>/<repo>/pulls/<n>` | `number`, `html_url`, `title`, `body`, `user.login`, `base.ref`, `head.ref`, `head.sha`, `state`, `draft`, `head.repo.full_name`; linked issues come from the body's `Closes #n` lines |
+| `reviews` | `gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews` | Reviews with `author_association` |
+| `pr-comments` | `gh api --paginate repos/<owner>/<repo>/issues/<n>/comments` | PR conversation comments |
+| `pr-checks` | `gh api repos/<owner>/<repo>/commits/<head sha>/check-runs` | Check runs; failing = `conclusion` `failure`; the job id is `id`, the link `html_url` |
+| `check-log` | `gh api repos/<owner>/<repo>/actions/jobs/<job id>/logs` | Job log text; same data-handling rules as the base row |
+| `issue-view` | `gh api repos/<owner>/<repo>/issues/<number> --jq '{title,body,state}'` | Linked issue text |
+| `pr-files` | `gh api --paginate repos/<owner>/<repo>/pulls/<n>/files --jq '.[].filename'` | Changed files (the write-scope list) |
+| `review-threads` | `gh api repos/<owner>/<repo>/pulls/<n>/ccr/review_threads` | Threads with `id`, `isResolved`, `isOutdated`, and comments |
+| `thread-reply` | `gh api -X POST repos/<owner>/<repo>/pulls/<n>/comments/<comment id>/replies -F body=@<file>` | Write: reply to a thread by its first comment's id |
+| `pr-comment` | `gh api -X POST repos/<owner>/<repo>/issues/<n>/comments -F body=@<file>` | Write: one PR comment listing each review-body item and its outcome |
+| `sig-check` | `git log --format=%G? 'origin/<head>..HEAD'` | Cloud: unsigned (`N`) commits are expected; note them under `Open:` instead of stopping |

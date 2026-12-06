@@ -21,3 +21,17 @@
 | `update` | `mcp__plugin_github_github__update_pull_request` | `gh pr edit <n> --repo <owner>/<repo> --title '<title>' --body-file <file>` | Write: replace title and body |
 | `push` | — | `git push -u origin '<head>'` | Write: one normal push, no flags |
 | `check-title` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py < <file>` | `{"ok":true}` exit 0, or `{"ok":false,"errors":[…]}` exit 1 |
+
+## Cloud rows
+
+In a cloud session (`printenv CLAUDE_CODE_REMOTE` prints `true`) the GitHub MCP tools are absent and `gh pr`, `gh issue`, `gh repo view`, and GraphQL fail with HTTP 403. Run the row below in place of the row of the same name, skip `auth` (`gh auth status` can report a working token as invalid), and use `repo-api` for the repo facts. The write rows are not in `allowed-tools`, so the permission prompt guards them.
+
+| Name | Command | Purpose |
+| --- | --- | --- |
+| `repo-api` | `gh api repos/<owner>/<repo> --jq '{private,default_branch,permissions,allow_squash_merge,allow_merge_commit,allow_rebase_merge,delete_branch_on_merge}'` | Repo facts; a failure means no access |
+| `pr-for-branch` | `gh api -X GET repos/<owner>/<repo>/pulls -f head='<owner>:<head>' -f state=open` | Open PRs for the head; empty array = none |
+| `pr-get` | `gh api repos/<owner>/<repo>/pulls/<n>` | `number`, `html_url`, `title`, `body`, `state`, `draft`, `base.ref`, `head.ref` |
+| `pr-diff` | `gh api -H 'Accept: application/vnd.github.diff' repos/<owner>/<repo>/pulls/<n>` | Diff of an existing PR |
+| `pr-files` | `gh api --paginate repos/<owner>/<repo>/pulls/<n>/files --jq '.[].filename'` | Changed files of an existing PR |
+| `create` | `gh api -X POST repos/<owner>/<repo>/pulls -F title=@<title file> -F body=@<file> -f head='<head>' -f base='<default>' [-F draft=true]` | Write: open the PR; title and body come from files, never inline |
+| `update` | `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F title=@<title file> -F body=@<file>` | Write: replace title and body |

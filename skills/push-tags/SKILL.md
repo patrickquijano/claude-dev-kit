@@ -3,7 +3,7 @@ name: push-tags
 description: Pushes local git tags missing on the remote by explicit name, and reports tags that differ between local and remote. Use when asked to push tags or publish a version tag. Not for pushing commits or overwriting remote tags.
 argument-hint: '[--yes] [repo-path]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git config --get *) Bash(git remote get-url *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/tag_diff.py *)
+allowed-tools: Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git config --get *) Bash(git remote get-url *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/tag_diff.py *) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Push Tags
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Rules
 
+- Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: a cloud session's git proxy blocks tag pushes, so the tag could not reach the remote`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Flags: `--yes` has nothing to skip here: this skill asks no questions. Only a flag the user passed counts; never add one. Mismatched tags are never pushed, with or without `--yes`.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags.

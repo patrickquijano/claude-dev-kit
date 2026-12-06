@@ -3,7 +3,7 @@ name: manage-github-project-items
 description: Adds and updates items on a GitHub Project board with the gh CLI. Covers draft items, linked issues or PRs, titles and descriptions from templates, field values, and archive. Use when asked to add a bug, task, or feature to the board, update an item, or set fields. Not for creating or restructuring projects, bulk triage, backlog refinement, or reports.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [--dry-run] <request, item URL, or project URL>'
-allowed-tools: Read Bash(gh --version) Bash(gh auth status) Bash(gh project list *) Bash(gh project view *) Bash(gh project field-list *) Bash(gh project item-list *) Bash(gh issue view *) Bash(gh issue list *)
+allowed-tools: Read Bash(gh --version) Bash(gh auth status) Bash(gh project list *) Bash(gh project view *) Bash(gh project field-list *) Bash(gh project item-list *) Bash(gh issue view *) Bash(gh issue list *) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Manage GitHub Project Items
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` and `--dry-run` first)
 
 ## Rules
 
+- Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: GitHub Projects need the GraphQL API, which a cloud session does not allow; run this from Claude Code on your computer`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
 - Never delete an item, field, project, or view, and never run a delete command or mutation; a request to delete → refuse and offer archive for an item (`Result: stopped`, `Stopped: 2: delete is not supported`). Reason: a deletion cannot be undone, and this skill only adds and edits.
 - Archive is a safety stop: it needs its own confirmation naming the item, even with `--yes`, because `--yes` approves the edit, not a removal from the board.

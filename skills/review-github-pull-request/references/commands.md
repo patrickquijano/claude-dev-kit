@@ -26,3 +26,18 @@
 | `review-create` | `gh api repos/<owner>/<repo>/pulls/<n>/reviews -X POST --input <file>` | Write: pending state review; the file holds `commit_id` and `body` = the marker only, no `event` (inline comments go through `add-comment`) | `mcp__plugin_github_github__pull_request_review_write` (`create`) |
 | `add-comment` | `gh api graphql -f query='mutation($r:ID!,$p:String!,$l:Int!,$b:String!){addPullRequestReviewThread(input:{pullRequestReviewId:$r,path:$p,line:$l,side:RIGHT,body:$b}){thread{id}}}' -f r=<review node id> -f p='<path>' -F l=<line> -F b=@<file>` | Write: one inline thread (body ends with the marker) on the pending review | `mcp__plugin_github_github__add_comment_to_pending_review` |
 | `review-submit` | `gh api repos/<owner>/<repo>/pulls/<n>/reviews/<review id>/events -X POST -f event=<EVENT> -F body=@<file>` | Write: submit the pending review as `REQUEST_CHANGES`, `COMMENT`, or `APPROVE`; the body file holds only the marker | `mcp__plugin_github_github__pull_request_review_write` (`submit_pending`) |
+
+## Cloud rows
+
+In a cloud session (`printenv CLAUDE_CODE_REMOTE` prints `true`) the GitHub MCP tools are absent and `gh pr`, `gh issue`, `gh repo view`, and GraphQL fail with HTTP 403. Run the row below in place of the row of the same name, skip `auth-status` (`gh auth status` can report a working token as invalid), and use `repo-api` for the repo facts. The write rows are not in `allowed-tools`, so the permission prompt guards them.
+
+| Name | Command | Purpose |
+| --- | --- | --- |
+| `repo-api` | `gh api repos/<owner>/<repo> --jq '{private,default_branch,permissions,allow_squash_merge,allow_merge_commit,allow_rebase_merge,delete_branch_on_merge}'` | Repo facts; a failure means no access |
+| `pr-resolve-url` / `pr-for-branch` / `pr-view` / `head-sha` | `gh api repos/<owner>/<repo>/pulls/<n>` (branch lookup: `gh api -X GET repos/<owner>/<repo>/pulls -f head='<owner>:<branch>' -f state=open`) | `number`, `html_url`, `state`, `draft`, `head.sha`, `head.repo.owner.login`, `title`, `body`, `user.login`, `base.ref`, `base.sha`; use the body's `Closes #n` lines for linked issues |
+| `pr-view` files, commits, reviews | `gh api --paginate repos/<owner>/<repo>/pulls/<n>/files`, `…/commits`, `…/reviews`; checks: `gh api repos/<owner>/<repo>/commits/<head sha>/check-runs` | The rest of the PR details |
+| `pr-diff` | `gh api -H 'Accept: application/vnd.github.diff' repos/<owner>/<repo>/pulls/<n>` | Unified diff to scratch |
+| `issue-view` | `gh api repos/<owner>/<repo>/issues/<number> --jq '{title,body,state}'` | Linked issue text |
+| `review-threads` | `gh api repos/<owner>/<repo>/pulls/<n>/ccr/review_threads` | Open and resolved threads with their comments |
+| `thread-resolve` | `gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/comments/<comment id>/resolve` | Write: resolve one thread by its first comment id |
+| `add-comment` | `—` | No GraphQL: put every inline thread in the `comments` array (`path`, `line`, `side` `RIGHT`, `body` ending with the marker) of the `review-create` input file, so one call creates the pending review with its threads |

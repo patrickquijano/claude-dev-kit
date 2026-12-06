@@ -3,7 +3,7 @@ name: triage-github-project-items
 description: Triages untriaged GitHub Projects items (empty Status or Priority) by proposing priority, assignee, status, and other fields per item, then applies confirmed changes in batches. Use when asked to triage new items, prioritize, or assign project items. Not for creating items, restructuring projects, refining stories, or reports.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [--dry-run] <project URL or owner/number>'
-allowed-tools: Read Bash(gh --version) Bash(gh auth status) Bash(gh project view *) Bash(gh project field-list *) Bash(gh project item-list *) Bash(gh issue view *)
+allowed-tools: Read Bash(gh --version) Bash(gh auth status) Bash(gh project view *) Bash(gh project field-list *) Bash(gh project item-list *) Bash(gh issue view *) Bash(printenv CLAUDE_CODE_REMOTE)
 ---
 
 # Triage GitHub Project Items
@@ -12,6 +12,7 @@ Input: $ARGUMENTS (strip `--yes` and `--dry-run` first)
 
 ## Rules
 
+- Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: GitHub Projects need the GraphQL API, which a cloud session does not allow; run this from Claude Code on your computer`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Never delete or archive a project, field, item, or view, and never call a delete or archive command, because triage only sets fields; a request to clear items is refused and listed under `Open:`. `--yes` never skips this stop.
 - Missing token scope → stop and print the exact fix, `gh auth refresh -s project` for a write run or `gh auth refresh -s read:project` for `--dry-run`; never loosen it.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
