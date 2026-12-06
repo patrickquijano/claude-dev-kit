@@ -27,7 +27,7 @@ SHELL_METACHARACTERS = frozenset("'\"`$\\;&|<>")
 
 def _prefix_ok(prefix: str) -> bool:
     """True when `prefix` (the text before `: `) is a known type, then an optional `(scope)` and an optional `!`."""
-    bare = prefix[:-1] if prefix.endswith("!") else prefix
+    bare = prefix.removesuffix("!")
     paren = bare.find("(")
     if paren < 0:
         return bare in TYPES
@@ -93,7 +93,7 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
         d.error(USAGE)
         return 2
     title = d.read_stdin()
-    title = title[:-1] if title.endswith("\n") else title
+    title = title.removesuffix("\n")
     if title == "":
         d.error(USAGE)
         return 2

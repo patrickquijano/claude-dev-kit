@@ -11,9 +11,9 @@ MARKER = "<!-- cdk-review -->"
 BODY = f"[major] bug\n\n{MARKER}"
 
 
-def thread(id="t1", opener="me", last="me", oid=HEAD, body=BODY, middle=None, **rest):
+def thread(thread_id="t1", opener="me", last="me", oid=HEAD, body=BODY, middle=None, **rest):
     return {
-        "id": id,
+        "id": thread_id,
         "isResolved": False,
         "isOutdated": False,
         "viewerCanResolve": True,
@@ -99,7 +99,7 @@ class TestClassifyThreads:
 
     def test_judges_an_outdated_thread_and_a_thread_from_an_older_commit(self):
         # Arrange
-        nodes = [thread(id="o", isOutdated=True), thread(id="c", oid=OLD)]
+        nodes = [thread(thread_id="o", isOutdated=True), thread(thread_id="c", oid=OLD)]
         # Act
         res = classify(nodes)
         # Assert
@@ -108,9 +108,9 @@ class TestClassifyThreads:
     def test_ignores_threads_not_opened_by_self_or_without_the_marker(self):
         # Arrange
         nodes = [
-            thread(id="other", opener="rev", last="dev"),
-            thread(id="nomarker", body="[major] bug", last="dev"),
-            thread(id="noprefix", body=f"bug\n{MARKER}", last="dev"),
+            thread(thread_id="other", opener="rev", last="dev"),
+            thread(thread_id="nomarker", body="[major] bug", last="dev"),
+            thread(thread_id="noprefix", body=f"bug\n{MARKER}", last="dev"),
         ]
         # Act
         res = classify(nodes)
@@ -119,7 +119,7 @@ class TestClassifyThreads:
 
     def test_judges_an_own_minor_thread_as_gating_not_non_gating(self):
         # Arrange
-        nodes = [thread(id="m", body=f"[minor] x\n{MARKER}", last="dev")]
+        nodes = [thread(thread_id="m", body=f"[minor] x\n{MARKER}", last="dev")]
         # Act
         res = classify(nodes)
         # Assert
@@ -128,8 +128,8 @@ class TestClassifyThreads:
     def test_lists_own_nit_and_question_threads_as_non_gating(self):
         # Arrange
         nodes = [
-            thread(id="n", body=f"[nit] x\n{MARKER}", last="dev"),
-            thread(id="q", body=f"[question] x\n{MARKER}", last="dev"),
+            thread(thread_id="n", body=f"[nit] x\n{MARKER}", last="dev"),
+            thread(thread_id="q", body=f"[question] x\n{MARKER}", last="dev"),
         ]
         # Act
         res = classify(nodes)
@@ -147,8 +147,8 @@ class TestClassifyThreads:
     def test_skips_threads_resolved_by_self_and_lists_own_unresolvable_ones(self):
         # Arrange
         nodes = [
-            thread(id="r", isResolved=True, resolvedBy={"login": "Me"}),
-            thread(id="u", viewerCanResolve=False),
+            thread(thread_id="r", isResolved=True, resolvedBy={"login": "Me"}),
+            thread(thread_id="u", viewerCanResolve=False),
         ]
         # Act
         res = classify(nodes)
@@ -157,7 +157,7 @@ class TestClassifyThreads:
 
     def test_skips_a_thread_resolved_by_self_while_judging_an_unresolved_control_thread(self):
         # Arrange
-        nodes = [thread(id="r", isResolved=True, resolvedBy={"login": "me"}), thread(id="j", last="dev")]
+        nodes = [thread(thread_id="r", isResolved=True, resolvedBy={"login": "me"}), thread(thread_id="j", last="dev")]
         # Act
         res = classify(nodes)
         # Assert
@@ -166,8 +166,8 @@ class TestClassifyThreads:
     def test_judges_an_own_gating_thread_resolved_by_the_pr_author_or_another_user(self):
         # Arrange
         nodes = [
-            thread(id="a", isResolved=True, resolvedBy={"login": "dev"}),
-            thread(id="x", isResolved=True, resolvedBy={"login": "other"}, viewerCanResolve=False),
+            thread(thread_id="a", isResolved=True, resolvedBy={"login": "dev"}),
+            thread(thread_id="x", isResolved=True, resolvedBy={"login": "other"}, viewerCanResolve=False),
         ]
         # Act
         res = classify(nodes)
@@ -176,7 +176,7 @@ class TestClassifyThreads:
 
     def test_judges_a_resolved_own_gating_thread_with_no_resolved_by(self):
         # Arrange
-        nodes = [thread(id="n", isResolved=True)]
+        nodes = [thread(thread_id="n", isResolved=True)]
         # Act
         res = classify(nodes)
         # Assert
@@ -185,8 +185,8 @@ class TestClassifyThreads:
     def test_skips_resolved_nit_and_not_own_threads_whoever_resolved_them(self):
         # Arrange
         nodes = [
-            thread(id="n", body=f"[nit] x\n{MARKER}", isResolved=True, resolvedBy={"login": "dev"}),
-            thread(id="o", opener="rev", isResolved=True, resolvedBy={"login": "dev"}),
+            thread(thread_id="n", body=f"[nit] x\n{MARKER}", isResolved=True, resolvedBy={"login": "dev"}),
+            thread(thread_id="o", opener="rev", isResolved=True, resolvedBy={"login": "dev"}),
         ]
         # Act
         res = classify(nodes)
@@ -222,7 +222,7 @@ class TestClassifyThreads:
     @pytest.mark.parametrize(("count", "expected"), [(100, True), (99, False)])
     def test_flags_a_full_page_as_truncated(self, count, expected):
         # Arrange
-        nodes = [thread(id=f"t{i}") for i in range(count)]
+        nodes = [thread(thread_id=f"t{i}") for i in range(count)]
         # Act
         res = classify(nodes)
         # Assert

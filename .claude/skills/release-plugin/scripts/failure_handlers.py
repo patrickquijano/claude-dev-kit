@@ -26,12 +26,13 @@ from release_state import empty_state, load_state, save_state
 RETRY_CAP = 2
 BACKOFF_MS = 2000
 NETWORK = re.compile(
-    r"ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|Could not resolve host|rate limit|HTTP 5[0-9]{2}", re.I
+    r"ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|Could not resolve host|rate limit|HTTP 5[0-9]{2}",
+    re.IGNORECASE,
 )
-FAILING = re.compile(r"\bfail(?:ed|ing|ure|s)?\b|^not ok\b|^# fail [1-9]|^\s*[X✗✖]\s|\berror\b", re.I)
-CODEQL = re.compile(r"code.?scanning|codeql", re.I)
-LINT = re.compile(r"\b(lint|format|prettier|ruff|markdownlint|yamllint|yamlfmt)\b", re.I)
-TEST = re.compile(r"\b(test|pytest)\b|^not ok\b|^# fail [1-9]", re.I | re.M)
+FAILING = re.compile(r"\bfail(?:ed|ing|ure|s)?\b|^not ok\b|^# fail [1-9]|^\s*[X✗✖]\s|\berror\b", re.IGNORECASE)
+CODEQL = re.compile(r"code.?scanning|codeql", re.IGNORECASE)
+LINT = re.compile(r"\b(lint|format|prettier|ruff|markdownlint|yamllint|yamlfmt)\b", re.IGNORECASE)
+TEST = re.compile(r"\b(test|pytest)\b|^not ok\b|^# fail [1-9]", re.IGNORECASE | re.MULTILINE)
 
 # Handler per class: what the model does before the rerun; `commands` are exact, `rerun` is the check to repeat.
 HANDLERS: dict[str, dict[str, Any]] = {

@@ -133,7 +133,7 @@ MARKDOWNLINT = Step(
         *(f".markdownlint-cli2.{e}" for e in ("jsonc", "yaml", "cjs", "mjs")),
     ),
 )
-HEREDOC_RUN = re.compile(r"^\s*(RUN|COPY|ADD)\b.*<<-?[\"']?\w+", re.I | re.M)
+HEREDOC_RUN = re.compile(r"^\s*(RUN|COPY|ADD)\b.*<<-?[\"']?\w+", re.IGNORECASE | re.MULTILINE)
 
 
 def csharpier(sub: str, kind: str) -> Step:

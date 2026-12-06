@@ -20,11 +20,11 @@ def note(login, sha=HEAD, **extra):
     }
 
 
-def thread(id="t1", opener="me", last="me", sha=HEAD, middle=None, body=BODY, **rest):
+def thread(thread_id="t1", opener="me", last="me", sha=HEAD, middle=None, body=BODY, **rest):
     middle = middle or []
     tail = [] if last == opener and not middle else [note(last, sha)]
     return {
-        "id": id,
+        "id": thread_id,
         "resolvable": True,
         "resolved": False,
         "notes": [note(opener, sha, body=body), *middle, *tail],
@@ -136,7 +136,7 @@ class TestClassifyThreads:
 
     def test_judges_a_thread_written_against_an_older_head(self):
         # Arrange
-        nodes = [thread(id="c", sha=OLD)]
+        nodes = [thread(thread_id="c", sha=OLD)]
         # Act
         res = classify(nodes)
         # Assert
@@ -160,7 +160,7 @@ class TestClassifyThreads:
 
     def test_judges_an_own_minor_discussion_as_gating_not_non_gating(self):
         # Arrange
-        nodes = [thread(id="m", last="dev", body=f"[minor] x\n\n{MARKER}")]
+        nodes = [thread(thread_id="m", last="dev", body=f"[minor] x\n\n{MARKER}")]
         # Act
         res = classify(nodes)
         # Assert
@@ -169,9 +169,9 @@ class TestClassifyThreads:
     def test_ignores_threads_that_are_not_own_or_lack_a_valid_severity_prefix(self):
         # Arrange
         nodes = [
-            thread(id="foreign", opener="rev", last="dev"),
-            thread(id="nomarker", last="dev", body="[major] bug"),
-            thread(id="noprefix", last="dev", body=f"bug\n\n{MARKER}"),
+            thread(thread_id="foreign", opener="rev", last="dev"),
+            thread(thread_id="nomarker", last="dev", body="[major] bug"),
+            thread(thread_id="noprefix", last="dev", body=f"bug\n\n{MARKER}"),
         ]
         # Act
         res = classify(nodes)
@@ -181,8 +181,8 @@ class TestClassifyThreads:
     def test_lists_own_nit_and_question_threads_as_non_gating_without_judging_them(self):
         # Arrange
         nodes = [
-            thread(id="n", last="dev", body=f"[nit] x\n\n{MARKER}"),
-            thread(id="q", last="dev", body=f"[question] x\n\n{MARKER}"),
+            thread(thread_id="n", last="dev", body=f"[nit] x\n\n{MARKER}"),
+            thread(thread_id="q", last="dev", body=f"[question] x\n\n{MARKER}"),
         ]
         # Act
         res = classify(nodes)
@@ -200,8 +200,8 @@ class TestClassifyThreads:
     def test_skips_resolved_non_resolvable_and_system_only_discussions(self):
         # Arrange
         nodes = [
-            thread(id="r", resolved=True, resolved_by={"username": "me"}),
-            thread(id="g", resolvable=False),
+            thread(thread_id="r", resolved=True, resolved_by={"username": "me"}),
+            thread(thread_id="g", resolvable=False),
             {"id": "s", "resolvable": True, "resolved": False, "notes": [note("me", HEAD, system=True)]},
         ]
         # Act
@@ -211,8 +211,8 @@ class TestClassifyThreads:
 
     def test_reads_the_flags_from_the_notes_of_a_rest_discussion(self):
         # Arrange
-        def rest(id, **flags):
-            return {"id": id, "notes": [note("me", HEAD, **flags, body=BODY), note("dev", HEAD, **flags)]}
+        def rest(thread_id, **flags):
+            return {"id": thread_id, "notes": [note("me", HEAD, **flags, body=BODY), note("dev", HEAD, **flags)]}
 
         nodes = [
             rest("open", resolvable=True, resolved=False),
@@ -227,8 +227,8 @@ class TestClassifyThreads:
     def test_judges_an_own_gating_thread_resolved_by_someone_but_self(self):
         # Arrange
         nodes = [
-            thread(id="dev", resolved=True, resolved_by={"username": "dev"}),
-            thread(id="mcp", resolved=True, resolvedBy={"username": "Dev"}),
+            thread(thread_id="dev", resolved=True, resolved_by={"username": "dev"}),
+            thread(thread_id="mcp", resolved=True, resolvedBy={"username": "Dev"}),
         ]
         # Act
         res = classify(nodes)
@@ -256,9 +256,9 @@ class TestClassifyThreads:
     def test_skips_an_own_gating_thread_resolved_by_self(self):
         # Arrange
         nodes = [
-            thread(id="a", resolved=True, resolved_by={"username": "Me"}),
-            thread(id="b", resolved=True, resolvedBy={"username": "me"}),
-            thread(id="control", last="dev"),
+            thread(thread_id="a", resolved=True, resolved_by={"username": "Me"}),
+            thread(thread_id="b", resolved=True, resolvedBy={"username": "me"}),
+            thread(thread_id="control", last="dev"),
         ]
         # Act
         res = classify(nodes)
@@ -269,10 +269,10 @@ class TestClassifyThreads:
         # Arrange
         by = {"resolved": True, "resolved_by": {"username": "dev"}}
         nodes = [
-            thread(id="foreign", opener="rev", last="dev", **by),
-            thread(id="nit", last="dev", body=f"[nit] x\n\n{MARKER}", **by),
-            thread(id="nomarker", last="dev", body="[major] bug", **by),
-            thread(id="control", last="dev"),
+            thread(thread_id="foreign", opener="rev", last="dev", **by),
+            thread(thread_id="nit", last="dev", body=f"[nit] x\n\n{MARKER}", **by),
+            thread(thread_id="nomarker", last="dev", body="[major] bug", **by),
+            thread(thread_id="control", last="dev"),
         ]
         # Act
         res = classify(nodes)
@@ -282,7 +282,7 @@ class TestClassifyThreads:
     @pytest.mark.parametrize(("count", "expected"), [(100, True), (99, False)])
     def test_flags_a_full_page_as_truncated(self, count, expected):
         # Arrange
-        nodes = [thread(id=f"t{i}") for i in range(count)]
+        nodes = [thread(thread_id=f"t{i}") for i in range(count)]
         # Act
         res = classify(nodes)
         # Assert

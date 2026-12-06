@@ -10,7 +10,10 @@ line-length = 120
 extend-exclude = ["node_modules"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "N", "C4", "PT", "RUF"]
+select = [
+  "E", "W", "F", "I", "B", "UP", "S", "SIM", "N", "C4", "PT", "RUF",
+  "A", "FA", "FURB", "ISC", "PIE", "T10", "TID", "ERA", "RET", "LOG",
+]
 ignore = [
   "S603", # subprocess with a fixed argument list is the project's pattern
   "S607", # git, gh, and glab are resolved from PATH on purpose
@@ -24,6 +27,8 @@ quote-style = "double"
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib -q"
+strict_markers = true
+strict_config = true
 pythonpath = ["tests"]
 testpaths = ["tests"]
 norecursedirs = ["node_modules", "__pycache__"]

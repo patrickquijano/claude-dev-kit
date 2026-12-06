@@ -689,8 +689,10 @@ class TestCheckSkillReferences:
             "Use the Skill tool to lint.",
             "Then run /lint-code.",
             "Or `/plugin:other` runs.",
-            "Invoke the `cdk:commit-changes` skill (fallback: run the commit-changes skill).\n"
-            "Spawn the `cdk:rubric-scorer` subagent (fallback: a subagent that scores the skill).",
+            (
+                "Invoke the `cdk:commit-changes` skill (fallback: run the commit-changes skill).\n"
+                "Spawn the `cdk:rubric-scorer` subagent (fallback: a subagent that scores the skill)."
+            ),
             "```text\nNext: commit the changes\nNext: /demo:demo\n```",
             "````text\n```\n${CLAUDE_PLUGIN_ROOT}/x\n```\n````",
             "```text\n${CLAUDE_PLUGIN_ROOT}/x\n```\nNever use ${CLAUDE_PLUGIN_ROOT}.",

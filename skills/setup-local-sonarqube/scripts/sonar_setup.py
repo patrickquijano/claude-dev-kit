@@ -346,7 +346,7 @@ def _generated_paths(text: str | None) -> list[str]:
                 break
         if not marked:
             continue
-        p = pattern[1:] if pattern.startswith("/") else pattern
+        p = pattern.removeprefix("/")
         if "/" not in pattern:
             p = f"**/{p}"
         if p.endswith("/"):

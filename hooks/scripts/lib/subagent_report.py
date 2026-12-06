@@ -8,10 +8,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
-STATUS = re.compile(r"^Status:\s*(done|partial|blocked)\b", re.M)
-PROOF_START = re.compile(r"^Proof:\s*$", re.M)
-SECTION_END = re.compile(r"^(?:Pinned|REQUIRES_REVIEW|Deviations|Self-check|Question):", re.M)
-PROOF_LINE = re.compile(r"^\s*-\s*(tests|lint):\s*(.+?)\s*$", re.M)
+STATUS = re.compile(r"^Status:\s*(done|partial|blocked)\b", re.MULTILINE)
+PROOF_START = re.compile(r"^Proof:\s*$", re.MULTILINE)
+SECTION_END = re.compile(r"^(?:Pinned|REQUIRES_REVIEW|Deviations|Self-check|Question):", re.MULTILINE)
+PROOF_LINE = re.compile(r"^\s*-\s*(tests|lint):\s*(.+?)\s*$", re.MULTILINE)
 EXIT = re.compile(r"exit\s+([0-9]+)")
 SKIPPED = re.compile(r"skipped\s*\(.+\)")
 
@@ -43,7 +43,11 @@ def problems(text: str) -> list[str]:
     status, proof = parsed["status"], parsed["proof"]
     if status == "blocked":
         return []
-    if status is None and re.search(r"^Question:", text, re.M) and not re.search(r"^Changed:", text, re.M):
+    if (
+        status is None
+        and re.search(r"^Question:", text, re.MULTILINE)
+        and not re.search(r"^Changed:", text, re.MULTILINE)
+    ):
         return []
     if not proof:
         return ["the report has no `Proof:` entries (`- tests: exit <n>`, `- lint: exit <n>`)"]
