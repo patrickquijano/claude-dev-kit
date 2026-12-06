@@ -2,9 +2,8 @@
 name: setup-spec-kit
 description: Installs GitHub Spec Kit if missing, initializes the project with its assess and bug extensions, and updates ignore files. Use only when the user explicitly asks to set up Spec Kit. Not for running the Spec Kit cycle.
 argument-hint: '[--yes]'
-compatibility: Claude Code only. Uses disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Uses CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 allowed-tools: Bash(command -v specify) Bash(command -v uv) Bash(specify --version) Bash(specify extension list *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan_extensions.py *) Bash(git rev-parse --is-inside-work-tree)
-disable-model-invocation: true
 ---
 
 # Setup Spec Kit

@@ -1,10 +1,9 @@
 ---
 name: setup-husky
 description: Installs Husky Git hooks that enforce Conventional Commits and signed commits, with an optional signing pre-check. Use only when the user explicitly asks to set up Husky or Git hooks. Not for Claude Code hooks.
-compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
 allowed-tools: Read Edit(**/package.json) Edit(**/.husky/*) Edit(**/.commitlintrc.json) Edit(**/.claude/rules/commits.md) Edit(**/.gitignore) Edit(**/.gitattributes) Edit(**/.prettierignore) Edit(**/.markdownlintignore) Edit(**/.markdownlint-cli2.*) Edit(**/.stylelintignore) Edit(**/.eslintignore) Edit(**/eslint.config.*) Edit(**/biome.json*) Edit(**/.yamllint*) Edit(**/.yamlfmt*) Edit(**/yamlfmt.yaml) Edit(**/cspell.json) Edit(**/.cspell.json) Edit(**/cspell.config.*) Edit(**/.npmignore) Edit(**/*.dockerignore) Glob AskUserQuestion Bash(git rev-parse *) Bash(git config --get *) Bash(node --version) Bash(python3 --version) Bash(command -v npm) Bash(command -v pnpm) Bash(command -v yarn) Bash(command -v bun) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/merge_prepare.py *)
-disable-model-invocation: true
 ---
 
 # Setup Husky

@@ -1,10 +1,9 @@
 ---
 name: setup-devcontainer
 description: Sets up or updates a Dev Container or Codespaces config with stacks, services, and pinned tools, not a lone Dockerfile. Use only when the user explicitly asks to set up or update a devcontainer. Not for compose files.
-compatibility: Claude Code only. Uses argument-hint, disable-model-invocation and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [stack, services, or notes]'
 allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(git remote get-url origin) Bash(command -v devcontainer) Bash(command -v docker) Bash(command -v shellcheck) Bash(command -v code) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/pick_tag.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_json.py *) Bash(date +%s) Bash(code --list-extensions) Bash(shellcheck *) Bash(devcontainer read-configuration *) Bash(devcontainer exec --workspace-folder * --config * --id-label cdk-test=* true) Bash(docker ps -aq --filter label=cdk-test=*) Bash(docker volume ls -q --filter label=com.docker.compose.project=*) WebFetch(domain:hub.docker.com) WebFetch(domain:mcr.microsoft.com) WebFetch(domain:raw.githubusercontent.com) WebFetch(domain:api.github.com) WebFetch(domain:marketplace.visualstudio.com)
-disable-model-invocation: true
 ---
 
 # Setup Devcontainer
