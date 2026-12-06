@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-06
+
+### Changed
+
+- Breaking: every script the plugin ships and runs now requires Python 3.12 or newer, up from 3.9. The plugin hooks launcher (`hooks/run-python.sh`) and the Python check in every skill with a script now stop with `Python 3.12+ is required` when `python3` is older, and the skill `compatibility` notes say 3.12. Python 3.9 and 3.10 are past end of life.
+- The scripts use current Python idioms where `ruff` asked (`TimeoutError`, `zip(strict=True)` and other `UP` fixes); script flags, output, and exit codes are unchanged.
+- Repository tooling: `ruff` now targets Python 3.12, `requires-python` is `>=3.12`, the README and project rules say 3.12, and `lint.yml` and `release.yml` check that the runner's `python3` is 3.12 or newer before they install the tools.
+- `yamlfmt` stays at v0.21.0, which is still the latest release.
+
 ## [0.13.3] - 2026-12-06
 
 ### Changed
@@ -854,7 +863,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.3...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.3...v0.14.0
 [0.13.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.2...v0.13.3
 [0.13.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.0...v0.13.1
