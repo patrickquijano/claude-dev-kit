@@ -4,7 +4,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `root` | `git rev-parse --show-toplevel` | Repo root (preloaded in Context) |
 | `status` | `git status --porcelain=v1` | Changed paths (preloaded in Context) |
 | `scope` | `python3 ${CLAUDE_SKILL_DIR}/scripts/diff_manifest.py scope --root <root> [--since <commit>]` | Manifest JSON and scratch files; `--since` (a full commit sha from valid review state) diffs against that commit when it is an ancestor of HEAD |

@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `inside-work-tree` | `git rev-parse --is-inside-work-tree` | Fails outside a git repo |
 | `status` | `git status` | Shows rebase, merge, cherry-pick |
 | `origin-url` | `git remote get-url origin` | Succeeds when origin exists (preloaded in Context) |

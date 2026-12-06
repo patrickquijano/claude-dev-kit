@@ -42,7 +42,7 @@ State outputs to record per step (`mark` accepts only the whitelisted keys; `hea
 ## Workflow
 
 1. **Pre-flight.**
-   - Run `python3 --version` first. It fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
+   - Run `python3 --version` first. It fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
    - Spawn the pre-flight reader (brief and Return in `${CLAUDE_SKILL_DIR}/references/subagents.md`).
    - Stop: `origin` none or not GitHub → `Result: stopped`, `Stopped: 1: origin is not a GitHub remote`. Nothing to release (no pending changes or commits) → `Result: nothing-to-do`.
    - `--resume` (no version argument): skip the pre-flight spawn and the version question, and run `release_state.py <root> resume`. Exit 1 (no or invalid state), or (while the resume step is below 12) a current branch other than the recorded `branch` → `Result: stopped`, `Stopped: 1: no resumable state`.

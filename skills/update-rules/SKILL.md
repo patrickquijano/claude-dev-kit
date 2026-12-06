@@ -1,7 +1,7 @@
 ---
 name: update-rules
 description: Creates, updates, or scores CLAUDE.md and .claude/rules against a 100-point rubric, merging input guidelines. Use when asked to write, improve, or score CLAUDE.md or project rules. Not for README.md or CHANGELOG.md.
-compatibility: Claude Code only; needs git and Python 3.9 or newer (python3) on PATH. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only; needs git and Python 3.12 or newer (python3) on PATH. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [guidelines text | file paths | score]'
 allowed-tools: Bash(python3 --version) Bash(git rev-parse *) Bash(git ls-files *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/count_context.py *)
 ---
@@ -41,7 +41,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Set root from Context → Repo root (`<none>` → cwd).
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Set root from Context → Repo root (`<none>` → cwd).
    - Pick the mode: `CLAUDE.md` or `.claude/CLAUDE.md` exists → update (both → ask which is the target); none → create, target `CLAUDE.md`. Existing `.claude/rules/` files are edited in place, never re-templated.
    - Input `score` or an audit-only request → score-only: steps 2, 6, 7, 9. No target file → `Result: nothing-to-do`, suggest create mode.
    - Split input: existing file paths → `Input files:`; the rest → `Input text:`.

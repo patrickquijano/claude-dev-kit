@@ -2,7 +2,7 @@
 name: build-subagent
 description: Creates, updates, or improves a custom subagent in any scope, and checks it. Use when asked to build, fix, improve, or update a subagent. Not for skills, hooks, or CLAUDE.md.
 when_to_use: Build a subagent that lists TODOs; fix agents/reviewer.md; improve my code-review agent; update a subagent description or tools.
-compatibility: Claude Code only. Needs Python 3.9 or newer for check-agent. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Needs Python 3.12 or newer for check-agent. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [agent name or path] [what it should do]'
 allowed-tools: Read Glob Grep Edit(**/*.bak) AskUserQuestion WebFetch(domain:code.claude.com) Bash(claude plugin validate *) Bash(claude --version) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_agent.py *) Bash(claude --print < *) Bash(claude --print) Bash(claude --debug --print "hi") Bash(claude --debug --print "hi" 2>&1) Bash(grep -i "does not recognize or apply")
 ---
@@ -59,7 +59,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    b. Freshness and unreachable docs per the `Freshness:` line of `docs-snapshot.md` (a refresh is read into memory for this run only and never written to the skill's own files, which live in the plugin cache); snapshot missing too → write only `name`, `description`, the derived `color`, and fields the user supplies (including `model` and `effort`), each other field labeled Unverified.
 
-   c. Run `python-version`: it fails or reports below 3.9 → `Result: stopped`, `Stopped: 3: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Run `claude-version` and compare it with `docs-snapshot.md` `## Version gates`; a feature above the local version is noted as unavailable, with no question.
+   c. Run `python-version`: it fails or reports below 3.12 → `Result: stopped`, `Stopped: 3: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Run `claude-version` and compare it with `docs-snapshot.md` `## Version gates`; a feature above the local version is noted as unavailable, with no question.
 
 4. **Mode.**
 

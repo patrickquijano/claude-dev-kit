@@ -31,7 +31,7 @@ Input: $ARGUMENTS (strip `--yes` and `--report-only` first)
 ## Workflow
 
 1. **Resolve input.**
-   - Run `python3 --version` first; a failure or a version below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
+   - Run `python3 --version` first; a failure or a version below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
    - A skill directory has `SKILL.md`; a plugin directory has `.claude-plugin/plugin.json` and each `skills/*/SKILL.md` is a target.
    - A path that is missing or neither → ask one question with AskUserQuestion for the path; never guess.
    - `--yes` with no usable input → `Stopped: 1: no input`.

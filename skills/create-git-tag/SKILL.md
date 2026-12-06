@@ -24,7 +24,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Repository.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Path = the argument, else `.`. `repo-root`; failure → `Stopped: 1: not a git repository: <path>`.
+1. **Repository.** `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Path = the argument, else `.`. `repo-root`; failure → `Stopped: 1: not a git repository: <path>`.
 2. **Changelog.** `release-json`; code `no-changelog` → `Stopped: 2: no changelog, no tag created`.
 3. **Version.** Code `no-dated-version` → `Stopped: 3: no dated version in CHANGELOG.md`. Else record `version` and `tag`.
 4. **Tag exists.** `tag-exists` non-empty → `Stopped: 4: tag <tag> already exists locally`.

@@ -1,7 +1,7 @@
 ---
 name: review-code-changes
 description: Reviews uncommitted and branch changes, fixes critical, major, and minor findings, then nits and questions, then commits. Use to review, self-review, or look over local changes. Not for GitHub PRs or GitLab MRs.
-compatibility: Claude Code only. Requires git and Python 3.9 or newer (python3). Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Requires git and Python 3.12 or newer (python3). Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[intent text] [--yes]'
 allowed-tools: Read Grep Glob Edit(//**/cdk-rcc-scratch-*/**) Edit(//**/memory/cdk-review-state-*.md) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/diff_manifest.py *) Bash(git rev-parse *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%B --no-merges -n 50 *)
 ---
@@ -54,7 +54,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 ## Workflow
 
 1. **Pre-flight.**
-   - 1a. `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`.
+   - 1a. `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`.
    - 1b. Keep Status as the baseline.
    - 1c. Read the review state for the current branch (`${CLAUDE_SKILL_DIR}/references/review.md` `## Review state`).
 2. **Scope.**

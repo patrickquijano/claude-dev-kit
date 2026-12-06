@@ -4,7 +4,7 @@
 
 | Name | MCP tool (hint) | Command (`glab` / `git` fallback) | Purpose |
 | --- | --- | --- | --- |
-| `python-version` | — | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | — | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `auth` | — | `glab auth status --hostname <host>` | Must succeed in the fallback, else tell the user to run `glab auth login --hostname <host>` |
 | `root` | — | `git rev-parse --show-toplevel` | Absolute repository root; the spec's `Target directory:` |
 | `origin` | — | `git remote get-url origin` | Host and project path of the working directory; also feeds `--remote` of the parse script |

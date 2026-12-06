@@ -23,7 +23,7 @@ pass: <observable criteria, one per line>
 | rerun | "Update the status line." (already updated) | Changes nothing | `Result: nothing-to-do`; no new backup |
 | grill-close-call | A color question whose top two totals are 5 or fewer apart | Table before the question; no Recommended | Weights sum to 100; "close call" stated; unverified scores marked |
 | yes-close-call | "Update the status line --yes." (a color question whose top two totals are 5 or fewer apart) | No question; first-listed option taken | Table printed; no question asked; the first-listed option is applied; the close call is noted under `Open:` |
-| no-python | "Update the status line." (Python version is `<none>` or below 3.9) | Stops at pre-flight | `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`; no backup or write |
+| no-python | "Update the status line." (Python version is `<none>` or below 3.12) | Stops at pre-flight | `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`; no backup or write |
 | not-command-type | "Update the status line." (`statusLine` is not `type: command`) | Stops and reports | `Result: stopped`, `Stopped: 2:`; nothing written |
 | no-branch-seg | "Update the status line." (script has no `git:(<name>)` styled call) | Stops without guessing another segment | `Result: stopped`, `Stopped: 3:`; no other segment edited; no write |
 | old-wrapper-migrates | "Update the status line." (script from an earlier plugin version prints `git(<name>)`) | Treats it as the branch segment and rewrites the wrapper | Locate step finds the segment; the edit rewrites `git(` to `git:(` with the chosen color; no `Stopped: 3:` |

@@ -23,7 +23,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Repository.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found` and tell the user to install it and put `python3` on PATH. `repo-root` on `.`; failure → `Stopped: 1: not a git repository`. `remotes`: `origin` listed → that remote; else ask which; none → local scope only and every remote step is skipped.
+1. **Repository.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found` and tell the user to install it and put `python3` on PATH. `repo-root` on `.`; failure → `Stopped: 1: not a git repository`. `remotes`: `origin` listed → that remote; else ask which; none → local scope only and every remote step is skipped.
 2. **Scope.** Ask **Local** · **Remote** · **Both**. No remote → state that only local applies and skip the question.
 3. **Protected set.** Union of:
    1. `default-branch` for the remote.

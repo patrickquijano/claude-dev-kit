@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `repo-root` | `git rev-parse --show-toplevel` | Repository root (preloaded in Context) |
 | `tracked-files` | `git ls-files` | Tracked files |
 | `untracked-files` | `git ls-files --others --exclude-standard` | Untracked, not ignored |

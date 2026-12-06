@@ -3,7 +3,7 @@
 | Name | Command | Purpose |
 | --- | --- | --- |
 | `repo-root` | `git rev-parse --show-toplevel` | Repository root (preloaded in Context) |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `tool-probe` | `command -v <tool>` | Check `devcontainer`, `docker`, `shellcheck`, or `code` exists |
 | `pick-tag` | `python3 ${CLAUDE_SKILL_DIR}/scripts/pick_tag.py --image <image> --mode <image\|dockerfile> [--runtime <version>]` | JSON `{ok, tag, source}`: newest stable MCR tag per practices.md `## Images`; `ok` false → the `## Images` WebFetch pick |
 | `pick-tag-hub` | `python3 ${CLAUDE_SKILL_DIR}/scripts/pick_tag.py --mode hub < <tags-file>` | JSON `{ok, tag}`: highest stable semver tag from Docker Hub tag names read from `<tags-file>`, a session scratch file outside the repo that the Write tool wrote (a JSON array of names, or `{results:[{name}]}`); `ok` false → WebFetch pick |

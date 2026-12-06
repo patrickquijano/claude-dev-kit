@@ -25,7 +25,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Tooling.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. `origin` must be `github.com`; else `Stopped: 1: no GitHub remote`. Find the MCP tools for create, update, read, list, and file contents; none → run `auth`. Neither works → `Stopped: 1: no GitHub MCP and no gh auth`.
+1. **Tooling.** `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. `origin` must be `github.com`; else `Stopped: 1: no GitHub remote`. Find the MCP tools for create, update, read, list, and file contents; none → run `auth`. Neither works → `Stopped: 1: no GitHub MCP and no gh auth`.
 2. **Target.** A URL → owner, repo, number. A number → repo from `origin`. None → create, but an open PR from `pr-for-branch` → update that PR. Closed or merged → stop.
 3. **State** (create, or the update step 2 switches to when `pr-for-branch` finds an open PR). Warn on uncommitted changes. Branch not on the remote or ahead of it → push it at step 7.
 4. **Diff.** Create: `diff` and `commits` against `<default>`. Update: `pr-diff` and `pr-files`. Empty → `Result: nothing-to-do`.

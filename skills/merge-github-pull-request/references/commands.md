@@ -4,7 +4,7 @@
 
 | Name | Command | Purpose | MCP tool |
 | --- | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) | — |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) | — |
 | `auth-status` | `gh auth status` | Before the first `gh` row; failure → tell the user to `gh auth login` | — |
 | `origin` | `git remote get-url origin` | Host check, must be `github.com` | — |
 | `branch` | `git branch --show-current` | Current branch for the branch match | — |

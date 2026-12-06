@@ -35,7 +35,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** Python version `<none>` or below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
+1. **Pre-flight.** Python version `<none>` or below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH.
 2. **Classify.** Read `statusLine` from `~/.claude/settings.json`: a command naming a script file → update that file; an inline command → update the command string; none → create from `assets/statusline.py`. Not `type: command` → stop and report.
 3. **Locate** the branch segment (the styled call that prints `git:(<name>)`, or the older `git(<name>)` wrapper). Not found → stop and report; never guess another segment.
 4. **Color.** Ask the color question per `color.md` with the grill table.

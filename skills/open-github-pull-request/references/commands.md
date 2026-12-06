@@ -4,7 +4,7 @@
 
 | Name | MCP tool (hint) | Command (`gh` fallback) | Purpose |
 | --- | --- | --- | --- |
-| `python-version` | — | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | — | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `auth` | — | `gh auth status` | Must succeed in the fallback, else tell the user to run `gh auth login` |
 | `origin` | — | `git remote get-url origin` | Owner and repo of the working directory |
 | `default-branch` | — | `git symbolic-ref --short refs/remotes/origin/HEAD` | Base branch: output minus `origin/`; failure → ask |

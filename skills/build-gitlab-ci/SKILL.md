@@ -2,7 +2,7 @@
 name: build-gitlab-ci
 description: 'Creates or updates a GitLab CI/CD pipeline: thin .gitlab-ci.yml plus per-job files in .gitlab/ci, pinned images, CI Lint validated. Use when asked to write or change GitLab CI. Not for GitHub Actions.'
 argument-hint: '[--yes] [stack, stages, requirements]'
-compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys. Needs Python 3.9 or newer for scripts/.
+compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys. Needs Python 3.12 or newer for scripts/.
 allowed-tools: Read Glob Grep Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/resolve_image_tag.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/lint_ci.py *) Bash(git rev-parse *) Bash(gitlab-runner --version) WebFetch(domain:docs.gitlab.com) WebFetch(domain:hub.docker.com) WebSearch
 ---
 
@@ -28,7 +28,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Discover.** Run `python3 --version`; it fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Resolve the repo root (`git rev-parse --show-toplevel`); it fails (not a git repository) → `Result: stopped`, `Stopped: 1: not a git repository`. Read `.gitlab-ci.yml` and `.gitlab/ci/`. Detect the mode (create or update), the stack, package manager, lockfiles, Dockerfile, existing includes, jobs, stages, environments, and the runner and GitLab versions. Read the matching stack notes listed in Files (the generic one when unlisted).
+1. **Discover.** Run `python3 --version`; it fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Resolve the repo root (`git rev-parse --show-toplevel`); it fails (not a git repository) → `Result: stopped`, `Stopped: 1: not a git repository`. Read `.gitlab-ci.yml` and `.gitlab/ci/`. Detect the mode (create or update), the stack, package manager, lockfiles, Dockerfile, existing includes, jobs, stages, environments, and the runner and GitLab versions. Read the matching stack notes listed in Files (the generic one when unlisted).
 2. **Research.** Fetch the docs listed in `${CLAUDE_SKILL_DIR}/references/conventions.md` (keywords, includes, YAML optimization) and note each default the files would otherwise repeat.
 3. **Ask.** Only the gaps: stages, deploy targets, environments, triggers. Update mode: migrate jobs from the root file? inline external scripts? Record every default taken.
 4. **Resolve images.** Per `${CLAUDE_SKILL_DIR}/references/image-resolution.md`: run `python3 ${CLAUDE_SKILL_DIR}/scripts/resolve_image_tag.py <image> [variant]`; exit 1 (an image name the script rejects, such as one with a registry port) is handled like exit 2 there.

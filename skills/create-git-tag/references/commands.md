@@ -6,7 +6,7 @@ Rows use the plain `git <subcommand> …` form with the repository root as the w
 
 | Name | Command | Purpose | MCP tool |
 | --- | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) | — |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) | — |
 | `repo-root` | `git rev-parse --show-toplevel` | Repository root; failure = not a repository | — |
 | `release-json` | `python3 ${CLAUDE_SKILL_DIR}/scripts/changelog_tag.py '<root>/CHANGELOG.md'` | JSON `{ok, version, tag, message}` or a stop code (`no-changelog`, `no-dated-version`) | — |
 | `tag-exists` | `git tag -l '<tag>'` | Non-empty = the tag exists locally | — |

@@ -4,7 +4,7 @@
 
 | Name | MCP tool (hint) | Command (`glab` fallback) | Purpose |
 | --- | --- | --- | --- |
-| `python-version` | — | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | — | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `auth` | — | `glab auth status --hostname <host>` | Must succeed in the fallback, else tell the user to run `glab auth login --hostname <host>` |
 | `origin` | — | `git remote get-url origin` | Host and project path of the working directory |
 | `default-branch` | — | `git symbolic-ref --short refs/remotes/origin/HEAD` | Template branch: output minus `origin/`; failure → ask |

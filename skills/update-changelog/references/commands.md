@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose | MCP tool |
 | --- | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) | — |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) | — |
 | `root` | `git rev-parse --show-toplevel` | Repository root (preloaded in Context) | — |
 | `current-branch` | `git rev-parse --abbrev-ref HEAD` | Current branch name (preloaded in Context) | — |
 | `origin-url` | `git remote get-url origin` | Origin host | — |

@@ -3,7 +3,7 @@
 | Name | Command | Purpose |
 | --- | --- | --- |
 | `git-root` | `git rev-parse --show-toplevel` | Fails outside a git repo (preloaded in Context) |
-| `python-version` | `python3 --version` | Python 3.9+ present (the hook and skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the hook and skill scripts need it) |
 | `node-version` | `node --version` | Fails when Node.js is missing (preloaded in Context) |
 | `gpgsign` | `git config --get commit.gpgsign` | Must be `true` |
 | `signingkey` | `git config --get user.signingkey` | Must be set |

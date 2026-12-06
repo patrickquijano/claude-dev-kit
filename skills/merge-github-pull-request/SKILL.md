@@ -25,7 +25,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. `origin` must be `github.com` → owner/repo; else `Stopped: 1: no GitHub remote`. `self` → the user's login. Run `auth-status` only before the first `gh` row; failure → `Stopped: 1: <exact error>`.
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. `origin` must be `github.com` → owner/repo; else `Stopped: 1: no GitHub remote`. `self` → the user's login. Run `auth-status` only before the first `gh` row; failure → `Stopped: 1: <exact error>`.
 2. **Resolve.** URL → owner, repo, number from the URL; number → the origin repo; no argument → `pr-for-branch`. No open PR → `Result: nothing-to-do`.
 3. **Facts.** Read `pr-get` via MCP; when the user's input asks for bypass, also `permission` (normalize to upper case, `role_name` `admin` = `ADMIN`). Fill the gaps with `pr-gaps`, `merge-methods`, `rules`; record each as `Fallbacks: <step>: MCP lacks <field>`.
 4. **Stop gates.** Closed, merged, draft, or conflicts → stop and report; `UNKNOWN` → re-read once, then stop. Table in `${CLAUDE_SKILL_DIR}/references/gates.md`.

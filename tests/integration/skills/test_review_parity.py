@@ -289,7 +289,7 @@ class TestReviewPrAndMrTwinsStaySymmetric:
     def test_threads_md_mode_rules_match_across_the_twins_apart_from_host_terms(self):
         # Arrange
         texts = [read("skills", t["skill"], "references", "threads.md") for t in TWINS]
-        no_digest = [t["skill"] for t, text in zip(TWINS, texts) if "## Digest" not in text]
+        no_digest = [t["skill"] for t, text in zip(TWINS, texts, strict=True) if "## Digest" not in text]
         modes = [
             re.sub(r"\b(PR|MR)\b", "X", text[text.find("- No own summary") : text.find("## Digest")], flags=re.ASCII)
             for text in texts

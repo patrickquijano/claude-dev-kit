@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `git-root` | `git rev-parse --show-toplevel` | Repo root (preloaded in Context) |
 | `has-graphify` | `command -v graphify` | Succeeds when installed |
 | `has-uv` | `command -v uv` | Succeeds when uv exists |

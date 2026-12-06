@@ -1,4 +1,4 @@
-"""`hooks/run-python.sh`: launches a script with Python 3.9+, or fails with one stderr line."""
+"""`hooks/run-python.sh`: launches a script with Python 3.12+, or fails with one stderr line."""
 
 import os
 import shutil
@@ -52,7 +52,7 @@ class TestRunPython:
         result = launch(["x.py"], str(empty))
         # Assert
         assert (result.returncode, result.stdout) == (1, "")
-        assert result.stderr == "cdk: Python 3.9+ is required for the plugin hooks and was not found\n"
+        assert result.stderr == "cdk: Python 3.12+ is required for the plugin hooks and was not found\n"
 
     def test_skips_a_python_below_3_9(self, tmp_path):
         # Arrange
@@ -65,4 +65,4 @@ class TestRunPython:
         result = launch(["x.py"], str(old))
         # Assert
         assert result.returncode == 1
-        assert "Python 3.9+ is required" in result.stderr
+        assert "Python 3.12+ is required" in result.stderr

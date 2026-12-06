@@ -4,7 +4,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `gh-version` | `gh --version` | `gh` present; missing → use `gh-api-fallback.md` |
 | `auth` | `gh auth status` | Must succeed, else tell the user to run `gh auth login` |
 | `help-create` | `gh release create --help` | Confirm `--title`, `--notes-file`, `--draft`, `--prerelease`, `--verify-tag` |

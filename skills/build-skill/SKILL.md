@@ -79,7 +79,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 7. **Validate.**
 
-   a. Run `python3 ${CLAUDE_SKILL_DIR}/scripts/validate_skill.py <skill-dir> --kind <task|reference|background-only>`; `python3 --version` failing or below 3.9 → walk the manual checklist in `rules.md`.
+   a. Run `python3 ${CLAUDE_SKILL_DIR}/scripts/validate_skill.py <skill-dir> --kind <task|reference|background-only>`; `python3 --version` failing or below 3.12 → walk the manual checklist in `rules.md`.
 
    b. A fix list (check id, file, line, message) → invoke cdk:implement-spec with the fix-round variant of the brief.
 

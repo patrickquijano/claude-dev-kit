@@ -38,7 +38,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **Pre-flight.** `python-version` fails or reports below 3.9 → `Result: stopped`, `Stopped: 1: Python 3.9+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Context Repo root → repo root; run every later step from it. `<none>` (not a git repo) → use the current directory, skip the git hooks in step 4 and creating `.gitignore` in step 7 (step 7 still adds to an existing one); the `.prettierignore` and other line-based ignore entries still apply. Then print the plan per `${CLAUDE_SKILL_DIR}/references/plan.md` `## Plan`.
+1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Context Repo root → repo root; run every later step from it. `<none>` (not a git repo) → use the current directory, skip the git hooks in step 4 and creating `.gitignore` in step 7 (step 7 still adds to an existing one); the `.prettierignore` and other line-based ignore entries still apply. Then print the plan per `${CLAUDE_SKILL_DIR}/references/plan.md` `## Plan`.
 2. **CLI.** Install `graphifyy` unless `has-graphify` succeeds; record `version`. Flow and failures: `${CLAUDE_SKILL_DIR}/references/details.md`.
 3. **Skill.** Run `state` once (the run for the plan is only a pre-check); steps 4-9 read this JSON. `skill` is `project` or `user` → skip. Else run `install-skill` (also does the Claude half of step 4: re-run `state` after it so step 4 reads the new `claudeHooks`).
 4. **Hooks.**

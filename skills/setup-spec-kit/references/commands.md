@@ -2,7 +2,7 @@
 
 | Name | Command | Purpose |
 | --- | --- | --- |
-| `python-version` | `python3 --version` | Python 3.9+ present (the skill scripts need it) |
+| `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `has-specify` | `command -v specify` | Succeeds when installed |
 | `has-uv` | `command -v uv` | Succeeds when uv exists |
 | `latest-tag` | `python3 ${CLAUDE_SKILL_DIR}/scripts/plan_extensions.py --latest-tag` | Prints the highest `vX.Y.Z` tag |
