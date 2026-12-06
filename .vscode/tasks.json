@@ -17,13 +17,6 @@
       "problemMatcher": []
     },
     {
-      "label": "lint: eslint",
-      "type": "shell",
-      "command": "npx",
-      "args": ["--no-install", "eslint", ".", "--max-warnings", "0"],
-      "problemMatcher": ["$eslint-stylish"]
-    },
-    {
       "label": "lint: markdownlint",
       "type": "shell",
       "command": "npx",
