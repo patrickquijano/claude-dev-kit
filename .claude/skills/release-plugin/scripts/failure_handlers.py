@@ -30,8 +30,8 @@ NETWORK = re.compile(
 )
 FAILING = re.compile(r"\bfail(?:ed|ing|ure|s)?\b|^not ok\b|^# fail [1-9]|^\s*[X✗✖]\s|\berror\b", re.I)
 CODEQL = re.compile(r"code.?scanning|codeql", re.I)
-LINT = re.compile(r"\b(lint|format|eslint|prettier|ruff|markdownlint|yamllint|yamlfmt)\b", re.I)
-TEST = re.compile(r"\b(test|pytest|node --test)\b|^not ok\b|^# fail [1-9]", re.I | re.M)
+LINT = re.compile(r"\b(lint|format|prettier|ruff|markdownlint|yamllint|yamlfmt)\b", re.I)
+TEST = re.compile(r"\b(test|pytest)\b|^not ok\b|^# fail [1-9]", re.I | re.M)
 
 # Handler per class: what the model does before the rerun; `commands` are exact, `rerun` is the check to repeat.
 HANDLERS: dict[str, dict[str, Any]] = {
@@ -46,10 +46,10 @@ HANDLERS: dict[str, dict[str, Any]] = {
     },
     "lint": {
         "steps": (
-            "apply the formatter and eslint autofix, review the diff, then commit through `cdk:commit-changes` "
+            "apply the formatter, review the diff, then commit through `cdk:commit-changes` "
             "and push through `cdk:push-commits` so the PR head changes"
         ),
-        "commands": ["npm run format", "npx eslint . --fix"],
+        "commands": ["npm run format"],
         "rerun": "npm run lint",
     },
     "codeql": {

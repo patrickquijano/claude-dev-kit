@@ -30,7 +30,7 @@ Exemplar: `skills/switch-branch/scripts/branch_name.py` and `tests/unit/skills/s
 - pytest (`pyproject.toml`: importlib mode, `tests/` on `pythonpath`). Load a script with `from support import load_script`; `mod = load_script("skills/<name>/scripts/<file>.py")`.
 - A runtime Python file (`hooks/`, `.claude/hooks/`, `.husky/`, `skills/*/scripts/`, `skills/*/assets/`) has a unit test under `tests/unit/` at the mirrored path (`test_<file>.py`) with at least 2 positive and 2 negative cases per public function. Use `# Arrange`, `# Act`, `# Assert` comments, one Act per test, and `pytest.mark.parametrize` for table cases.
 - Unit tests do I/O only through stubbed `deps`: `grep -rn "subprocess\|tempfile\|mkdtemp" tests/unit` stays empty. Behavior that needs real I/O (temp git repos, spawned CLIs, stdin to stdout contracts) goes in `tests/integration/` at the mirrored path, using `tmp_path`, no network.
-- Tests that read Markdown or frontmatter policy stay Node (`*.test.mjs`) until ported; they are not script tests.
+- Tests that read Markdown, frontmatter, or workflow text are policy tests, not script tests; they live in `tests/integration/` and read files with `pathlib`.
 - Mirrored files (Husky copies, `count.py` pair) stay byte-identical except for the documented difference.
 
 ## Lint

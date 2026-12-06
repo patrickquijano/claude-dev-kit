@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-06
+
+### Changed
+
+- Repository tooling only: the Markdown, frontmatter, and workflow policy tests moved from Node.js `node:test` to pytest, so `npm test` now runs only `pytest`; no skill, agent, or hook behavior changes.
+- `npm run lint` no longer runs ESLint; Python is linted and formatted with `ruff` only.
+
+### Removed
+
+- ESLint and its config, `jsconfig.json`, and the `typescript-lsp` setting, because the repository has no JavaScript left.
+
 ## [0.13.1] - 2026-12-06
 
 ### Changed

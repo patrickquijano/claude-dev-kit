@@ -1,0 +1,353 @@
+import re
+
+import pytest
+from support import ROOT
+
+SKILLS = ["review-code-changes", "review-github-pull-request", "review-gitlab-merge-request"]
+TWINS = [
+    {"skill": "review-github-pull-request", "unit": "thread", "own_phrase": r"never `APPROVE` here"},
+    {"skill": "review-gitlab-merge-request", "unit": "discussion", "own_phrase": r"never `approve`s here"},
+]
+TWIN_IDS = [twin["skill"] for twin in TWINS]
+START = "Each finding carries exactly one severity:"
+END = re.compile(r"Finding key: [^\n]*\n")
+
+
+def read(*parts):
+    return ROOT.joinpath(*parts).read_text(encoding="utf-8")
+
+
+def matches(pattern, text, flags=0):
+    return re.search(pattern, text, flags) is not None
+
+
+SOURCES = [
+    {"name": "agents/code-reviewer.md", "text": read("agents", "code-reviewer.md")},
+    *[{"name": f"{s}/SKILL.md", "text": read("skills", s, "SKILL.md")} for s in SKILLS],
+]
+
+
+def block(text):
+    a = text.find(START)
+    m = END.search(text[a:])
+    return "" if a < 0 or not m else text[a : a + m.start() + len(m.group(0))]
+
+
+class TestReviewSeverityText:
+    def test_is_identical_in_the_agent_and_the_three_skills(self):
+        # Arrange
+        reference = block(SOURCES[0]["text"])
+        # Act
+        differing = [s["name"] for s in SOURCES if block(s["text"]) != reference]
+        # Assert
+        assert reference != ""
+        assert differing == []
+
+    def test_gives_every_severity_a_calibration_anchor(self):
+        # Arrange
+        levels = ["critical", "major", "minor", "nit", "question"]
+        text = block(SOURCES[0]["text"])
+        # Act
+        missing = [
+            level
+            for level in levels
+            if not any(line.startswith(f"- `{level}`") and " Anchor: " in line for line in text.split("\n"))
+        ]
+        # Assert
+        assert missing == []
+
+    def test_lets_only_critical_major_and_minor_block_and_carries_a_line_free_key(self):
+        # Arrange
+        text = block(SOURCES[0]["text"])
+        # Act
+        rule = matches(
+            r"Only `critical`, `major`, and `minor` block, in every skill and every round; `nit` and `question` are"
+            r" posted or listed but never block, and are fixed once after approval where the skill says so\.",
+            text,
+        )
+        key = matches(r"Finding key: `<file>:<category>:<short-description>`.*no line number", text)
+        # Assert
+        assert rule, "blocking rule missing"
+        assert key, "finding key missing"
+
+    def test_has_no_stale_minor_gating_or_local_only_blocking_sentence_anywhere_in_the_review_files(self):
+        # Arrange
+        stale = (
+            r"must be resolved before approval|In local review, only critical and major block"
+            r"|Only `critical` and `major` block|`minor`: real issue with limited impact; never blocks"
+        )
+        files = [{"name": "agents/code-reviewer.md", "text": read("agents", "code-reviewer.md")}]
+        for s in SKILLS:
+            for f in [
+                "SKILL.md",
+                "references/review.md",
+                "references/analyze.md",
+                "references/threads.md",
+                "references/post.md",
+            ]:
+                try:
+                    files.append({"name": f"skills/{s}/{f}", "text": read("skills", s, f)})
+                except FileNotFoundError:
+                    continue
+        # Act
+        hits = [file["name"] for file in files if matches(stale, file["text"])]
+        # Assert
+        assert hits == []
+
+    def test_agent_sets_approve_when_no_critical_major_or_minor_finding_exists_and_caps_thread_reasons(self):
+        # Arrange
+        agent = SOURCES[0]["text"]
+        # Act
+        verdict = matches(
+            r"Set `Verdict:` .* to `BLOCK` when any finding is `critical`, `major`, or `minor`, else `APPROVE`\.",
+            agent,
+        )
+        cap = matches(
+            r"Kind `threads`: one line per listed thread id, never dropped,.*at most 20 words and never cap the"
+            r" number of lines\.",
+            agent,
+        )
+        # Assert
+        assert verdict, "verdict rule missing"
+        assert cap, "threads return cap missing"
+
+
+class TestReviewPrAndMrTwinsStaySymmetric:
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_gates_on_critical_major_and_minor_units_only(self, twin):
+        # Arrange
+        skill, unit = twin["skill"], twin["unit"]
+        skill_md = read("skills", skill, "SKILL.md")
+        rule = (
+            f"- Gating {unit}s are the own `[critical]`, `[major]`, and `[minor]` {unit}s, cleared only when resolved."
+            f" `[nit]` and `[question]` {unit}s never gate"
+        )
+        # Act
+        found = any(line.startswith(rule) for line in skill_md.split("\n"))
+        # Assert
+        assert found, "gating rule missing"
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_verdict_table_blocks_on_critical_major_or_minor_and_approves_with_non_blocking_items(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        blocking = r"or any kept `critical`, `major`, or `minor` finding \| `REQUEST_CHANGES` \|"
+        approving = (
+            r"\| Otherwise; kept `nit`, `question`, and `Unverified` items are non-gating \(the first two posted\)"
+            r" \| `APPROVE` \|"
+        )
+        # Act
+        results = [matches(blocking, analyze), matches(approving, analyze)]
+        # Assert
+        assert results == [True, True]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_re_reviews_only_the_delta_since_the_approved_sha_with_a_full_diff_fallback(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        threads = read("skills", twin["skill"], "references", "threads.md")
+        mode = (
+            r"^- Own approval and the head SHA differs → \*\*re-review\*\*: only the first review covers the whole"
+            r" (PR|MR), so the scope is the changes since the approved SHA"
+        )
+        fallback = r"When there is no last reviewed SHA or that compare fails"
+        stale = r"→ \*\*first review\*\* \(a new summary; later runs use the newest\)"
+        # Act
+        results = [matches(mode, threads, re.MULTILINE), matches(fallback, analyze), matches(stale, threads)]
+        # Assert
+        assert results == [True, True, False]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_lists_dropped_re_review_findings_in_the_summary(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        post = read("skills", twin["skill"], "references", "post.md")
+        rule = r"listed in the summary under `Dropped:` as `<key \[severity\]>`"
+        summary = r"the re-review `Dropped:` items"
+        # Act
+        results = [matches(rule, analyze), matches(summary, post)]
+        # Assert
+        assert results == [True, True]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_downgrades_a_finding_with_no_evidence_or_low_confidence(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        rule = (
+            r"a missing or `low` one is downgraded to `question`, and a `critical`, `major`, or `minor` needs quoted"
+            r" evidence and at least `medium`"
+        )
+        # Act
+        found = matches(rule, analyze)
+        # Assert
+        assert found
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_matches_own_units_and_duplicates_by_a_line_free_key(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        own = r"same finding key: the same path and issue, whatever the line"
+        stale = r"overlapping line|path \+ line \+ issue"
+        # Act
+        results = [matches(own, analyze), matches(stale, analyze)]
+        # Assert
+        assert results == [True, False]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_fixes_through_the_address_skill_then_re_judges_only_its_own_units(self, twin):
+        # Arrange
+        skill = twin["skill"]
+        skill_md = read("skills", skill, "SKILL.md")
+        post = read("skills", skill, "references", "post.md")
+        addr = (
+            "address-github-pull-request-review"
+            if skill == "review-github-pull-request"
+            else "address-gitlab-merge-request-review"
+        )
+        exception = (
+            "The one exception is the address-skill invocation in steps 8g and 9b: the invoked"
+            f" `cdk:{addr}` skill alone edits, commits, and pushes, under its own guards"
+        )
+        loop = (
+            r"- Fix loop: after step 8 .* at most 3 rounds and only while the blocking count decreases, plus one"
+            r" post-approval invocation with `--nits-only` \(step 9b\);"
+        )
+        step = r"9\. \*\*Re-judge the fixes\*\*.*no first-review kind, no sweep, no new"
+        fix_loop = r"## Fix loop[\s\S]*no new finding enters[\s\S]*Leave `Last reviewed SHA:` as it was"
+        stale = r"invoke the address skills\.|One pass per invocation"
+        # Act
+        results = [
+            exception in skill_md,
+            matches(loop, skill_md),
+            matches(step, skill_md),
+            matches(fix_loop, post),
+            matches(stale, skill_md),
+        ]
+        # Assert
+        assert results == [True, True, True, True, False]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_reviews_the_nit_pass_delta_before_keeping_the_approval_and_never_approves_unreviewed_fix_code(self, twin):
+        # Arrange
+        skill = twin["skill"]
+        skill_md = read("skills", skill, "SKILL.md")
+        post = read("skills", skill, "references", "post.md")
+        step = (
+            r"9b\. \*\*Nit pass\.\*\* Verdict `APPROVE`.*`--nits-only`.*Then review the pushed delta \(critical,"
+            r" major, minor only\) before keeping the approval;.*No re-judge\."
+        )
+        section = (
+            r"## Nit pass[\s\S]*`Result: done`[\s\S]*review that delta before keeping the approval[\s\S]*"
+            r"`compare-diff`[\s\S]*Not pushed or no commit → nothing more is written and the approval stands"
+        )
+        no_approve = r"never `(?:APPROVE|approve)`, because nothing reviewed the pushed code"
+        stale = r"stale-approval"
+        # Act
+        results = [
+            matches(step, skill_md),
+            matches(section, post),
+            matches(no_approve, post),
+            matches(twin["own_phrase"], skill_md),
+            matches(stale, post),
+            matches(stale, skill_md),
+        ]
+        # Assert
+        assert results == [True, True, True, True, False, False]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_posts_non_blocking_items_under_one_cap_of_5(self, twin):
+        # Arrange
+        post = read("skills", twin["skill"], "references", "post.md")
+        rule = r"at most 5 inline non-blocking `nit` or `question` findings"
+        # Act
+        found = matches(rule, post)
+        # Assert
+        assert found
+
+    def test_both_twins_print_a_tool_line_in_the_output(self):
+        # Arrange
+        lines = {
+            "review-github-pull-request": "mcp | gh | mcp+gh",
+            "review-gitlab-merge-request": "mcp | glab | mcp+glab",
+        }
+        # Act
+        results = [f"\nTool: {lines[t['skill']]}\n" in read("skills", t["skill"], "SKILL.md") for t in TWINS]
+        # Assert
+        assert results == [True, True]
+
+    def test_neither_twin_skill_description_says_in_full(self):
+        # Arrange
+        descriptions = [
+            re.search(r"^description: '?(.*?)'?$", read("skills", t["skill"], "SKILL.md"), re.MULTILINE).group(1)
+            for t in TWINS
+        ]
+        # Act
+        in_full = any(matches(r"in full", d) for d in descriptions)
+        # Assert
+        assert in_full is False
+
+    def test_threads_md_mode_rules_match_across_the_twins_apart_from_host_terms(self):
+        # Arrange
+        texts = [read("skills", t["skill"], "references", "threads.md") for t in TWINS]
+        no_digest = [t["skill"] for t, text in zip(TWINS, texts) if "## Digest" not in text]
+        modes = [
+            re.sub(r"\b(PR|MR)\b", "X", text[text.find("- No own summary") : text.find("## Digest")], flags=re.ASCII)
+            for text in texts
+        ]
+        # Act
+        same = modes[0] == modes[1]
+        # Assert
+        assert no_digest == [], "threads.md has no ## Digest heading"
+        assert modes[0] != ""
+        assert modes[1] != ""
+        assert same, "Mode rules differ between the twins"
+
+
+class TestReviewCodeChangesReReviewState:
+    def test_keeps_state_in_auto_memory_under_a_scoped_grant_and_falls_back_to_full_scope(self):
+        # Arrange
+        skill_md = read("skills", "review-code-changes", "SKILL.md")
+        grant = r"^allowed-tools: .*Edit\(//\*\*/memory/cdk-review-state-\*\.md\)"
+        rule = r"^- Re-review state: only the first review of a branch covers the whole scope;"
+        fallback = r"means full scope, never an error, and state is written only after a completed review"
+        # Act
+        results = [
+            matches(grant, skill_md, re.MULTILINE),
+            matches(rule, skill_md, re.MULTILINE),
+            matches(fallback, skill_md),
+        ]
+        # Assert
+        assert results == [True, True, True]
+
+    def test_validates_the_branch_line_and_commit_and_writes_only_after_a_completed_review(self):
+        # Arrange
+        review = read("skills", "review-code-changes", "references", "review.md")
+        valid = r"valid only when its `branch:` line equals the current branch exactly"
+        write = r"Write \(step 9\): only after a completed review, meaning `Result: done` or a stop of `round cap`"
+        delta = r"the first-review kinds run on the delta manifest and keep every severity"
+        # Act
+        results = [matches(valid, review), matches(write, review), matches(delta, review)]
+        # Assert
+        assert results == [True, True, True]
+
+    def test_passes_since_to_scope_and_reads_the_branch_through_a_granted_command(self):
+        # Arrange
+        skill_md = read("skills", "review-code-changes", "SKILL.md")
+        commands = read("skills", "review-code-changes", "references", "commands.md")
+        scope = r"diff_manifest\.py scope --root <root> \[--since <commit>\]"
+        branch = r"\| `branch` \| `git branch --show-current` \|"
+        grant = r"^allowed-tools: .*Bash\(git branch --show-current\)"
+        # Act
+        results = [matches(scope, commands), matches(branch, commands), matches(grant, skill_md, re.MULTILINE)]
+        # Assert
+        assert results == [True, True, True]
+
+    def test_prints_the_mode_line_and_no_dropped_line_in_the_output(self):
+        # Arrange
+        skill_md = read("skills", "review-code-changes", "SKILL.md")
+        mode = r"^Mode: full \| delta since <short sha> \(<p> prior blocking: <f> fixed, <o> open\)$"
+        dropped = r"^Dropped:"
+        # Act
+        results = [matches(mode, skill_md, re.MULTILINE), matches(dropped, skill_md, re.MULTILINE)]
+        # Assert
+        assert results == [True, False]
