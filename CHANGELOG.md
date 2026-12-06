@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-06
+
+### Changed
+
+- Fourteen skills can now be started by Claude itself, not only typed by you: `setup-formatters`, `setup-linters`, `setup-git`, `setup-husky`, `setup-devcontainer`, `setup-graphify`, `setup-local-sonarqube`, `setup-dotnet-api`, `setup-laravel-api`, `setup-nextjs-app`, `setup-spec-kit`, `run-spec-kit`, `assess-spec-kit-idea`, and `fix-spec-kit-bug`. This lets them run in sessions where slash commands are not available, such as Claude Project threads. Each still acts only when you ask for it, and keeps its plan, confirmation, and `--yes` rules.
+- `update-statusline` stays explicit-only, because it edits your user-level Claude Code settings.
+
 ## [0.14.0] - 2026-12-06
 
 ### Changed
@@ -863,7 +870,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.14.0...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.3...v0.14.0
 [0.13.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.2...v0.13.3
 [0.13.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.1...v0.13.2
