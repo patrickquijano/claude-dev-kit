@@ -17,7 +17,7 @@ Sources: Claude Code [plugin manifest reference](https://code.claude.com/docs/en
 - Scripts a hook runs use `${CLAUDE_PLUGIN_ROOT}`; state that must survive updates goes in `${CLAUDE_PLUGIN_DATA}`, never under the plugin root, which changes on update.
 - `hooks/hooks.json` keeps the top-level `"hooks"` wrapper and registers commands in exec form (`command` plus `args`); event rules are in `.claude/rules/hooks.md`.
 - No `bin` directory: claude.ai and Cowork do not install a plugin that has one.
-- Marketplace: `name` uses letters, digits, `.`, `_`, `-` and is not a reserved name; every entry has `name` and `source`; the `source` is `./` here, and `claude.ai` "Add marketplace" works only with "Sync automatically" off.
+- Marketplace: `name` uses letters, digits, `.`, `_`, `-` and is not a reserved name; every entry has `name` and `source`; the `source` is `./` here.
 
 ## Checks
 

@@ -30,7 +30,7 @@ Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pu
 - Docker for `/cdk:build-dockerfile` build checks (`hadolint` optional), for `/cdk:setup-devcontainer` Compose checks ([`@devcontainers/cli`](https://github.com/devcontainers/cli) optional for `devcontainer read-configuration`), and for `/cdk:setup-local-sonarqube` (the generated `compose.sonar.yaml` runs the SonarQube server and scanner as containers; no host install).
 - `/cdk:build-github-workflow` and `/cdk:build-github-action`: authenticated [`gh`](https://cli.github.com/) optional for action and release lookups; [`actionlint`](https://github.com/rhysd/actionlint) optional for validation; Docker optional for a Docker action's build check.
 - `/cdk:build-gitlab-ci`: authenticated `glab` or a `GITLAB_TOKEN` optional for CI Lint validation; the token is sent only to the host in `GITLAB_HOST`, or to gitlab.com when `origin` is gitlab.com, so set `GITLAB_HOST` for a self-managed instance; falls back to `yamllint` or Python 3 with `yaml`.
-- Development only: Node.js >=22 with npm, Python 3.9+ with `pip install -r requirements-dev.txt` (`ruff`, `pytest`), `yamllint` and `yamlfmt` on `PATH`; `hadolint` optional (hook lints Dockerfiles when present).
+- Development only: Node.js >=22 with npm, Python 3.10+ with `pip install -r requirements-dev.txt` (`ruff`, `pytest`; the plugin scripts themselves still run on Python 3.9+), `yamllint` and `yamlfmt` on `PATH`; `hadolint` optional (hook lints Dockerfiles when present).
 
 ## Install
 
