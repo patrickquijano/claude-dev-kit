@@ -146,6 +146,7 @@ class TestReturnCapOverflowRule:
             "audit-skill",
             "audit-subagent",
             "build-docker-compose",
+            "build-docker-swarm-compose",
             "build-dockerfile",
             "build-github-action",
             "build-github-workflow",
