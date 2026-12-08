@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-08
+
 ### Added
 
 - `/cdk:build-docker-swarm-compose` writes, improves, or reviews a hardened Docker Swarm stack file for `docker stack deploy`. Every service drops all capabilities and gets back only the ones the image's docs state it needs, every image is pinned to the latest stable exact tag, and each secret and config keeps a stable key but is named `<key>_<first 12 characters of a content hash variable>`, so changed content creates a new Swarm secret instead of failing the deploy.
@@ -891,7 +893,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.1...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.13.3...v0.14.0
