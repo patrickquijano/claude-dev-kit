@@ -19,6 +19,7 @@ CALLERS = {
     "build-gitlab-ci": EVERY_WRITE,
     "build-dockerfile": EVERY_WRITE,
     "build-docker-compose": EVERY_WRITE,
+    "build-docker-swarm-compose": EVERY_WRITE,
     "setup-devcontainer": EVERY_WRITE,
     "upgrade-dependencies": EVERY_WRITE,
 }

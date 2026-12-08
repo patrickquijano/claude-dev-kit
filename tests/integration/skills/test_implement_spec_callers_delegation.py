@@ -10,6 +10,7 @@ SKILLS = [
     "build-gitlab-ci",
     "build-dockerfile",
     "build-docker-compose",
+    "build-docker-swarm-compose",
     "setup-devcontainer",
     "upgrade-dependencies",
 ]
@@ -77,7 +78,7 @@ class TestSkillsRouteTheirWritesThroughImplementSpec:
 
 
 class TestSkillSpecificDelegationWording:
-    @pytest.mark.parametrize("skill", ["build-dockerfile", "build-docker-compose"])
+    @pytest.mark.parametrize("skill", ["build-dockerfile", "build-docker-compose", "build-docker-swarm-compose"])
     def test_drops_the_own_writes_line(self, skill):
         # Arrange
         text = read(skill, "SKILL.md")

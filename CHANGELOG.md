@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/cdk:build-docker-swarm-compose` writes, improves, or reviews a hardened Docker Swarm stack file for `docker stack deploy`. Every service drops all capabilities and gets back only the ones the image's docs state it needs, every image is pinned to the latest stable exact tag, and each secret and config keeps a stable key but is named `<key>_<first 12 characters of a content hash variable>`, so changed content creates a new Swarm secret instead of failing the deploy.
+
 ### Changed
 
 - `/cdk:setup-linters` no longer writes `document-start: disable` to `.yamllint.yaml`, whichever YAML formatter the repo uses; the rule stays at the yamllint default.
