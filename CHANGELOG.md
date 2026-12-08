@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `/cdk:setup-linters` no longer writes `document-start: disable` to `.yamllint.yaml`, whichever YAML formatter the repo uses; the rule stays at the yamllint default.
+
 ## [0.15.1] - 2026-12-06
 
 ### Added
