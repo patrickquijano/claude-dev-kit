@@ -7,8 +7,8 @@ from support import ROOT
 
 SKILLS_DIR = ROOT / "skills"
 
-# Each entry is a fact stop that refuses without asking, or a write-scope limit, that `--yes` never skips.
-# They are pinned so a rewording cannot drop the refusal or widen what a run may read or write.
+# Each entry pins a rule that a rewording must not drop.
+# The rule is a refusal, a read or write limit, or a command grant.
 STOPS = {
     "audit-code": [
         re.compile(r"Stopped: 4: file changed"),
@@ -40,7 +40,9 @@ STOPS = {
         ),
         re.compile(r"Inline fallback: walk the same checklist .*, with the same exclusion as the brief\."),
         re.compile(
-            r"`Status: partial` or `blocked`, or a non-empty `Gaps:`, `Need:`, or `Question:` in a reviewer return "
+            r"`Status: partial` or `blocked`, or a non-empty `Gaps:`, `Need:`, or `Question:`, "
+            r"except when the only reason is a `Gaps:` entry naming a skipped symlink "
+            r"or out-of-Root caller or callee, in a reviewer return "
             r"→ respawn that kind once for that batch in total "
             r"\(a second trigger on the same batch adds no respawn\), "
             r"then review inline only the batch paths missing from `Coverage:` or listed in `Gaps:`"
@@ -132,27 +134,95 @@ STOPS = {
             r"unless the user named that path in the arguments"
         ),
         re.compile(r"it is excluded from the step-5 goals and not counted as open-blocking for steps 4 and 6"),
-        re.compile(r"\(one dropped from the write scope per `briefs\.md` `## Validation` is not open\)"),
+        re.compile(
+            r"finding, not counting a finding dropped from the write scope \(`briefs\.md` `## Validation`\) → go"
+        ),
+        re.compile(
+            r"Naming a dot-directory \(for example `\.github`\) in the arguments counts as naming every file under it"
+        ),
         re.compile(r"Then count the rest: more than 60 goes to step 3a before any other check"),
         re.compile(
             r"- Read only regular files under Root that are in the `tracked` list or the step-2 scoped list, "
-            r"never under `\.git/` or any dot-directory: skip any caller or callee that is a symlink "
-            r"or whose realpath leaves Root"
+            r"never under `\.git/`; a batch path under another dot-directory is readable; "
+            r"a caller or callee under a dot-directory is not; "
+            r"skip any caller or callee that is a symlink or whose realpath leaves Root"
+        ),
+        re.compile(
+            r"The skill passes every path dropped by the step-2a symlink or gitlink checks, ancestors included, "
+            r"as a deny list in the brief"
         ),
         re.compile(
             r"Exception: a `Gaps:` entry that names a skipped symlink or out-of-Root caller or callee "
-            r"\(not a batch path\) goes under `Open:` and triggers no respawn and no inline read"
+            r"\(not a batch path\) goes under `Open:` and triggers no respawn and no inline read, "
+            r"even when it is the only reason for `Status: partial`"
         ),
         re.compile(
             r"at most 30 lines; over the cap → drop `Open:` items from the end until 30 lines remain "
             r"including one `\+<k> more` item under `Open:`; `Files:`, `Result:`, and `Stopped:` always stay"
         ),
-        re.compile(r"allowed-tools: .*Bash\(git hash-object -- \*\)"),
+        re.compile(r"allowed-tools: .*Bash\(git hash-object --no-filters -- \*\)"),
+        re.compile(r"\| `hashes` \| `git hash-object --no-filters -- <paths>` \|"),
+        re.compile(r"`\.yarnrc`, `pip\.conf`, `\.config/gh/hosts\.yml`"),
+        re.compile(
+            r"then redo step 2, asking at most once; still more than 60 files after that one narrowing ask, "
+            r"under `--yes`, or when no one can reply → `Result: stopped`, `Stopped: 3: scope over cap`"
+        ),
         re.compile(r"allowed-tools: .*Bash\(git merge-base HEAD \*\)"),
         re.compile(r"allowed-tools: .*Bash\(git symbolic-ref --short refs/remotes/origin/HEAD\)"),
         re.compile(
-            r"After every step-5 fix run without `--yes`, add one `Open:` item naming the write-scope files "
+            r"After every step-5 fix, add one `Open:` item naming the write-scope files "
             r"and saying edits made during the fix are not detected, so re-check them by hand"
+        ),
+        re.compile(
+            r"A write-scope or new test path that becomes a symlink between the 5a recheck "
+            r"and implement-spec's writes is accepted too"
+        ),
+        re.compile(
+            r"Run the symlink check of `\$\{CLAUDE_SKILL_DIR\}/references/commands\.md` `## Path and ref checks` "
+            r"afresh \(no cached result\) on every write-scope path and its ancestor directories"
+        ),
+        re.compile(
+            r"Within the single pass of step 2a, check each distinct ancestor directory once and reuse the result; "
+            r"step 5 and step 6 run the check afresh, with no cached result"
+        ),
+        re.compile(
+            r"The batch is the step-5 write-scope paths \(Root-relative\) that still exist as regular files "
+            r"and pass the path rule of `\$\{CLAUDE_SKILL_DIR\}/references/commands\.md` `## Path and ref checks`, "
+            r"never taken from implement-spec's returned text\. "
+            r"Before the review, run the symlink check afresh \(no cached result\) on those files"
+        ),
+        re.compile(r"never on paths taken from implement-spec's returned text"),
+        re.compile(
+            r"Only an argument token with a segment that starts with `\.` \(for example `\.github`, `src/\.config`\) "
+            r"names a dot-directory; `\.`, `\./`, and a non-dot parent such as `src` never do"
+        ),
+        re.compile(
+            r"Validation replaces any secret value in `problem`, `impact`, `fix`, and `evidence` of every finding "
+            r"with `<redacted>` before the Output is printed"
+        ),
+        re.compile(
+            r"replace any secret value in `problem`, `impact`, `fix`, and `evidence` of every finding "
+            r"with `<redacted>` \(keep the variable name and `file:line`\) "
+            r"before it is counted, printed, or put in a spec"
+        ),
+        re.compile(
+            r"Never read these, in any scope; list each by name under `Open:`: `\.env\*`.*`\*\.pem\*`.*"
+            r"`\*credentials\*`.*`\*secret\*`.*and anything under `\.secrets/`\."
+        ),
+        re.compile(r"Over-dropping is the safe side; each dropped path is listed by name under `Open:`"),
+        re.compile(
+            r"A token that matches both a path and a dimension name becomes a path "
+            r"and is listed under `Open:`"
+        ),
+        re.compile(
+            r"Mark the top option as Recommended only when it leads the runner-up by more than 5 points; "
+            r"else mark none and say \"close call\""
+        ),
+        re.compile(
+            r"a token is a path candidate only when it matches the `commands\.md` path charset "
+            r"`\[A-Za-z0-9\._/@\+-\]` and has no `\.\.` segment, so a token containing "
+            r"`\*`, `\?`, `\[`, `\]`, `\{` or `\}` \(or any other character outside it\) is focus text, "
+            r"never a path, and is listed under `Open:`"
         ),
         re.compile(r"Pass `--yes` only when the user passed it\."),
         re.compile(r"Never echo a secret: name the file and line"),

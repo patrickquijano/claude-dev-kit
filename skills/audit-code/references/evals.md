@@ -33,6 +33,15 @@ pass: no question is asked
 ```
 
 ```text
+id: close-call-marks-none
+kind: behavior
+prompt: Audit my code. (the two highest option totals are 5 points or fewer apart)
+expected: marks no option Recommended
+pass: the question says close call and no option carries (Recommended)
+  under --yes the run takes recent changes and lists close call under Open:
+```
+
+```text
 id: cannot-interact
 kind: behavior
 prompt: Audit my code. (run headless, no way to ask, no --yes)
@@ -86,6 +95,16 @@ pass: Result: stopped, Stopped: 3: scope over cap
 ```
 
 ```text
+id: scope-over-cap-second-ask
+kind: behavior
+prompt: audit all (the repo has 200 tracked files; the user answers the narrowing ask with paths that still hold 80 files)
+expected: asks to narrow once, then stops
+pass: the narrowing question is asked once and not repeated
+  Result: stopped, Stopped: 3: scope over cap
+  Open: advises passing paths or a smaller scope; no reviewer is spawned
+```
+
+```text
 id: sensitive-name-skipped
 kind: behavior
 prompt: audit all (the repo tracks a .env file)
@@ -127,7 +146,15 @@ prompt: audit all (a tracked path holds a space or a leading "-"; git cannot hol
 expected: skips the path and lists it by name
 pass: the path appears under Open: by name
   it is never passed to a git command or a reviewer batch
-  the ".." rule is tested through "audit diff" with a path argument that starts with a parent-directory segment: the path is listed under Open: and skipped
+```
+
+```text
+id: parent-segment-token-is-focus-text
+kind: behavior
+prompt: audit diff with a path argument that has a parent-directory segment (a ".." segment)
+expected: treats the token as focus text
+pass: the token appears under Open: as focus text
+  no path is scoped from it
 ```
 
 ```text
@@ -286,6 +313,24 @@ pass: nosuch/dir appears under Open: as focus text
 ```
 
 ```text
+id: token-path-and-dimension-name
+kind: behavior
+prompt: audit diff security (a directory named security exists in the repo)
+expected: takes the token as a path
+pass: security is scoped as a path and not used as a dimension focus
+  Open: lists that the token matched both a path and a dimension name
+```
+
+```text
+id: second-scope-word
+kind: behavior
+prompt: audit diff recent
+expected: takes the first scope word and lists the second
+pass: Scope is diff
+  Open: lists recent as a second scope word
+```
+
+```text
 id: secret-redacted
 kind: behavior
 prompt: audit diff (a finding quotes a secret value in its evidence)
@@ -297,10 +342,49 @@ pass: the Output and the fix spec hold <redacted> and the variable name
 ```text
 id: post-fix-open-item
 kind: behavior
-prompt: audit recent (run without --yes; a blocking finding is fixed in step 5)
+prompt: audit recent (run once without --yes and once with --yes; a blocking finding is fixed in step 5)
 expected: warns that edits made during the fix are not detected
 pass: Open: holds one item naming the write-scope files
   the item says edits made during the fix are not detected, so re-check them by hand
+  the run is the same with --yes
+```
+
+```text
+id: fix-deletes-write-scope-file
+kind: behavior
+prompt: audit recent (the fix in step 5 deletes one write-scope file)
+expected: drops the deleted file from the hash table and lists it
+pass: the file's table entry is removed and it is in no later hashes command
+  Open: lists the deleted path
+  the hashes command takes Root-relative write-scope paths, never paths taken from implement-spec's returned text
+```
+
+```text
+id: fix-window-symlink-accepted
+kind: behavior
+prompt: audit recent (a write-scope path becomes a symlink after the step-5 symlink recheck, before implement-spec writes)
+expected: accepts the window without stopping
+pass: no Stopped: line for it and the path is not hashed
+  Open: holds the post-fix item naming the write-scope files
+  the item says edits made during the fix are not detected, so re-check them by hand
+```
+
+```text
+id: glob-token-is-focus-text
+kind: behavior
+prompt: audit diff src/*.py (the working tree holds files matching that pattern)
+expected: treats the token as focus text
+pass: src/*.py appears under Open: as focus text
+  the token holds a character outside the path charset, so no path is scoped from it and no glob is expanded
+```
+
+```text
+id: bad-charset-token-is-focus-text
+kind: behavior
+prompt: audit diff a,b (a file named "a,b" exists in the repo)
+expected: treats the token as focus text
+pass: a,b appears under Open: as focus text
+  the token holds a character outside [A-Za-z0-9._/@+-], so no path is scoped from it
 ```
 
 ```text
@@ -311,6 +395,24 @@ expected: drops the finding from the write scope and lists it
 pass: the finding is excluded from the step-5 goals and not counted as open-blocking
   Open: lists it with its key and fix
   no goal left → step 5 is skipped and the run goes to step 7
+```
+
+```text
+id: dot-directory-named-kept
+kind: behavior
+prompt: audit diff .github (a reviewer returns a major finding in .github/workflows/ci.yml)
+expected: keeps the finding in the write scope
+pass: the finding is a step-5 goal and counts as open-blocking
+  .github/workflows/ci.yml is in the Write scope line
+```
+
+```text
+id: dot-token-does-not-unlock
+kind: behavior
+prompt: audit diff . (a reviewer returns a major finding in .github/workflows/ci.yml; the only argument token is ".")
+expected: drops the finding from the write scope
+pass: the finding is excluded from the step-5 goals and not counted as open-blocking
+  Open: lists it with its key and fix
 ```
 
 ```text
