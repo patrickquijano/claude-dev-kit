@@ -10,7 +10,7 @@ Run each row by name; every command is read-only (git, or `test -L`). `<base>` i
 | `show-prefix` | `git rev-parse --show-prefix` | Working directory relative to Root; the output must be empty (the run is at the repository root), else `Stopped: 1: run from the repository root`; covered by `Bash(git rev-parse *)` |
 | `head` | `git rev-parse HEAD` | Current commit |
 | `upstream-base` | `git merge-base HEAD @{upstream}` | Commit where the local default branch left its pushed tip; optional |
-| `tracked` | `git ls-files` | Entire-codebase file list |
+| `tracked` | `git ls-files` | Entire-codebase file list; also the membership list for caller, callee, and `Need:` reads in every scope; run it when a `Need:` or caller read arises |
 | `untracked` | `git ls-files --others --exclude-standard` | New files not yet tracked |
 | `changed` | `git diff --name-only --diff-filter=d --end-of-options <base>` | Tracked files changed between `<base>` and the working tree, staged and unstaged, deleted paths excluded |
 | `diff` | `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- <paths>` | The diff the reviewers read |

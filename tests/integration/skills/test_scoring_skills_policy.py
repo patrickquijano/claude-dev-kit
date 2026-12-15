@@ -787,6 +787,32 @@ class TestMemoryReuseEvalsPassTheRememberedFixAsAHint:
         assert stale is None
 
 
+class TestAuditCodeDimensionsMatchTheOutputExample:
+    DIMENSIONS = "skills/audit-code/references/dimensions.md"
+
+    def _mapping_names(self) -> list[str]:
+        section = re.search(r"^## Mapping\n(.*?)^## ", _read_rel(self.DIMENSIONS), re.MULTILINE | re.DOTALL).group(1)
+        rows = [line for line in section.split("\n") if line.startswith("|")][2:]
+        return [row.split("|")[1].strip() for row in rows]
+
+    def test_mapping_names_lowercased_equal_the_example_dimensions_in_order(self):
+        # Arrange
+        example = _skill_md("audit-code").split("\nExample:\n")[1]
+        listed = re.search(r"^Dimensions: (.+)$", example, re.MULTILINE).group(1).split(", ")
+        # Act
+        names = [name.lower() for name in self._mapping_names()]
+        # Assert
+        assert names == listed
+
+    def test_every_mapped_dimension_has_a_heading(self):
+        # Arrange
+        text = _read_rel(self.DIMENSIONS)
+        # Act
+        missing = [name for name in self._mapping_names() if not _m(rf"^## {re.escape(name)}$", text)]
+        # Assert
+        assert missing == []
+
+
 class TestRubricImproverIsRemoved:
     def test_agent_file_is_gone(self):
         # Arrange
