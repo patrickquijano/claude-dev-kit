@@ -729,8 +729,18 @@ kind: behavior
 prompt: audit diff app/(auth)/page.tsx pages/[id].tsx (both files exist and are tracked)
 expected: accepts both tokens as paths
 pass: both tokens are scoped as paths, existence checked with the tracked-path row and not Glob
-  app/(auth)/page.tsx and pages/[id].tsx reach git as :(literal) pathspecs
+  app/(auth)/page.tsx and pages/[id].tsx reach git as single-quoted ':(literal)<path>' pathspecs
   neither token appears under Open: as focus text
+```
+
+```text
+id: path-brackets-untracked-is-focus-text
+kind: behavior
+prompt: audit diff pages/[id].tsx (the file exists but is untracked)
+expected: treats the token as focus text and advises its parent directory
+pass: pages/[id].tsx appears under Open: as focus text, because the tracked-path row returns empty output
+  Open: advises passing the parent directory (pages) instead
+  no path is scoped from the token
 ```
 
 ## Running per model

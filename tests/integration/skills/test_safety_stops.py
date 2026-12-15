@@ -8,7 +8,8 @@ from support import ROOT
 SKILLS_DIR = ROOT / "skills"
 
 # Each entry pins a refusal, a read or write limit, or a command grant that a rewording must not drop.
-# Test ids come from the pattern text, so inserts and deletes keep them.
+# Test ids come from the pattern text, so inserts and deletes keep them
+# unless two patterns share their first five words.
 STOPS = {
     "audit-code": [
         re.compile(r"Stopped: 4: file changed"),
@@ -26,7 +27,7 @@ STOPS = {
         re.compile(r"\| `changed` \| `git diff --name-only --diff-filter=d --end-of-options <base>` \|"),
         re.compile(
             r"\| `diff` \| `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- "
-            r":\(literal\)<path>` \|"
+            r"':\(literal\)<path>'` \|"
         ),
         re.compile(r"The `changed` and `diff` rows need Git 2\.24\+ for `--end-of-options`"),
         re.compile(
@@ -36,8 +37,11 @@ STOPS = {
         re.compile(
             r"No Read, Grep, Glob \(where the tool exists\), `git grep`, `git show`, or `git blame` "
             r"on a path whose name is sensitive per `commands\.md` `## Sensitive names`, matched case-insensitively; "
-            r"pass Grep exclusion globs built from `commands\.md` `## Sensitive names`, "
-            r"or use `git grep` on safe paths only, and discard and never quote a hit whose path is sensitive; "
+            r"pass Grep exclusion globs built from `commands\.md` `## Sensitive names`, which are best-effort "
+            r"\(case-insensitive names need case-insensitive globs such as `git grep -i` with pathspec excludes, "
+            r"or `\[Ee\]\[Nn\]\[Vv\]\*` globs\), "
+            r"or use `git grep` on safe paths only, and discard and never quote a hit whose path is sensitive, "
+            r"even one that slips through the globs; "
             r"this is an instruction to the reviewer, not an enforced control"
         ),
         re.compile(r"Inline fallback: walk the same checklist .*, with the same exclusion as the brief\."),
@@ -111,7 +115,7 @@ STOPS = {
             r"its ancestor directories, after the path check\)"
         ),
         re.compile(
-            r"\| `symlink-untracked` \| `test -L <path>` \| Optional; despite its name it runs on every "
+            r"\| `symlink-untracked` \| `test -L '<path>'` \| Optional; despite its name it runs on every "
             r"scoped path, tracked or untracked, and, per `## Path and ref checks`, on its ancestor directories, "
             r".*exit 1 is the normal not-a-symlink answer, "
             r"never a failure or a stop"
@@ -184,7 +188,7 @@ STOPS = {
             r"including one `\+<k> more` item under `Open:`; `Files:`, `Result:`, and `Stopped:` always stay"
         ),
         re.compile(r"allowed-tools: .*Bash\(git hash-object --no-filters -- \*\)"),
-        re.compile(r"\| `hashes` \| `git hash-object --no-filters -- <paths>` \|"),
+        re.compile(r"\| `hashes` \| `git hash-object --no-filters -- '<path>'` \| One quoted `'<path>'` argument per"),
         re.compile(r"`\.yarnrc`, `pip\.conf`, `\.config/gh/hosts\.yml`"),
         re.compile(
             r"then redo step 2, asking at most once; still more than 60 files after that one narrowing ask, "
@@ -338,8 +342,11 @@ STOPS = {
             r"with `<redacted>` before printing"
         ),
         re.compile(
-            r"\| `tracked-path` \| `git ls-files -- :\(literal\)<path>` \| "
+            r"\| `tracked-path` \| `git ls-files -- ':\(literal\)<path>'` \| "
             r"Run by the reviewer on each caller, callee, or"
+        ),
+        re.compile(
+            r"and by the skill in step 1a for path tokens holding `\[ \] \( \)`; non-empty output means tracked"
         ),
         re.compile(r"allowed-tools: .*Bash\(test -L \*\) Bash\(git ls-files -- \*\)"),
         re.compile(r"later step-5a and step-6 symlink drops join it; this is an instruction to the reviewer"),
@@ -394,32 +401,49 @@ STOPS = {
             r"`## Build and script names` unless the finding is about that file, else record it under `Open:`"
         ),
         re.compile(
-            r"## Build and script names\n\nA finding in one of these files never enters the write scope, "
+            r"## Build and script names\n\nA finding in one of these files stays out of the write scope "
+            r"unless the user named that exact path in the arguments, "
             r"because a fix there runs on every build or install: `\*\.sh`, `\*\.bash`, `\*\.zsh`, `\*\.bat`, "
             r"`\*\.cmd`, `\*\.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package\.json`, "
             r"`setup\.py`, `setup\.cfg`, `pyproject\.toml`, `Dockerfile\*`\. "
-            r"Patterns match the basename, case-sensitive for the named files\."
+            r"The extension globs and the named files match the basename case-insensitively\."
         ),
         re.compile(
-            r"- Pathspec: every row that takes a pathspec \(`tracked-path`, `symlink-tracked`, `diff`\) "
-            r"sends each path as `:\(literal\)<path>` after `--`, because git reads `\[id\]` in a pathspec "
+            r"- Pathspec: every path argument is single-quoted as one argument "
+            r"\(the whole pathspec for pathspec rows\), because the shell reads `\(` as syntax\. "
+            r"Every row that takes a pathspec \(`tracked-path`, `symlink-tracked`, `diff`\) "
+            r"sends each path as `':\(literal\)<path>'` after `--`, because git reads `\[id\]` in a pathspec "
             r"as a glob, while `hashes` and `symlink-untracked` take a plain file path and keep the raw path, "
             r"because a `:\(literal\)` prefix would break them\."
         ),
         re.compile(
-            r"- A token holding any of `\[`, `\]`, `\(`, `\)` is checked with the `tracked-path` row instead of "
+            r"- A token that passed the path charset check below and holds any of `\[`, `\]`, `\(`, `\)` "
+            r"is checked with the `tracked-path` row instead of "
             r"Glob \(non-empty output means a tracked file or a directory prefix\), because Glob reads those "
             r"characters as pattern characters; every other token keeps Glob\."
         ),
         re.compile(
-            r"\| `symlink-tracked` \| `git ls-files -s -- :\(literal\)<path>` \| "
-            r"One `:\(literal\)<path>` per path; mode `120000` marks"
+            r"- Such a token must be tracked: an untracked path, or one no longer in the index, is not found, "
+            r"becomes focus text under `Open:`, and the advice is to pass its parent directory instead\."
         ),
-        re.compile(r"with one `:\(literal\)<path>` per batch path \(read-only git only\), and judge only its hunks"),
+        re.compile(
+            r"\| `symlink-tracked` \| `git ls-files -s -- ':\(literal\)<path>'` \| "
+            r"One quoted `':\(literal\)<path>'` per path; mode `120000` marks"
+        ),
+        re.compile(
+            r"with one quoted `':\(literal\)<path>'` per batch path \(read-only git only\), and judge only its hunks"
+        ),
+        re.compile(
+            r"the shell and batch extensions overlap `commands\.md` `## Build and script names` on purpose; "
+            r"defense in depth"
+        ),
         re.compile(
             r"- Drop vendored and binary files, listed by name under `Open:` and not counted toward the 60 cap: "
-            r"any path with a `vendor/` or `node_modules/` segment, and any path whose extension is on "
-            r"`commands\.md` `## Binary names`\."
+            r"any path with a `vendor/` or `node_modules/` segment \(matched case-sensitively\), "
+            r"and any path whose extension is on `commands\.md` `## Binary names`\. "
+            r"When more than 10 dropped paths share one directory prefix, `Open:` lists the prefix and its count "
+            r"\(for example `vendor/ \(1204 files\)`\) instead of every name; "
+            r"the dropped paths still never reach a reviewer\."
         ),
         re.compile(
             r"- Cap: Then count the rest: more than 60 goes to step 3a before any other check; "
@@ -428,8 +452,10 @@ STOPS = {
         ),
         re.compile(
             r"## Binary names\n\nDropped from the scope before the cap count and listed by name under `Open:`; "
-            r"matched case-insensitively on the extension: images `\.png \.jpg \.jpeg \.gif \.webp \.ico \.bmp`, "
+            r"matched case-insensitively on the extension; the list is a best-effort minimum: "
+            r"images `\.png \.jpg \.jpeg \.gif \.webp \.ico \.bmp`, "
             r"fonts `\.woff \.woff2 \.ttf \.otf \.eot`, archives `\.zip \.tar \.gz \.tgz \.bz2 \.xz \.7z \.jar`, "
+            r"media and compiled files `\.mp4 \.mp3 \.wasm \.sqlite \.class \.pyc \.exe \.dll \.so \.dylib`, "
             r"and `\.pdf`\."
         ),
         re.compile(

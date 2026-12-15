@@ -41,7 +41,8 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
      - Path token:
        - A token is a path when it names an existing repo file or directory (a directory is a prefix of its files) found by Glob on exactly that literal name.
        - User tokens are never glob-expanded.
-       - A token holding any of `[`, `]`, `(`, `)` is checked with the `tracked-path` row instead of Glob (non-empty output means a tracked file or a directory prefix), because Glob reads those characters as pattern characters; every other token keeps Glob.
+       - A token that passed the path charset check below and holds any of `[`, `]`, `(`, `)` is checked with the `tracked-path` row instead of Glob (non-empty output means a tracked file or a directory prefix), because Glob reads those characters as pattern characters; every other token keeps Glob.
+       - Such a token must be tracked: an untracked path, or one no longer in the index, is not found, becomes focus text under `Open:`, and the advice is to pass its parent directory instead.
        - A token holding `/` that matches no file or directory is focus text and is listed under `Open:`.
        - A token is a path candidate only when it matches the `commands.md` path charset `[A-Za-z0-9._/@+()\[\]-]` and has no `..` segment, so a token containing `*`, `?`, `{` or `}` (or any other character outside it) is focus text, never a path, and is listed under `Open:`.
      - Focus text: every token that is neither a scope word nor a path; each is a focus token. A token that matches both a path and a dimension name becomes a path and is listed under `Open:`. An explicit path stays a path: when the path token also begins a multi-word dimension name, the ambiguity is listed under `Open:` with advice to rename the path or to pass the focus as a differently spelled or quoted run, and the scope is never widened.
@@ -53,7 +54,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
    - **Entire codebase**: `git ls-files`.
    - 2a. Drop and cap order:
      - Drop first: sensitive names (listed by name only) and unsafe paths (Rules).
-     - Drop vendored and binary files, listed by name under `Open:` and not counted toward the 60 cap: any path with a `vendor/` or `node_modules/` segment, and any path whose extension is on `commands.md` `## Binary names`.
+     - Drop vendored and binary files, listed by name under `Open:` and not counted toward the 60 cap: any path with a `vendor/` or `node_modules/` segment (matched case-sensitively), and any path whose extension is on `commands.md` `## Binary names`. When more than 10 dropped paths share one directory prefix, `Open:` lists the prefix and its count (for example `vendor/ (1204 files)`) instead of every name; the dropped paths still never reach a reviewer.
      - Cap: Then count the rest: more than 60 goes to step 3a before any other check; the count is what is left after the vendored and binary drops and includes the paths dropped later in this step (deleted, gitlink, symlink, trailing `/`), to bound the symlink checks.
      - Non-regular files: within the cap, drop each remaining path that is not a regular file:
        - deleted (`deleted` row)
