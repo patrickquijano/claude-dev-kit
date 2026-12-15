@@ -416,8 +416,9 @@ STOPS = {
             r"unless the user named that exact path in the arguments, "
             r"because a fix there runs on every build or install: `\*\.sh`, `\*\.bash`, `\*\.zsh`, `\*\.bat`, "
             r"`\*\.cmd`, `\*\.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package\.json`, "
-            r"`setup\.py`, `setup\.cfg`, `pyproject\.toml`, `Dockerfile\*`, `Jenkinsfile`, `Gemfile`, `\*\.gradle`, "
-            r"`pom\.xml`, `Cargo\.toml`, `build\.rs`, `CMakeLists\.txt`, `tox\.ini`, `noxfile\.py`, "
+            r"`setup\.py`, `setup\.cfg`, `pyproject\.toml`, `Dockerfile\*`, `Jenkinsfile`, `Gemfile`, "
+            r"`\*\.gradle`, `\*\.gradle\.kts`, `pom\.xml`, `Cargo\.toml`, `build\.rs`, `CMakeLists\.txt`, "
+            r"`tox\.ini`, `noxfile\.py`, "
             r"`\.pre-commit-config\.yaml`, `\.gitlab-ci\.yml`\. "
             r"The extension globs and the named files match the basename case-insensitively\."
         ),

@@ -42,7 +42,7 @@ Never read these, in any scope; list each by name under `Open:`: `.env*`, `*.env
 
 ## Build and script names
 
-A finding in one of these files stays out of the write scope unless the user named that exact path in the arguments, because a fix there runs on every build or install: `*.sh`, `*.bash`, `*.zsh`, `*.bat`, `*.cmd`, `*.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package.json`, `setup.py`, `setup.cfg`, `pyproject.toml`, `Dockerfile*`, `Jenkinsfile`, `Gemfile`, `*.gradle`, `pom.xml`, `Cargo.toml`, `build.rs`, `CMakeLists.txt`, `tox.ini`, `noxfile.py`, `.pre-commit-config.yaml`, `.gitlab-ci.yml`. The extension globs and the named files match the basename case-insensitively.
+A finding in one of these files stays out of the write scope unless the user named that exact path in the arguments, because a fix there runs on every build or install: `*.sh`, `*.bash`, `*.zsh`, `*.bat`, `*.cmd`, `*.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package.json`, `setup.py`, `setup.cfg`, `pyproject.toml`, `Dockerfile*`, `Jenkinsfile`, `Gemfile`, `*.gradle`, `*.gradle.kts`, `pom.xml`, `Cargo.toml`, `build.rs`, `CMakeLists.txt`, `tox.ini`, `noxfile.py`, `.pre-commit-config.yaml`, `.gitlab-ci.yml`. The extension globs and the named files match the basename case-insensitively.
 
 ## Binary names
 
