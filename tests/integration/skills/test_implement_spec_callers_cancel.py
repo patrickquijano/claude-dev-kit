@@ -13,6 +13,7 @@ CALLERS = {
     "build-subagent": r"^- Every write, including.*a cancel keeps (?:cdk:)?implement-spec's reason.*" + TAIL,
     "update-readme": r"^- Every write in steps 11.*a cancel keeps implement-spec's reason.*" + TAIL,
     "update-rules": r"^- Every write in step 5 and step 8.*a cancel keeps implement-spec's reason.*" + TAIL,
+    "audit-code": EVERY_WRITE,
     "build-hook": EVERY_WRITE,
     "build-github-action": EVERY_WRITE,
     "build-github-workflow": EVERY_WRITE,

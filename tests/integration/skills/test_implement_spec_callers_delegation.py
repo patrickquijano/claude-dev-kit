@@ -4,6 +4,7 @@ import pytest
 from support import ROOT
 
 SKILLS = [
+    "audit-code",
     "build-hook",
     "build-github-action",
     "build-github-workflow",

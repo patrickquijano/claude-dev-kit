@@ -1,0 +1,38 @@
+# Commands
+
+Run each row by name; every command is read-only git. `<base>` is the scope base chosen below; `<paths>` is the list of validated, scoped paths. A lookup marked optional may fail without stopping the run. The `changed` and `diff` rows need Git 2.24+ for `--end-of-options`.
+
+| Name | Command | Purpose |
+| --- | --- | --- |
+| `root` | `git rev-parse --show-toplevel` | Repo root (preloaded in Context); a non-zero exit gives `Result: stopped`, `Stopped: 1: not a git repository` |
+| `default-branch` | `git symbolic-ref --short refs/remotes/origin/HEAD` | Default branch as `origin/<name>`; optional; the value must pass the ref check of `## Path and ref checks` |
+| `merge-base` | `git merge-base HEAD <default-branch>` | Commit where the branch left the default branch; optional |
+| `show-prefix` | `git rev-parse --show-prefix` | Working directory relative to Root; the output must be empty (the run is at the repository root), else `Stopped: 1: run from the repository root`; covered by `Bash(git rev-parse *)` |
+| `head` | `git rev-parse HEAD` | Current commit |
+| `upstream-base` | `git merge-base HEAD @{upstream}` | Commit where the local default branch left its pushed tip; optional |
+| `tracked` | `git ls-files` | Entire-codebase file list |
+| `untracked` | `git ls-files --others --exclude-standard` | New files not yet tracked |
+| `changed` | `git diff --name-only --diff-filter=d --end-of-options <base>` | Tracked files changed between `<base>` and the working tree, staged and unstaged, deleted paths excluded |
+| `diff` | `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- <paths>` | The diff the reviewers read |
+| `deleted` | `git ls-files --deleted` | Tracked paths missing from the working tree |
+| `symlink-tracked` | `git ls-files -s -- <paths>` | Mode `120000` marks a tracked symlink, mode `160000` a gitlink |
+| `symlink-untracked` | `test -L <path>` | Optional; despite its name it runs once on every scoped path, tracked or untracked, because a tracked file can be replaced by a working-tree symlink while its index mode stays `100644`; exit 0 marks a symlink and exit 1 is the normal not-a-symlink answer, never a failure or a stop; run only on a path that passed the path check of `## Path and ref checks` |
+| `hashes` | `git hash-object -- <paths>` | One hash per path, in the order given, for the file-changed safety stop |
+
+## Path and ref checks
+
+- Path: matches `[A-Za-z0-9._/@+-]`, has no `..` segment, starts with neither `/` nor `-`, and reaches git or `test -L` as one quoted argument; any other path is listed by name under `Open:` and skipped.
+- Ref: `<default-branch>` matches `^origin/[A-Za-z0-9._/@+-]+$`, has no `..` segment, and does not start with `-`; else it is a failed optional lookup (base stays `head`) and the ref is named under `Open:`.
+
+## Scope base
+
+- **Git diff**: `<base>` is `head`; files are `changed` plus `untracked`.
+- **Recent changes**: `<base>` is `merge-base`. When `merge-base` equals `head` (the run is on the default branch), `<base>` is `upstream-base`; that equality is only a proxy for "on the default branch", and a failed `default-branch` lookup keeps `<base>` as `head`. A failed optional lookup leaves `<base>` as `head` (working tree only) and goes under `Open:`. Files are `changed` plus `untracked`.
+- **Entire codebase**: files are `tracked`; `<base>` is the empty tree `4b825dc642cb6eb9a060e54bf8d69288fbee4904`, git's fixed id for a tree with no entries, so every line of a tracked file is a changed line and findings can anchor to it. The empty tree id is a constant of git, never recomputed.
+- An untracked file has no diff: every line of it counts as inside the scope.
+
+## Sensitive names
+
+Never read these, in any scope; list each by name under `Open:`: `.env` and `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `id_dsa*`, `*.ppk`, `*.kdbx`, `*.keychain*`, `.dockercfg`, `*.pkcs12`, `service-account*.json`, `*.keystore`, `.netrc`, `.npmrc`, `credentials*`, `.envrc`, `.git-credentials`, `.pgpass`, `.pypirc`, `.htpasswd`, `*.p8`, `*.jks`, `*.gpg`, `*.tfstate`, `*.tfvars`, `secrets.*`, `kubeconfig`, `.docker/config.json`, `.vault_pass`, `*.secret`, and anything under `.secrets/`. Patterns match the basename and any path segment, case-insensitively.
+
+A scoped path that is a symlink (`symlink-tracked` mode `120000`, or `symlink-untracked` exit 0 on any scoped path, tracked or untracked), or that sits under a symlinked ancestor directory, is dropped and listed by name under `Open:`, because it can point outside the repo.

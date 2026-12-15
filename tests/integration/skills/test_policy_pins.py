@@ -143,6 +143,7 @@ class TestReturnCapOverflowRule:
     @pytest.mark.parametrize(
         "skill",
         [
+            "audit-code",
             "audit-skill",
             "audit-subagent",
             "build-docker-compose",

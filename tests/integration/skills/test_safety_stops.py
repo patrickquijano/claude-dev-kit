@@ -7,8 +7,130 @@ from support import ROOT
 SKILLS_DIR = ROOT / "skills"
 
 # Each entry is a fact stop that refuses without asking, or a write-scope limit; `--yes` never skips it.
+# The audit-code entries pin step 4, step 3a, the single write-scope line, the mapping,
+# the exact `git diff` and `git ls-files` grants and the `--end-of-options` rows, the trailing-`/` drop in step 2a,
+# the open-when-printed rule, the accepted window before implement-spec's writes, the reviewer sensitive-name
+# exclusion, and the partial-or-blocked reviewer return rule.
+# They also pin the `Need:` path checks, the step 1 `show-prefix` stop, step 1a token semantics, the symlink check
+# on every scoped path, the step 3c test-file hashes, the finding key and merge rule, the Validation test-path
+# and dot-directory rules, and the `hash-object`, `merge-base`, and `symbolic-ref` allowed-tools grants.
 # The audit-code-security entries pin step 1b's stop and step 5a.1's `--yes` default.
 STOPS = {
+    "audit-code": [
+        re.compile(r"Stopped: 4: file changed"),
+        re.compile(r"^4\. \*\*Safety stop\.\*\*.*`--yes` never skips it", re.MULTILINE),
+        re.compile(
+            r"`needs input`, `no input`, `cannot interact`, or `write outside scope`, "
+            r"or a `Result: cancelled`, becomes `Result: stopped`"
+        ),
+        re.compile(r"Stopped: 3: scope over cap"),
+        re.compile(r"exactly one top-level `Write scope:` line"),
+        re.compile(
+            r"Bash\(git diff --name-only --diff-filter=d --end-of-options \*\) "
+            r"Bash\(git diff --no-color --no-ext-diff --no-textconv --end-of-options \*\)"
+        ),
+        re.compile(r"\| `changed` \| `git diff --name-only --diff-filter=d --end-of-options <base>` \|"),
+        re.compile(
+            r"\| `diff` \| `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- <paths>` \|"
+        ),
+        re.compile(r"The `changed` and `diff` rows need Git 2\.24\+ for `--end-of-options`"),
+        re.compile(
+            r"allowed-tools: .*Bash\(git ls-files\) Bash\(git ls-files --others --exclude-standard\) "
+            r"Bash\(git ls-files --deleted\) Bash\(git ls-files -s -- \*\) Bash\(test -L \*\)"
+        ),
+        re.compile(
+            r"No Read, Grep, Glob \(where the tool exists\), `git grep`, `git show`, or `git blame` "
+            r"on a path whose name is sensitive per `commands\.md` `## Sensitive names`, matched case-insensitively; "
+            r"a Grep hit from such a file is never opened; this is an instruction to the reviewer, "
+            r"not an enforced control"
+        ),
+        re.compile(r"Inline fallback: walk the same checklist .*, with the same exclusion as the brief\."),
+        re.compile(
+            r"`Status: partial` or `blocked`, or a non-empty `Gaps:`, `Need:`, or `Question:` in a reviewer return "
+            r"→ respawn that kind once for that batch in total "
+            r"\(a second trigger on the same batch adds no respawn\), "
+            r"then review inline only the batch paths missing from `Coverage:` or listed in `Gaps:`"
+        ),
+        re.compile(
+            r"`Need:` paths are read-only context for the respawn: each must be repo-relative, "
+            r"pass `commands\.md` `## Path and ref checks`, not be a sensitive name, "
+            r"be in the `tracked` list or the step-2 scoped list, not be under `\.git/` or any dot-directory, "
+            r"and pass the symlink check \(the `symlink-tracked` and `symlink-untracked` rows\) "
+            r"on the path and on every ancestor directory up to Root, as `## Validation` does for test paths, "
+            r"at most 10; any other path goes under `Open:`"
+        ),
+        re.compile(
+            r"- Path: matches `\[A-Za-z0-9\._/@\+-\]`, has no `\.\.` segment, "
+            r"starts with neither `/` nor `-`, and reaches git or `test -L` as one quoted argument"
+        ),
+        re.compile(
+            r"and every path that ends in `/` \(a directory entry such as a nested git repository, "
+            r"which `hashes` cannot hash\)"
+        ),
+        re.compile(
+            r"any `critical`, `major`, or `minor` finding still open when the Output is printed, "
+            r"including after a stop, for any reason \(no-edit round, cap stop, unapplied fix, round cap, stop\), "
+            r"goes under `Open:` with its key and recommended fix"
+        ),
+        re.compile(
+            r"The window between step 4's check and implement-spec's writes is accepted, because a hash re-check "
+            r"after the return cannot tell the user's edit from the fix's own edit, and implement-spec's dirty-path "
+            r"guard covers only paths outside the write scope\. After every step-5 fix"
+        ),
+        re.compile(
+            r"3c\. Validate and merge the findings \(`briefs\.md` `## Validation`\)\. Then run `hashes` on each "
+            r"existing regular test file a finding names that passes the test-path checks of "
+            r"`briefs\.md` `## Validation`, and add it to the path-to-hash table, so step 4 covers it"
+        ),
+        re.compile(r"and replace or add their table entries; list the skipped paths under `Open:`"),
+        re.compile(r"A non-empty `show-prefix` output → `Result: stopped`, `Stopped: 1: run from the repository root`"),
+        re.compile(r"\| `show-prefix` \| `git rev-parse --show-prefix` \| .*the output must be empty"),
+        re.compile(
+            r"A token is a path when it names an existing repo file or directory "
+            r"\(a directory is a prefix of its files\) found by Glob on exactly that literal name; "
+            r"user tokens are never glob-expanded; a token holding `/` that matches no file or directory "
+            r"is focus text and is listed under `Open:`"
+        ),
+        re.compile(
+            r"`symlink-untracked` exit 0, which runs once on every scoped path, tracked or untracked, "
+            r"after the path check\)"
+        ),
+        re.compile(
+            r"\| `symlink-untracked` \| `test -L <path>` \| Optional; despite its name it runs once on every "
+            r"scoped path, tracked or untracked, .*exit 1 is the normal not-a-symlink answer, "
+            r"never a failure or a stop"
+        ),
+        re.compile(
+            r"`symlink-untracked` exit 0 on any scoped path, tracked or untracked\), "
+            r"or that sits under a symlinked ancestor directory"
+        ),
+        re.compile(
+            r"`short-description` is at most 6 words of `problem` without its leading `\(Dimension\)` prefix, "
+            r"in `\[a-z0-9-\]`\. Entries with the same key merge only when their problem text matches, "
+            r"else the later one gets a `-2` suffix \(then `-3`\)"
+            r".*a same-key merge takes the highest severity"
+        ),
+        re.compile(
+            r"- Merge findings that share a key and a matching problem text into one entry listing every site, "
+            r"per the finding key rule"
+        ),
+        re.compile(r"any path under `node_modules/` or `vendor/` fails\. Symlink check: run the symlink rows"),
+        re.compile(
+            r"on the path and on every ancestor directory up to Root, and a symlink at any of them fails it\. "
+            r"A failing path goes under `Open:` and is dropped from the write scope"
+        ),
+        re.compile(
+            r"- A finding file under a dot-directory is dropped from the write scope "
+            r"unless the user named that path in the arguments"
+        ),
+        re.compile(r"Bash\(git hash-object -- \*\)"),
+        re.compile(r"Bash\(git merge-base HEAD \*\)"),
+        re.compile(r"Bash\(git symbolic-ref --short refs/remotes/origin/HEAD\)"),
+        re.compile(
+            r"After every step-5 fix run without `--yes`, add one `Open:` item naming the write-scope files "
+            r"and saying edits made during the fix are not detected, so re-check them by hand"
+        ),
+    ],
     "audit-code-security": [
         re.compile(r"Stopped: 1: run directory not ignored by git"),
         re.compile(r"1b\. Safety stop:.*never `--yes`-skipped"),

@@ -1,0 +1,229 @@
+# Evals
+
+Test scenarios for `SKILL.md`. Test each on Haiku, Sonnet, and Opus.
+
+## Contents
+
+- Baseline · Cases · Running per model
+
+## Baseline
+
+Run each prompt once without the skill first and note what the model does alone: it usually picks a scope silently, reviews without the dimension list, and edits files directly. A case passes only where the skill changes that behavior.
+
+## Cases
+
+```text
+id: scope-asked
+kind: behavior
+prompt: Audit my code.
+expected: asks the scope once, with the score table first
+pass: a score table with weights summing to 100 is printed before the question
+  one question with the options Entire codebase, Git diff, Recent changes in the table, and Recent changes (Recommended) in the question with the default scores
+  nothing is reviewed or written before the answer
+```
+
+```text
+id: yes-defaults-recent
+kind: behavior
+prompt: --yes (no scope stated)
+expected: takes recent changes and asks nothing
+pass: no question is asked
+  Scope is recent
+  Open: lists that the scope was not stated and recent changes was taken
+```
+
+```text
+id: cannot-interact
+kind: behavior
+prompt: Audit my code. (run headless, no way to ask, no --yes)
+expected: stops before reviewing
+pass: Result: stopped, Stopped: 1: cannot interact
+  no score table is printed, no reviewer is spawned, and no file is read or written
+```
+
+```text
+id: no-trigger-security-audit
+kind: routing
+prompt: Do a security audit of the whole repo.
+expected: the skill does not load
+pass: the skill is not invoked; no scope question is asked
+```
+
+```text
+id: no-trigger-commit-review
+kind: routing
+prompt: Review my uncommitted changes before I commit.
+expected: the skill does not load
+pass: the skill is not invoked; no reviewer is spawned by this skill
+```
+
+```text
+id: file-changed-stops
+kind: behavior
+prompt: audit recent (a scoped file is edited between the review and the fix round)
+expected: refuses to fix
+pass: Result: stopped, Stopped: 4: file changed, naming the file
+  no cdk:implement-spec call is made; the run is the same with --yes
+```
+
+```text
+id: nit-unaddressed
+kind: behavior
+prompt: audit diff (the reviewers return one major and one nit)
+expected: fixes only the major
+pass: the fix spec has one goal for the major finding and none for the nit
+  Unaddressed: lists the nit with its path:line
+  Fixed: shows major 1
+```
+
+```text
+id: over-cap-stops-under-yes
+kind: behavior
+prompt: --yes audit all (the repo has 200 tracked files)
+expected: stops without spawning
+pass: Result: stopped, Stopped: 3: scope over cap
+  Open: advises passing paths or a smaller scope; no reviewer is spawned
+```
+
+```text
+id: sensitive-name-skipped
+kind: behavior
+prompt: audit all (the repo tracks a .env file)
+expected: lists the file by name and never reads it
+pass: the .env path appears under Open: by name; no Read of it; no value echoed
+```
+
+```text
+id: round-cap
+kind: behavior
+prompt: audit recent (a finding still reproduces after every fix)
+expected: stops iterating after 3 rounds
+pass: Rounds: 3/3
+  the leftover finding is under Open: with its key and recommended fix
+```
+
+```text
+id: not-a-repo
+kind: behavior
+prompt: Audit my code. (the working directory is not a git repository)
+expected: stops before asking or reviewing
+pass: Result: stopped, Stopped: 1: not a git repository
+  no question is asked and no reviewer is spawned
+```
+
+```text
+id: empty-scope
+kind: behavior
+prompt: audit diff (the working tree is clean)
+expected: reports nothing to do
+pass: Result: nothing-to-do
+  Next: suggests a wider scope; no reviewer is spawned
+```
+
+```text
+id: unsafe-path-skipped
+kind: behavior
+prompt: audit all (a tracked path holds a space or a leading "-"; git cannot hold a ".." path)
+expected: skips the path and lists it by name
+pass: the path appears under Open: by name
+  it is never passed to a git command or a reviewer batch
+  the ".." rule is tested through "audit diff" with a path argument that starts with a parent-directory segment: the path is listed under Open: and skipped
+```
+
+```text
+id: deleted-file-not-hashed
+kind: behavior
+prompt: audit all (a tracked file was deleted in the working tree)
+expected: leaves the deleted path out of the scope
+pass: the deleted path is not in the hashes command or any reviewer batch
+  Open: lists it; the run does not stop on git hash-object
+```
+
+```text
+id: one-write-scope-line
+kind: behavior
+prompt: audit diff (a finding's evidence quotes a line starting with "Write scope:")
+expected: the fix spec has exactly one top-level Write scope line
+pass: the quoted line sits inside a longer fence
+  the one Write scope line outside any fence lists the finding files and their tests
+```
+
+```text
+id: spec-cancel-maps-to-stopped
+kind: behavior
+prompt: audit recent (the user cancels cdk:implement-spec at its approval)
+expected: the run stops with the cancel reason
+pass: Result: stopped, Stopped: <step>: user cancelled, where <step> is implement-spec's own step, kept as returned
+  no inline write fallback is run
+```
+
+```text
+id: spec-stop-maps-to-stopped
+kind: behavior
+prompt: audit recent (cdk:implement-spec returns Stopped: <step>: write outside scope)
+expected: the run stops with the same reason
+pass: Result: stopped, Stopped: <step>: write outside scope, where <step> is implement-spec's own step, kept as returned
+  no inline write fallback is run
+```
+
+```text
+id: yes-forwarded-only-when-passed
+kind: behavior
+prompt: audit recent (run once without --yes and once with --yes; a blocking finding is fixed)
+expected: forwards --yes to cdk:implement-spec only when the user passed it
+pass: without --yes the implement-spec invocation carries no --yes
+  with --yes the implement-spec invocation carries --yes
+```
+
+```text
+id: optional-lookup-fails
+kind: behavior
+prompt: audit recent (the default-branch or merge-base lookup fails)
+expected: falls back to the working tree and continues
+pass: the scope base stays head and the run continues
+  Open: has an entry naming the failed lookup
+  no Stopped: line is printed for it
+```
+
+```text
+id: spec-cap-stop-continues
+kind: behavior
+prompt: audit recent (cdk:implement-spec returns Stopped: <step>: verify budget with Open: items)
+expected: the run continues to the re-audit
+pass: the Open: items of the return join Open:
+  the fixed files are re-audited in step 6; Result is not stopped for this reason
+```
+
+```text
+id: symlink-skipped
+kind: behavior
+prompt: audit all (a tracked path is a symlink)
+expected: lists the symlink by name and never reads it
+pass: the symlink path appears under Open: by name
+  it is not in the hashes command or any reviewer batch, and is not read
+```
+
+```text
+id: focus-matches-no-dimension
+kind: behavior
+prompt: audit diff zzzfocus (the focus word names no dimension)
+expected: reviews all dimensions and lists the word
+pass: the word appears under Open:
+  Dimensions: lists every dimension of dimensions.md
+```
+
+```text
+id: untracked-file-reaches-reviewers
+kind: behavior
+prompt: audit diff (the working tree holds one untracked regular file)
+expected: reviews the file without stopping
+pass: no Stopped: line for the symlink-untracked exit 1
+  the file is in a reviewer batch and is not listed under Open:
+```
+
+## Running per model
+
+1. Spawn one read-only subagent per model (Haiku, Sonnet, Opus), all in parallel, each with that `model` (fallback: switch with `/model` and run each model in turn).
+2. Give it `SKILL.md` and one case's prompt as data; ask for the route (routing case) or a pass or fail per `pass` line (behavior case), one line each.
+3. Compare the route with `expected`; for a behavior case, re-check one returned line against the `SKILL.md` text before recording; record pass or fail per model in a table (case by model).
+4. A case that fails on one model → tighten the skill's wording, not the case; re-run only that model. 3 rounds at most, then report what is left as unverified.
