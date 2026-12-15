@@ -89,7 +89,10 @@ class TestPostToolUse:
         # Assert
         assert (result.returncode, result.stdout) == (0, "")
 
-    @pytest.mark.skipif(shutil.which("xmllint") is None, reason="xmllint is not installed")
+    @pytest.mark.skipif(
+        shutil.which("xmlstarlet") is None and shutil.which("xmllint") is None,
+        reason="neither xmlstarlet nor xmllint is installed",
+    )
     def test_reports_a_formatter_failure_as_additional_context(self, tmp_path):
         # Arrange
         bad = tmp_path / "bad.xml"
@@ -100,7 +103,8 @@ class TestPostToolUse:
         # Assert
         out = json.loads(result.stdout)
         assert (result.returncode, out["systemMessage"]) == (0, "❌ Format: bad.xml")
-        assert "xmllint --format bad.xml" in out["hookSpecificOutput"]["additionalContext"]
+        expected = "xmlstarlet fo bad.xml" if shutil.which("xmlstarlet") else "xmllint --format bad.xml"
+        assert expected in out["hookSpecificOutput"]["additionalContext"]
 
 
 class TestStop:
