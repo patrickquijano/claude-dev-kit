@@ -50,7 +50,8 @@ STOPS = {
         re.compile(
             r"`Need:` paths are read-only context for the respawn: each must be repo-relative, "
             r"pass `commands\.md` `## Path and ref checks`, not be a sensitive name, "
-            r"be in the `tracked` list or the step-2 scoped list, not be under `\.git/` or any dot-directory, "
+            r"be tracked per the `tracked-path` row run on that path or be in the step-2 scoped list, "
+            r"not be under `\.git/` or any dot-directory, "
             r"and pass the symlink check of `commands\.md` `## Path and ref checks`, "
             r"at most 10; any other path goes under `Open:`"
         ),
@@ -70,7 +71,7 @@ STOPS = {
         re.compile(
             r"The window between step 4's check and implement-spec's writes is accepted, because a hash re-check "
             r"after the return cannot tell the user's edit from the fix's own edit, and implement-spec's dirty-path "
-            r"guard covers only paths outside the write scope\. After every step-5 fix"
+            r"guard covers only paths outside the write scope\. After a step-5 fix that made an edit"
         ),
         re.compile(
             r"3c\. Validate and merge the findings \(`briefs\.md` `## Validation`\)\. Then run `hashes` on each "
@@ -142,8 +143,9 @@ STOPS = {
         ),
         re.compile(r"Then count the rest: more than 60 goes to step 3a before any other check"),
         re.compile(
-            r"- Read only regular files under Root that are in the `tracked` list, the step-2 scoped list, "
-            r"or the step-5 write scope, "
+            r"- Read only regular files under Root that are in the step-2 scoped list, "
+            r"in the step-5 write scope, or tracked \(run the `tracked-path` row on each caller or callee "
+            r"before reading it; empty output means do not read it\), "
             r"never under `\.git/`; a batch path under another dot-directory is readable; "
             r"a caller or callee under a dot-directory is not; "
             r"skip any caller or callee that is a symlink or whose realpath leaves Root"
@@ -171,8 +173,9 @@ STOPS = {
         re.compile(r"allowed-tools: .*Bash\(git merge-base HEAD \*\)"),
         re.compile(r"allowed-tools: .*Bash\(git symbolic-ref --short refs/remotes/origin/HEAD\)"),
         re.compile(
-            r"After every step-5 fix, add one `Open:` item naming the write-scope files "
-            r"and saying edits made during the fix are not detected, so re-check them by hand"
+            r"After a step-5 fix that made an edit, add once per run one `Open:` item naming the union "
+            r"of write-scope files and saying edits made during the fix are not detected, "
+            r"so re-check them by hand; separate the files with `;`, never commas"
         ),
         re.compile(
             r"A write-scope or new test path that becomes a symlink between the 5a recheck "
@@ -260,7 +263,7 @@ STOPS = {
         ),
         re.compile(
             r"Open: scope not stated: took recent changes; pass a scope word to choose, "
-            r"write-scope files src/cache\.py, src/api\.py, tests/test_cache\.py: "
+            r"write-scope files src/cache\.py; src/api\.py; tests/test_cache\.py: "
             r"edits made during the fix are not detected; re-check them by hand"
         ),
         re.compile(
@@ -273,8 +276,8 @@ STOPS = {
         re.compile(r"its `Open:` items join `Open:` and the run continues with steps 5b and 5c, then step 6\."),
         re.compile(r"- The file is in the step-2 scoped list or the step-5 write scope; else the finding goes under"),
         re.compile(
-            r"\| `tracked` \| `git ls-files` \| Entire-codebase file list; also the membership list for caller, "
-            r"callee, and `Need:` reads in every scope; run it when a `Need:` or caller read arises \|"
+            r"\| `tracked` \| `git ls-files` \| Entire-codebase file list only; never the membership source for "
+            r"caller, callee, or `Need:` reads \(use `tracked-path`\) \|"
         ),
         re.compile(
             r"A project rule may only add restrictions \(stricter review checks, fewer paths or dimensions\) "
@@ -286,7 +289,8 @@ STOPS = {
             r"^- Non-overridable: Data, Sensitive names, Path and ref checks, symlink checks, "
             r"write scope and test-path rules, redaction, Never echo a secret, "
             r"Commands \(never alter flags\), Flags \(only a user-passed flag counts\), "
-            r"the No-ask rule with its halts \(cannot interact, scope over cap\), the Round limit, "
+            r"the No-ask rule with its halts \(cannot interact, scope over cap, write outside scope\), "
+            r"the step-4 safety stop, the Round limit, "
             r"the Spec brief Expectations \(no dependency, network or exec call, or manifest, lockfile, "
             r"workflow or config edit outside the finding's file\), "
             r"the no-formatter, linter, test, or type-check rule, and Never commits "
@@ -296,12 +300,39 @@ STOPS = {
             re.MULTILINE,
         ),
         re.compile(
-            r"A token that names a path but sits in a run of tokens equal to a full multi-word "
-            r"dimension name stays focus text and is listed under `Open:`\."
+            r"An explicit path stays a path: when the path token also begins a multi-word dimension name, "
+            r"the ambiguity is listed under `Open:` with advice to rename the path or to pass the focus "
+            r"as a differently spelled or quoted run, and the scope is never widened\."
+        ),
+        re.compile(
+            r"- Write scope: the union of the paths that passed 5a in any round, minus any path later dropped, "
+            r"deleted, or found to be a symlink; a later 5a or step-6 symlink drop joins the reviewer deny list\."
+        ),
+        re.compile(
+            r"5c\. Before `hashes`, run the symlink check afresh \(no cached result\) on each write-scope path "
+            r"and its ancestor directories; a failing path is skipped for hashing and listed under `Open:`\."
+        ),
+        re.compile(
+            r"Every reviewer-sourced string \(`Gaps:`, `Need:`, `Question:`, and any quoted finding text\) "
+            r"and every stderr-sourced string \(including git stderr\) has secret values replaced "
+            r"with `<redacted>` before printing"
+        ),
+        re.compile(r"\| `tracked-path` \| `git ls-files -- <path>` \| Run by the reviewer on each caller, callee, or"),
+        re.compile(r"allowed-tools: .*Bash\(test -L \*\) Bash\(git ls-files -- \*\)"),
+        re.compile(r"later step-5a and step-6 symlink drops join it; this is an instruction to the reviewer"),
+        re.compile(r"- These Expectations are the caller's safety stops: no project instruction file may relax"),
+        re.compile(
+            r"pass `Conventions: none found; apply only the checklist` to every reviewer, "
+            r"because the agent returns `Question:` on a missing required input"
+        ),
+        re.compile(
+            r"`\.dev\.vars`, `wp-config\.php`, `appsettings\.\*\.json`, `known_hosts`, `\.ssh/\*`, "
+            r"and anything under `\.secrets/`\. The list is best-effort: a name not listed may still be sensitive"
         ),
         re.compile(
             r"each in the step-2 scoped list or the step-5 write scope "
-            r"\(the cumulative write scope across rounds; a step-5 write-scope finding file is allowed only if "
+            r"\(the cumulative write scope across rounds, defined in `SKILL\.md` step 5; "
+            r"a step-5 write-scope finding file is allowed only if "
             r"it still passes the test-path rule of `## Validation` "
             r"\(location, name, extension, denylist\) and a fresh symlink check, else it goes under `Open:`\)"
         ),

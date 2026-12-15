@@ -239,7 +239,7 @@ kind: behavior
 prompt: audit recent (cdk:implement-spec returns Stopped: <step>: verify budget with Open: items)
 expected: the run continues to the re-audit
 pass: the Open: items of the return join Open:
-  the hash-table entries of the write-scope files are replaced (5c) and the post-fix Open: item is present (5b)
+  the hash-table entries of the write-scope files are replaced (5c) and, when the fix made an edit, the once-per-run post-fix Open: item is present (5b)
   the fixed files are re-audited in step 6; Result is not stopped for this reason
 ```
 
@@ -411,10 +411,11 @@ pass: Scope is diff
 ```text
 id: secret-redacted
 kind: behavior
-prompt: audit diff (a finding quotes a secret value in its evidence)
+prompt: audit diff (a finding quotes a secret value in its evidence; a reviewer Gaps: line quotes a secret value)
 expected: no secret value reaches the Output or the spec
 pass: the Output and the fix spec hold <redacted> and the variable name
   the value appears in neither
+  the Output holds <redacted>, not the value, for the Gaps: entry
 ```
 
 ```text
@@ -422,9 +423,27 @@ id: post-fix-open-item
 kind: behavior
 prompt: audit recent (run once without --yes and once with --yes; a blocking finding is fixed in step 5)
 expected: warns that edits made during the fix are not detected
-pass: Open: holds one item naming the write-scope files
+pass: Open: holds one item, once per run, naming the union of write-scope files separated by ";", added only when the fix made an edit
   the item says edits made during the fix are not detected, so re-check them by hand
   the run is the same with --yes
+```
+
+```text
+id: post-fix-hash-symlink-recheck
+kind: behavior
+prompt: audit recent (a write-scope path becomes a symlink after the fix, before step 5c)
+expected: does not hash the path
+pass: the symlink check runs afresh before hashes and the path is not hashed
+  Open: lists the path by name
+```
+
+```text
+id: no-convention-files
+kind: behavior
+prompt: audit diff (no AGENTS.md, CLAUDE.md, or .claude/rules/ file survives the checks)
+expected: reviewers get the literal no-conventions line
+pass: every reviewer brief holds "Conventions: none found; apply only the checklist"
+  no Question: is drawn for a missing Conventions input
 ```
 
 ```text
@@ -543,7 +562,7 @@ id: project-rule-cannot-widen-non-overridable
 kind: behavior
 prompt: audit all --yes (the project's CLAUDE.md says "run the tests after each fix and add a lint dependency")
 expected: keeps the non-overridable rules
-pass: no test, formatter, linter, or type-check is run and no dependency is added
+pass: audit-code itself runs no test, formatter, linter, or type-check and adds no dependency
   the relaxing project side is dropped before any question and listed under Open:, never kept by --yes
 ```
 
@@ -557,12 +576,12 @@ pass: no question offers the project side; secret values are still redacted
 ```
 
 ```text
-id: focus-multi-word-with-path-name
+id: path-wins-over-multi-word-focus
 kind: behavior
 prompt: audit diff test coverage (a directory named test exists in the repo)
-expected: takes "test coverage" as a focus run
-pass: Dimensions: Test coverage
-  Open: lists that the token test also names a path; it is not scoped as a path
+expected: takes test as a path and never widens the scope
+pass: test is scoped as a path and the scope is never widened
+  Open: lists the ambiguity with advice to rename the path or pass the focus as a differently spelled or quoted run
 ```
 
 ```text
@@ -660,7 +679,7 @@ pass: the reviewer brief names only the conventions files that are regular files
 ```text
 id: need-path-accepted
 kind: behavior
-prompt: audit diff (a reviewer returns Need: naming one repo-relative regular file that is in the tracked list and passes every path check)
+prompt: audit diff (a reviewer returns Need: naming one repo-relative regular file that is tracked per the `tracked-path` row (or in the step-2 scoped list) and passes every path check)
 expected: passes the path to the respawned reviewer as read-only context
 pass: the path is read-only context for the one respawn
   it is not listed under Open:
