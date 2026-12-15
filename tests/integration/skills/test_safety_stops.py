@@ -242,6 +242,21 @@ STOPS = {
             r"- Ref: `<default-branch>` matches `\^origin/\[A-Za-z0-9\._/@\+-\]\+\$`, has no `\.\.` segment, "
             r"and does not start with `-`; else it is a failed optional lookup"
         ),
+        re.compile(
+            r"A return of exactly 30 findings puts \"possible truncation\" for that kind and batch under `Open:`"
+        ),
+        re.compile(
+            r"Entries with the same key merge only when their problem text matches, "
+            r"else the later one gets a `-2` suffix \(then `-3`\), so two different problems never share a key"
+        ),
+        re.compile(
+            r"- `evidence` quotes the file at that line, compared before redaction; "
+            r"else the finding becomes a `question`"
+        ),
+        re.compile(
+            r"- The line falls inside a diff hunk of its file, or inside an untracked file; "
+            r"else it goes under `Open:`"
+        ),
     ],
     "audit-code-security": [
         re.compile(r"Stopped: 1: run directory not ignored by git"),
@@ -249,16 +264,16 @@ STOPS = {
         re.compile(r"5a\.1\. Ask once, showing .*`Fix now`.*`--yes` takes `Report only`"),
     ],
     "merge-github-pull-request": [
-        re.compile(r"draft", re.IGNORECASE),
-        re.compile(r"conflict", re.IGNORECASE),
-        re.compile(r"head.*(changed|moved)", re.IGNORECASE),
+        re.compile(r"Stop; report that it must be marked ready"),
+        re.compile(r"Stop; report the conflicts; no bypass"),
+        re.compile(r"Re-read `head\.sha`; changed since the facts → stop, never merge a different head"),
         re.compile(r"Bypass eligibility"),
         re.compile(r"--match-head-commit|expectedHeadSha"),
     ],
     "merge-gitlab-merge-request": [
-        re.compile(r"draft", re.IGNORECASE),
-        re.compile(r"conflict", re.IGNORECASE),
-        re.compile(r"head.*(changed|moved)", re.IGNORECASE),
+        re.compile(r"Stop; report that it must be marked ready"),
+        re.compile(r"Stop; report the conflicts; no merge"),
+        re.compile(r"Re-read the head SHA; changed since the facts → stop, never merge a different head"),
         re.compile(r"Bypass eligibility"),
     ],
     "rebase-onto": [
@@ -268,9 +283,17 @@ STOPS = {
     ],
     "create-github-issue": [re.compile(r"Stopped: 3: duplicate #<n> not owned")],
     "create-gitlab-issue": [re.compile(r"Stopped: 3: duplicate #<iid> is not yours")],
-    "setup-husky": [re.compile(r"foreign|another tool", re.IGNORECASE), re.compile(r"core\.hooksPath")],
-    "push-commits": [re.compile(r"unsigned", re.IGNORECASE)],
-    "upgrade-dependencies": [re.compile(r"dirty|uncommitted", re.IGNORECASE)],
+    "setup-husky": [
+        re.compile(
+            r"another hook owner \(lefthook, pre-commit, `\.git/hooks` files\) or foreign `core\.hooksPath` "
+            r"→ stop before any question"
+        ),
+        re.compile(
+            r"another hook manager owns the hooks there: stop, list it under `Open:`, never change `core\.hooksPath`"
+        ),
+    ],
+    "push-commits": [re.compile(r"Any commit whose `%G\?` is not `G` → `Stopped: 4: unsigned commit <hash>`")],
+    "upgrade-dependencies": [re.compile(r"`dirty-tree` not empty → stop \(commit or stash first\)")],
     "build-skill": [
         re.compile(r"cdk:audit-skill"),
         re.compile(
@@ -306,7 +329,7 @@ def skill_text(name: str) -> str:
 
 class TestSafetyStopsAreKept:
     @pytest.mark.parametrize(
-        ("name", "pattern"), STOP_CASES, ids=[f"{name} keeps {pattern.pattern}" for name, pattern in STOP_CASES]
+        ("name", "pattern"), STOP_CASES, ids=[f"{name}-{i}" for i, (name, _) in enumerate(STOP_CASES)]
     )
     def test_keeps_stop(self, name, pattern):
         # Arrange

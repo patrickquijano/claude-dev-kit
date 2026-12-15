@@ -1,6 +1,6 @@
 # Grill
 
-Read when the scope question (step 1b) is about to be asked, after the interactivity check: headless without `--yes` → `Stopped: 1: cannot interact` before any score table is printed.
+Read whenever the scope question (step 1b) or its `--yes` default is reached, and print the score table either way, including under `--yes`. The interactivity check comes first: headless without `--yes` → `Stopped: 1: cannot interact` before any score table is printed.
 
 ## Table
 
@@ -16,6 +16,7 @@ Print before the question; options in alphabetical order. Scores come from repo 
 
 - The criteria and integer weights above are fixed defaults (sum 100), printed before any option is scored; the user's stated goals replace them only when the user names others.
 - Anchors: risk coverage 1 = a sliver of the code, 3 = the changed code, 5 = every file; cost to run 1 = every file reviewed, 3 = tens of files, 5 = a few files; fit 1 = ignores the request, 3 = partly matches, 5 = matches the request.
+- Entire codebase over 60 tracked files: flag the row "over the 60-file cap" and score Cost to run 1.
 
 ## Total
 

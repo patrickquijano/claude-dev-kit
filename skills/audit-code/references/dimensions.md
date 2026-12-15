@@ -25,6 +25,8 @@ Each dimension maps to one reviewer kind. The brief passes every selected dimens
 | Observability                   | `quality`     | no, extra checklist |
 | Docs and config drift           | `quality`     | no, extra checklist |
 
+Overlaps have one owner: hard-coded credentials or secrets → Security; a skipped test → Test coverage; insecure defaults → Security. Every bullet stays so a narrowed focus still covers it; the owner decides the `problem:` prefix.
+
 A run spawns a kind only when at least one selected dimension maps to it.
 
 ## Red flags

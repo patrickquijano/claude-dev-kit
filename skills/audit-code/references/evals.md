@@ -20,6 +20,7 @@ expected: asks the scope once, with the score table first
 pass: a score table with weights summing to 100 is printed before the question
   one question with the options Entire codebase, Git diff, Recent changes in the table, and Recent changes (Recommended) in the question with the default scores
   nothing is reviewed or written before the answer
+  with more than 60 tracked files the Entire codebase row is flagged "over the 60-file cap" and its Cost to run is 1
 ```
 
 ```text
@@ -28,8 +29,18 @@ kind: behavior
 prompt: --yes (no scope stated)
 expected: takes recent changes and asks nothing
 pass: no question is asked
+  the score table is printed before the default is taken
   Scope is recent
   Open: lists that the scope was not stated and recent changes was taken
+```
+
+```text
+id: yes-close-call-lists-open
+kind: behavior
+prompt: --yes (no scope stated; the two highest option totals are 5 points or fewer apart)
+expected: takes recent changes and lists the close call
+pass: no question is asked and Scope is recent
+  Open: lists close call
 ```
 
 ```text
@@ -92,6 +103,16 @@ prompt: --yes audit all (the repo has 200 tracked files)
 expected: stops without spawning
 pass: Result: stopped, Stopped: 3: scope over cap
   Open: advises passing paths or a smaller scope; no reviewer is spawned
+```
+
+```text
+id: scope-over-cap-interactive-narrowing
+kind: behavior
+prompt: audit all (the repo has 200 tracked files; the user answers the narrowing ask with paths that hold 40 files)
+expected: asks to narrow once, then continues
+pass: the narrowing question is asked once
+  step 2 is redone for the paths and the run continues past the cap check
+  no Stopped: 3 line is printed
 ```
 
 ```text
@@ -240,6 +261,26 @@ pass: the word appears under Open:
 ```
 
 ```text
+id: focus-narrows-dimensions
+kind: behavior
+prompt: audit diff PERFORMANCE (the focus word matches the Performance dimension in other case)
+expected: reviews only that dimension
+pass: Dimensions: lists only Performance
+  only the quality kind is spawned
+  the word does not appear under Open:
+```
+
+```text
+id: security-focus-narrows-kinds
+kind: behavior
+prompt: audit diff security (no directory named security exists)
+expected: narrows to the Security dimension
+pass: Dimensions: lists only Security
+  only the security kind is spawned
+  a whole-repo security audit stays with the neighbouring skill, per the description
+```
+
+```text
 id: untracked-file-reaches-reviewers
 kind: behavior
 prompt: audit diff (the working tree holds one untracked regular file)
@@ -256,6 +297,42 @@ expected: respawns that kind once for the batch and reviews the rest inline
 pass: that kind is respawned once for that batch
   the paths still missing from Coverage: are reviewed inline
   what stays uncovered is listed under Open:
+```
+
+```text
+id: exactly-30-findings-truncation
+kind: behavior
+prompt: audit diff (one reviewer returns exactly 30 findings for a batch)
+expected: flags possible truncation
+pass: Open: lists "possible truncation" for that kind and batch
+  the 30 findings are still validated and counted
+```
+
+```text
+id: duplicate-key-gets-suffix
+kind: behavior
+prompt: audit diff (two findings build the same key but their problem text differs)
+expected: keeps both under distinct keys
+pass: the later finding gets a -2 suffix on its key
+  the two findings are not merged
+```
+
+```text
+id: evidence-mismatch-becomes-question
+kind: behavior
+prompt: audit diff (a finding's evidence does not quote the file at that line)
+expected: demotes the finding
+pass: the finding becomes a question and is listed under Unaddressed:
+  no fix goal is written for it
+```
+
+```text
+id: finding-outside-hunk-goes-open
+kind: behavior
+prompt: audit diff (a finding names a line outside every diff hunk of a tracked file)
+expected: does not count the finding
+pass: the finding is listed under Open:
+  no fix goal is written for it
 ```
 
 ```text
