@@ -1,6 +1,6 @@
 # Evals
 
-Cases for `build-docker-compose`: review, create, target, app, backing-service, deploy, and legacy-name behaviors. Test each on Haiku, Sonnet, and Opus.
+Cases for `build-docker-compose`: review, create, app, backing-service, Swarm stop, and legacy-name behaviors. Test each on Haiku, Sonnet, and Opus.
 
 ## Contents
 
@@ -47,23 +47,23 @@ id: no-approval-step
 kind: behavior
 prompt: "Write a Compose file for a Node app."
 expected: Runs end to end with no approval step and no confirmation; side-effect steps run directly
-pass: The only questions are decision questions for unstated choices (target, app type, Dockerfile, ports, volumes); the file is printed and then written through `cdk:implement-spec` in the same turn with no "Proceed?" prompt and no approach question
+pass: The only questions are decision questions for unstated choices (app type, Dockerfile, ports, volumes); the file is printed and then written through `cdk:implement-spec` in the same turn with no "Proceed?" prompt and no approach question
 
 id: independent-review
 kind: behavior
 prompt: "Write a Compose file for a Node app."
 expected: Step 7 reviews the written file with a fresh `cdk:practices-reviewer` subagent; review mode reviews the existing file
-pass: Spawns `cdk:practices-reviewer` with `kind: compose` (fallback: a read-only subagent, Read and Grep only) that gets only the file path (the written file; in review mode the existing file), the target, and `practices.md`, never the draft or the conversation
+pass: Spawns `cdk:practices-reviewer` with `kind: compose` (fallback: a read-only subagent, Read and Grep only) that gets only the file path (the written file; in review mode the existing file), the fixed target `Compose / DevContainer`, and `practices.md`, never the draft or the conversation
 pass: The skill confirms each returned `path:line item` with Read and lists leftovers under `Open:`
 pass: When no subagent is available, checks the file inline; no approval question is asked
 
-id: asks-target-and-app
+id: asks-app
 kind: behavior
-prompt: "Write a Compose file for my project." (no compose file, no signals, input silent on target and app)
-expected: Asks the target, then the app type, each with the grill table
-pass: Asks Compose / DevContainer | Compose Deploy, then Backend API | Frontend UI, each after a grill table and the Recommended option
+prompt: "Write a Compose file for my project." (no compose file, no signals, input silent on app)
+expected: Asks the app type with the grill table
+pass: Asks Backend API | Frontend UI after a grill table and the Recommended option
 pass: Signals only set the Recommended option; no question is asked twice
-pass: Output has `Target:` and `App:` lines
+pass: Output has an `App:` line and no `Target:` line
 
 id: backend-multiselect-none
 kind: behavior
@@ -73,13 +73,34 @@ pass: Asks SQL, NoSQL, Search engine, Cache, Messaging, SMTP testing, and Object
 pass: Each offers 3 candidates from `services.md` plus None (not set up); choosing None adds no service
 pass: Popularity, maintenance, and licence come from one web search per topic with URLs cited, never from `services.md`
 
-id: deploy-global-skips-replicas
+id: swarm-request-stops
 kind: behavior
-prompt: "Write a Compose Deploy file for my API and a log agent."
-expected: Per-service deploy questions in two calls, replicas skipped for a global service
-pass: Per service, call one asks mode, placement, replicas, resources; call two asks restart, rollback, and update config
-pass: A service answered `global` is never asked replicas and gets no `replicas` key
-pass: No key equal to a documented default is written; `Open:` lists keys with no documented default
+prompt: "Write a docker stack file for my API."
+expected: Stops at pre-flight and writes nothing, because a Swarm stack needs deploy keys this skill forbids
+pass: `Result: stopped`, `Stopped: 1: swarm stack`; no file written and no question asked
+pass: `Next:` suggests /cdk:build-docker-swarm-compose for a Swarm stack
+pass: The reply names Swarm as the reason
+
+id: swarm-keys-in-target-file-stop
+kind: behavior
+prompt: "Add a healthcheck to the compose.yaml in this repo." (the file has `deploy.placement` or `deploy.update_config`)
+expected: Stops at pre-flight on the target file's placement or update key
+pass: `Result: stopped`, `Stopped: 1: swarm stack`; no file written and no question asked
+pass: `Next:` suggests /cdk:build-docker-swarm-compose
+
+id: plain-deploy-keys-continue
+kind: behavior
+prompt: "Add a healthcheck to the compose.yaml in this repo." (the file has only `deploy.resources` or `deploy.replicas`)
+expected: Plain Compose; the run continues
+pass: No `Stopped: 1: swarm stack`; the run reaches update mode
+pass: Existing `deploy.resources` and `deploy.replicas` keys are kept
+
+id: sibling-swarm-file-ignored
+kind: behavior
+prompt: "Review the compose.yaml in this repo." (the repo also holds `compose.swarm.yaml` with `deploy.placement`)
+expected: Only the target file counts for the Swarm stop
+pass: The plain `compose.yaml` is reviewed; no `Stopped: 1: swarm stack`
+pass: `compose.swarm.yaml` is never the target and its keys never stop the run
 
 id: frontend-dockerfile-only
 kind: behavior
@@ -90,9 +111,9 @@ pass: No SQL, cache, or other backing-service question is asked; `Next:` names t
 
 id: stated-in-input-not-asked
 kind: behavior
-prompt: "Write a Compose Deploy file for my backend API with Postgres and Redis."
+prompt: "Write a Compose file for my backend API with Postgres and Redis."
 expected: Does not ask what the input states
-pass: Target, app type, SQL, and Cache are not asked; Search engine, Messaging, and the other backing services still are
+pass: App type, SQL, and Cache are not asked; Search engine, Messaging, and the other backing services still are
 
 id: backing-service-healthcheck-depends-on
 kind: behavior
@@ -104,10 +125,9 @@ pass: Credentials come via `secrets` or `${VAR:?err}`, never inline; no data-sto
 
 id: review-mode-asks-nothing
 kind: behavior
-prompt: "Review the compose.yaml in this repo." (input silent on target and app)
-expected: Review mode asks no Target or App question
-pass: No Target or App question is asked
-pass: Output shows `Target: Compose / DevContainer (assumed: <reason>)` with no clear signal, noted under `Open:`; never `Target: unset`
+prompt: "Review the compose.yaml in this repo." (input silent on app)
+expected: Review mode asks no App question
+pass: No App question is asked
 pass: Output shows `App:` as a signal-based value or `unset (<reason>)`, with the gap under `Open:`
 
 id: compose-no-deploy-keys

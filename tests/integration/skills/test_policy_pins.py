@@ -140,6 +140,7 @@ class TestReleaseAndPermissionPins:
 
 
 class TestReturnCapOverflowRule:
+    # audit-code keeps Result: and Stopped: and has its own pin in test_safety_stops.py STOPS["audit-code"].
     @pytest.mark.parametrize(
         "skill",
         [

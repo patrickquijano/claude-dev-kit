@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-15
+
+### Added
+
+- `/cdk:audit-code` audits code for red flags, potential issues, performance problems, misconfigurations, and improvements across a git diff, recent changes, or the whole codebase, then fixes the blocking findings through `/cdk:implement-spec` in up to 3 rounds. Scope it with `diff`, `recent`, or `all`, paths, and focus text; without a scope word it asks once, and `--yes` takes the recommended one and lists it under `Open:`.
+- `/cdk:audit-code` stops before fixing when a scoped file changed since it was reviewed, so a fix never overwrites your edit. It never reads sensitive-named files, never commits or pushes, and lists `nit` and `question` findings under `Unaddressed:` instead of fixing them.
+
+### Changed
+
+- Breaking: `/cdk:build-docker-compose` now writes plain Compose only (Compose / DevContainer) and no longer asks for a target. A Swarm stack request stops with a pointer to `/cdk:build-docker-swarm-compose`.
+
 ## [0.15.2] - 2026-12-08
 
 ### Added
@@ -77,7 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** every script the plugin ships and runs is now Python 3.9+ on the standard library, replacing the Node.js scripts. This covers the skill scripts, the `/cdk:setup-husky` hook assets, the `/cdk:update-statusline` and `/cdk:build-hook` templates, and the plugin hooks, which now start through `hooks/run-python.sh`. Python 3.9 or newer with `python3` on `PATH` is now required; Node.js stays required only for the npm tools that `/cdk:setup-husky`, `/cdk:setup-formatters`, `/cdk:setup-linters`, and `/cdk:setup-nextjs-app` set up. Script command-line flags, output, and exit codes are unchanged apart from stricter argument errors (a flag without its value is now a usage error).
+- Breaking: every script the plugin ships and runs is now Python 3.9+ on the standard library, replacing the Node.js scripts. This covers the skill scripts, the `/cdk:setup-husky` hook assets, the `/cdk:update-statusline` and `/cdk:build-hook` templates, and the plugin hooks, which now start through `hooks/run-python.sh`. Python 3.9 or newer with `python3` on `PATH` is now required; Node.js stays required only for the npm tools that `/cdk:setup-husky`, `/cdk:setup-formatters`, `/cdk:setup-linters`, and `/cdk:setup-nextjs-app` set up. Script command-line flags, output, and exit codes are unchanged apart from stricter argument errors (a flag without its value is now a usage error).
 - Every skill with a script now runs `python3 --version` first and stops with the reason when Python 3.9+ is missing. When Python is missing, the plugin hooks print one `cdk` line to stderr and do nothing else.
 - `/cdk:update-statusline` now installs `statusline.py` and sets the status line command to `python3`.
 - `/cdk:setup-husky` now installs `commit_msg.py` and `post_commit.py` and runs them with `python3`; commitlint still runs through Node.js.
@@ -893,7 +904,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.2...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.14.0...v0.15.0
