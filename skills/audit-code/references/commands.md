@@ -25,12 +25,13 @@ Run each row by name; every command is read-only (git, or `test -L`). `<base>` i
 - Path: matches `[A-Za-z0-9._/@+-]`, has no `..` segment, starts with neither `/` nor `-`, and reaches git or `test -L` as one quoted argument; any other path is listed by name under `Open:` and skipped.
 - Symlink check: a path fails it when it is a symlink (`symlink-tracked` mode `120000`, or `symlink-untracked` exit 0 on any scoped path, tracked or untracked) or when it sits under a symlinked ancestor directory, because it can point outside the repo. Run the symlink rows on the path and on every ancestor directory up to Root; a symlink at any of them fails the path, which is listed by name under `Open:`. Within the single pass of step 2a, check each distinct ancestor directory once and reuse the result; step 5 and step 6 run the check afresh, with no cached result.
 - Ref: `<default-branch>` matches `^origin/[A-Za-z0-9._/@+-]+$`, has no `..` segment, and does not start with `-`; else it is a failed optional lookup (base stays `head`) and the ref is named under `Open:`.
+- Safe read path: repo-relative, passes the path check above, is not a sensitive name (`## Sensitive names`), passes the symlink check (the path and its ancestors), is a regular file under Root, and is never under `.git/`.
 
 ## Scope base
 
 - **Git diff**: `<base>` is `head`; files are `changed` plus `untracked`.
 - **Recent changes**: `<base>` is `merge-base`. When `merge-base` equals `head` (the run is on the default branch), `<base>` is `upstream-base`; that equality is only a proxy for "on the default branch", and a failed `default-branch` lookup keeps `<base>` as `head`. A failed optional lookup leaves `<base>` as `head` (working tree only) and goes under `Open:`. Files are `changed` plus `untracked`.
-- **Entire codebase**: files are `tracked`; `<base>` is the empty tree `4b825dc642cb6eb9a060e54bf8d69288fbee4904`, git's fixed id for a tree with no entries, so every line of a tracked file is a changed line and findings can anchor to it. The empty tree id is a constant of git, never recomputed.
+- **Entire codebase**: files are `tracked`; `<base>` is the empty tree `4b825dc642cb6eb9a060e54bf8d69288fbee4904`, the SHA-1 empty tree id, so every line of a tracked file is a changed line and findings can anchor to it; in a SHA-256 repository the `diff` row fails and the run stops at step 2 with git's error.
 - An untracked file has no diff: every line of it counts as inside the scope.
 
 ## Sensitive names

@@ -1,6 +1,6 @@
 # Grill
 
-Read whenever the scope question (step 1b) or its `--yes` default is reached, and print the score table either way, including under `--yes`. The interactivity check comes first: headless without `--yes` → `Stopped: 1: cannot interact` before any score table is printed.
+Read when step 1b scores the scope, including under `--yes`.
 
 ## Table
 

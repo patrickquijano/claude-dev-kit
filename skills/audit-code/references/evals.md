@@ -668,6 +668,15 @@ pass: the goal's acceptance criterion is "the re-audit no longer reports this fi
 ```
 
 ```text
+id: fix-round-variant-pointer
+kind: behavior
+prompt: audit recent (run to round 2: a finding is still open after the round 1 re-audit)
+expected: the round 2 spec is built from the Spec brief with the Fix-round variant
+pass: the round 2 goal's acceptance criterion is "the re-audit no longer reports this finding"
+  the round 1 goal's acceptance criterion is the finding's fix
+```
+
+```text
 id: conventions-file-dropped
 kind: behavior
 prompt: audit diff (a project's CLAUDE.md is a symlink and .claude/rules/ holds a file with a sensitive name)

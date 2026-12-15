@@ -813,6 +813,85 @@ class TestAuditCodeDimensionsMatchTheOutputExample:
         assert missing == []
 
 
+class TestAuditCodeGrillScoresMatchTheirTotals:
+    GRILL = "skills/audit-code/references/grill.md"
+    SHIFT = 10
+
+    def _table(self) -> tuple[list[int], dict[str, tuple[list[int], int]]]:
+        section = re.search(r"^## Table\n(.*?)^## ", _read_rel(self.GRILL), re.MULTILINE | re.DOTALL).group(1)
+        lines = [line for line in section.split("\n") if line.startswith("|")]
+        rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in lines]
+        weights = [int(re.search(r"\((\d+)\)", cell).group(1)) for cell in rows[0][1:-1]]
+        options = {
+            row[0]: ([int(re.match(r"\d+", cell).group()) for cell in row[1:-1]], int(row[-1])) for row in rows[2:]
+        }
+        return weights, options
+
+    @staticmethod
+    def _total(weights: list[int], scores: list[int]) -> float:
+        return sum(w * s for w, s in zip(weights, scores, strict=True)) / 5
+
+    def _ranked(self, weights: list[int]) -> list[tuple[float, str]]:
+        _, options = self._table()
+        return sorted(((self._total(weights, scores), name) for name, (scores, _) in options.items()), reverse=True)
+
+    def test_weights_sum_to_100(self):
+        # Arrange
+        weights, _ = self._table()
+        # Act
+        total = sum(weights)
+        # Assert
+        assert total == 100
+
+    def test_each_listed_total_equals_the_weighted_sum_over_5(self):
+        # Arrange
+        weights, options = self._table()
+        # Act
+        wrong = {
+            name: (listed, self._total(weights, scores))
+            for name, (scores, listed) in options.items()
+            if self._total(weights, scores) != listed
+        }
+        # Assert
+        assert len(options) == 3
+        assert wrong == {}
+
+    def test_no_total_leaves_the_20_to_100_range(self):
+        # Arrange
+        _, options = self._table()
+        # Act
+        outside = [name for name, (_, listed) in options.items() if not 20 <= listed <= 100]
+        # Assert
+        assert outside == []
+
+    def test_recent_changes_leads_the_runner_up_by_more_than_5(self):
+        # Arrange
+        weights, _ = self._table()
+        # Act
+        (top, leader), (second, _) = self._ranked(weights)[:2]
+        # Assert
+        assert leader == "Recent changes"
+        assert top - second > 5
+
+    def test_recent_changes_wins_under_every_10_point_weight_shift(self):
+        # Arrange
+        weights, _ = self._table()
+        shifts = [(a, b) for a in range(len(weights)) for b in range(len(weights)) if a != b]
+        # Act
+        winners = {}
+        for a, b in shifts:
+            shifted = list(weights)
+            moved = min(self.SHIFT, shifted[a])
+            shifted[a] -= moved
+            shifted[b] += moved
+            ranked = self._ranked(shifted)
+            winners[(a, b)] = (ranked[0][1], ranked[0][0] > ranked[1][0])
+        # Assert
+        assert len(winners) == 6
+        assert {name for name, _ in winners.values()} == {"Recent changes"}
+        assert all(unique for _, unique in winners.values())
+
+
 class TestRubricImproverIsRemoved:
     def test_agent_file_is_gone(self):
         # Arrange

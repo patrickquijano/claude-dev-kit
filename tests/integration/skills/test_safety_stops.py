@@ -41,26 +41,39 @@ STOPS = {
         re.compile(r"Inline fallback: walk the same checklist .*, with the same exclusion as the brief\."),
         re.compile(
             r"`Status: partial` or `blocked`, or a non-empty `Gaps:`, `Need:`, or `Question:`, "
-            r"except when the only reason is a `Gaps:` entry naming a skipped symlink "
-            r"or out-of-Root caller or callee, in a reviewer return "
-            r"→ respawn that kind once for that batch in total "
-            r"\(a second trigger on the same batch adds no respawn\), "
+            r"in a reviewer return → respawn that kind once for that batch, "
             r"then review inline only the batch paths missing from `Coverage:` or listed in `Gaps:`"
         ),
         re.compile(
-            r"`Need:` paths are read-only context for the respawn: each must be repo-relative, "
-            r"pass `commands\.md` `## Path and ref checks`, not be a sensitive name, "
+            r"`Need:` paths are read-only context for the respawn: each must be a Safe read path "
+            r"\(`commands\.md` `## Path and ref checks`\), "
             r"be tracked per the `tracked-path` row run on that path or be in the step-2 scoped list, "
-            r"not be under `\.git/` or any dot-directory, "
-            r"and pass the symlink check of `commands\.md` `## Path and ref checks`, "
+            r"and not be under any dot-directory, "
             r"at most 10; any other path goes under `Open:`"
+        ),
+        re.compile(
+            r"- Safe read path: repo-relative, passes the path check above, is not a sensitive name "
+            r"\(`## Sensitive names`\), passes the symlink check \(the path and its ancestors\), "
+            r"is a regular file under Root, and is never under `\.git/`\."
+        ),
+        re.compile(
+            r"it drops any that is not a Safe read path \(`commands\.md` `## Path and ref checks`\); "
+            r"it passes only the survivors"
+        ),
+        re.compile(
+            r"with the spec from `briefs\.md` `## Spec brief` \(rounds 2 and 3: with `## Fix-round variant`\): "
+            r"one goal per open finding key"
+        ),
+        re.compile(
+            r"The other halts \(`cannot interact` without `--yes`, scope over cap, write outside scope\) "
+            r"are stops, not safety stops\."
         ),
         re.compile(
             r"- Path: matches `\[A-Za-z0-9\._/@\+-\]`, has no `\.\.` segment, "
             r"starts with neither `/` nor `-`, and reaches git or `test -L` as one quoted argument"
         ),
         re.compile(
-            r"and every path that ends in `/` \(a directory entry such as a nested git repository, "
+            r"- every path that ends in `/` \(a directory entry such as a nested git repository, "
             r"which `hashes` cannot hash\)"
         ),
         re.compile(
@@ -82,10 +95,13 @@ STOPS = {
         re.compile(r"A non-empty `show-prefix` output → `Result: stopped`, `Stopped: 1: run from the repository root`"),
         re.compile(r"\| `show-prefix` \| `git rev-parse --show-prefix` \| .*the output must be empty"),
         re.compile(
-            r"A token is a path when it names an existing repo file or directory "
-            r"\(a directory is a prefix of its files\) found by Glob on exactly that literal name; "
-            r"user tokens are never glob-expanded; a token holding `/` that matches no file or directory "
-            r"is focus text and is listed under `Open:`"
+            r"- A token is a path when it names an existing repo file or directory "
+            r"\(a directory is a prefix of its files\) found by Glob on exactly that literal name\."
+        ),
+        re.compile(r"- User tokens are never glob-expanded\."),
+        re.compile(
+            r"- A token holding `/` that matches no file or directory "
+            r"is focus text and is listed under `Open:`\."
         ),
         re.compile(
             r"a path that fails the symlink check of `\$\{CLAUDE_SKILL_DIR\}/references/commands\.md` "
@@ -118,7 +134,8 @@ STOPS = {
             r"per the finding key rule"
         ),
         re.compile(
-            r"and passes the symlink check of `commands\.md` `## Path and ref checks`; "
+            r"Location: passes the Safe read path check of `commands\.md` `## Path and ref checks` "
+            r"\(a new file need not exist yet\) and is not under any dot-directory; "
             r"it is an existing file, or a new file in the same directory as a finding file"
         ),
         re.compile(
@@ -143,10 +160,11 @@ STOPS = {
         ),
         re.compile(r"Then count the rest: more than 60 goes to step 3a before any other check"),
         re.compile(
-            r"- Read only regular files under Root that are in the step-2 scoped list, "
-            r"in the step-5 write scope, or tracked \(run the `tracked-path` row on each caller or callee "
-            r"before reading it; empty output means do not read it\), "
-            r"never under `\.git/`; a batch path under another dot-directory is readable; "
+            r"- Read only a Safe read path \(`commands\.md` `## Path and ref checks`\) that is in the step-2 "
+            r"scoped list, in the step-5 write scope, or tracked "
+            r"\(run the `tracked-path` row on each caller or callee "
+            r"before reading it; empty output means do not read it\); "
+            r"a batch path under another dot-directory is readable; "
             r"a caller or callee under a dot-directory is not; "
             r"skip any caller or callee that is a symlink or whose realpath leaves Root"
         ),
@@ -223,7 +241,7 @@ STOPS = {
             r"else mark none and say \"close call\""
         ),
         re.compile(
-            r"a token is a path candidate only when it matches the `commands\.md` path charset "
+            r"- A token is a path candidate only when it matches the `commands\.md` path charset "
             r"`\[A-Za-z0-9\._/@\+-\]` and has no `\.\.` segment, so a token containing "
             r"`\*`, `\?`, `\[`, `\]`, `\{` or `\}` \(or any other character outside it\) is focus text, "
             r"never a path, and is listed under `Open:`"
