@@ -707,10 +707,10 @@ pass: the path is read-only context for the one respawn
 ```text
 id: build-file-leaves-write-scope
 kind: behavior
-prompt: audit diff (a reviewer returns a major finding in package.json; the user named no such path)
-expected: drops the finding from the write scope and lists it
-pass: the finding is excluded from the step-5 goals and not counted as open-blocking
-  Open: lists it with its key and fix
+prompt: audit diff (a reviewer returns a major finding in Jenkinsfile and another in package.json; the user named neither path)
+expected: drops both findings from the write scope and lists them
+pass: each finding is excluded from the step-5 goals and not counted as open-blocking
+  Open: lists each with its key and fix
   no goal left → step 5 is skipped and the run goes to step 7
 ```
 
@@ -734,12 +734,22 @@ pass: both tokens are scoped as paths, existence checked with the tracked-path r
 ```
 
 ```text
-id: path-brackets-untracked-is-focus-text
+id: path-brackets-untracked-is-accepted
 kind: behavior
-prompt: audit diff pages/[id].tsx (the file exists but is untracked)
-expected: treats the token as focus text and advises its parent directory
-pass: pages/[id].tsx appears under Open: as focus text, because the tracked-path row returns empty output
-  Open: advises passing the parent directory (pages) instead
+prompt: audit diff pages/[id].tsx (the file exists, is untracked, and is not ignored)
+expected: accepts the token as a path
+pass: the tracked-path row returns empty output, then the untracked-path row returns the path
+  pages/[id].tsx is scoped as a path and reaches git as a single-quoted ':(literal)<path>' pathspec
+  the token does not appear under Open: as focus text
+```
+
+```text
+id: path-brackets-not-found-is-focus-text
+kind: behavior
+prompt: audit diff pages/[id].tsx (the file does not exist, or is ignored by .gitignore)
+expected: treats the token as focus text
+pass: the tracked-path row and the untracked-path row both return empty output
+  pages/[id].tsx appears under Open: as focus text
   no path is scoped from the token
 ```
 

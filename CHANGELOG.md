@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-16
+
+### Changed
+
+- `/cdk:audit-code` also keeps findings out of its write scope for `Jenkinsfile`, `Gemfile`, `*.gradle`, `*.gradle.kts`, `pom.xml`, `Cargo.toml`, `build.rs`, `CMakeLists.txt`, `tox.ini`, `noxfile.py`, `.pre-commit-config.yaml`, and `.gitlab-ci.yml`, because a fix there runs on every build or CI run.
+
+### Fixed
+
+- `/cdk:audit-code` accepts an untracked path that contains `(`, `)`, `[`, or `]`, such as a new `pages/[id].tsx`, instead of treating it as focus text. A path that is missing or ignored by `.gitignore` is still listed under `Open:` as focus text.
+
 ## [0.16.1] - 2026-12-15
 
 ### Changed
@@ -917,7 +927,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.1...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.2...HEAD
+[0.16.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.1...v0.15.2

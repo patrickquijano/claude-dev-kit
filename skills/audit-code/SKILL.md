@@ -3,7 +3,7 @@ name: audit-code
 description: Audits code for red flags, potential issues, performance problems, misconfigurations, and improvements across a git diff, recent changes, or the whole codebase, then fixes the blocking findings. Use when asked to audit, sweep, or health-check code. Not for a whole-repo exploit-focused security audit or a pre-commit review of local changes.
 argument-hint: '[--yes] [diff|recent|all] [paths] [focus]'
 compatibility: Claude Code only. Requires git. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Read Grep Glob AskUserQuestion Bash(git rev-parse *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git merge-base HEAD *) Bash(git ls-files) Bash(git ls-files --others --exclude-standard) Bash(git ls-files --deleted) Bash(git ls-files -s -- *) Bash(test -L *) Bash(git ls-files -- *) Bash(git diff --name-only --diff-filter=d --end-of-options *) Bash(git diff --no-color --no-ext-diff --no-textconv --end-of-options *) Bash(git hash-object --no-filters -- *)
+allowed-tools: Read Grep Glob AskUserQuestion Bash(git rev-parse *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git merge-base HEAD *) Bash(git ls-files) Bash(git ls-files --others --exclude-standard) Bash(git ls-files --deleted) Bash(git ls-files -s -- *) Bash(test -L *) Bash(git ls-files -- *) Bash(git ls-files --others --exclude-standard -- *) Bash(git diff --name-only --diff-filter=d --end-of-options *) Bash(git diff --no-color --no-ext-diff --no-textconv --end-of-options *) Bash(git hash-object --no-filters -- *)
 ---
 
 # Audit Code
@@ -41,8 +41,8 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
      - Path token:
        - A token is a path when it names an existing repo file or directory (a directory is a prefix of its files) found by Glob on exactly that literal name.
        - User tokens are never glob-expanded.
-       - A token that passed the path charset check below and holds any of `[`, `]`, `(`, `)` is checked with the `tracked-path` row instead of Glob (non-empty output means a tracked file or a directory prefix), because Glob reads those characters as pattern characters; every other token keeps Glob.
-       - Such a token must be tracked: an untracked path, or one no longer in the index, is not found, becomes focus text under `Open:`, and the advice is to pass its parent directory instead.
+       - A token that passed the path charset check below and holds any of `[`, `]`, `(`, `)` is checked with the `tracked-path` row, then the `untracked-path` row, instead of Glob (non-empty output from either means a file or a directory prefix), because Glob reads those characters as pattern characters; every other token keeps Glob.
+       - A token that both rows return empty for (no such path, or an ignored one) is not found and becomes focus text under `Open:`.
        - A token holding `/` that matches no file or directory is focus text and is listed under `Open:`.
        - A token is a path candidate only when it matches the `commands.md` path charset `[A-Za-z0-9._/@+()\[\]-]` and has no `..` segment, so a token containing `*`, `?`, `{` or `}` (or any other character outside it) is focus text, never a path, and is listed under `Open:`.
      - Focus text: every token that is neither a scope word nor a path; each is a focus token. A token that matches both a path and a dimension name becomes a path and is listed under `Open:`. An explicit path stays a path: when the path token also begins a multi-word dimension name, the ambiguity is listed under `Open:` with advice to rename the path or to pass the focus as a differently spelled or quoted run, and the scope is never widened.
