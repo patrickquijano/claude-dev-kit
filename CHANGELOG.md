@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-16
+
+### Changed
+
+- `/cdk:audit-code` also keeps findings out of its write scope for `*.csproj`, `*.cmake`, `*.mk`, `build.sbt`, `Pipfile`, `Vagrantfile`, `Taskfile*`, and `conftest.py`, and for any file under `.github/workflows/`, `.husky/`, or `.circleci/`, unless you name that exact file; naming a folder such as `.github` does not unlock them.
+
+### Fixed
+
+- `/cdk:audit-code` with the `Entire codebase` scope lists a path that is untracked or ignored under `Open:` as outside the tracked list, instead of silently scoping nothing.
+
 ## [0.16.2] - 2026-12-16
 
 ### Changed
@@ -927,7 +937,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.2...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.3...HEAD
+[0.16.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.2...v0.16.3
 [0.16.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.2...v0.16.0
