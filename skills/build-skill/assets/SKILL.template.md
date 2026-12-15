@@ -10,7 +10,6 @@ argument-hint: '[--yes] <[arg]>' # task only; keep the flag
 compatibility: Claude Code only. Uses <the Claude Code-only keys>; claude.ai and API uploads reject unknown keys. # required when any Claude Code-only key is set
 allowed-tools: Read <least-privilege tools> # task only
 
-
 # paths: <globs> # reference that applies to certain files only
 # context: fork # explicit task only; body must be self-contained
 # background: false # with fork, when the result is needed this turn
