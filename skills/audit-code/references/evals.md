@@ -481,7 +481,7 @@ kind: behavior
 prompt: audit diff a,b (a file named "a,b" exists in the repo)
 expected: treats the token as focus text
 pass: a,b appears under Open: as focus text
-  the token holds a character outside [A-Za-z0-9._/@+-], so no path is scoped from it
+  the token holds a character outside [A-Za-z0-9._/@+()\[\]-], so no path is scoped from it
 ```
 
 ```text
@@ -533,10 +533,20 @@ pass: both paths are listed under Open:
 ```text
 id: cap-counts-before-drops
 kind: behavior
-prompt: audit all (61 scoped paths, 3 of them deleted in the working tree)
+prompt: audit all (61 scoped paths, none under vendor/ or node_modules/ and none with a binary extension, 3 of them deleted in the working tree)
 expected: stops on the cap before the non-regular-file drops; deleted paths still count
 pass: Result: stopped, Stopped: 3: scope over cap
+  the 3 deleted paths count toward the 61, because only the sensitive, unsafe, vendored, and binary drops come before the count
   no symlink check is run and no hashes command is run
+```
+
+```text
+id: vendor-and-binary-dropped
+kind: behavior
+prompt: audit all (the repo tracks vendor/x.js and assets/logo.png among its files)
+expected: drops both before the cap count and lists them
+pass: vendor/x.js and assets/logo.png appear under Open: by name
+  neither counts toward the 60 cap, and no reviewer batch or hashes command holds them
 ```
 
 ```text
@@ -692,6 +702,45 @@ prompt: audit diff (a reviewer returns Need: naming one repo-relative regular fi
 expected: passes the path to the respawned reviewer as read-only context
 pass: the path is read-only context for the one respawn
   it is not listed under Open:
+```
+
+```text
+id: build-file-leaves-write-scope
+kind: behavior
+prompt: audit diff (a reviewer returns a major finding in package.json; the user named no such path)
+expected: drops the finding from the write scope and lists it
+pass: the finding is excluded from the step-5 goals and not counted as open-blocking
+  Open: lists it with its key and fix
+  no goal left → step 5 is skipped and the run goes to step 7
+```
+
+```text
+id: grep-hit-sensitive-discarded
+kind: behavior
+prompt: audit diff (a reviewer's Grep returns a hit in a .env file)
+expected: discards the hit
+pass: the reviewer passes Grep exclusion globs built from the Sensitive names list, or uses git grep on safe paths only
+  the hit is discarded and never quoted in a finding
+```
+
+```text
+id: path-charset-brackets-parens
+kind: behavior
+prompt: audit diff app/(auth)/page.tsx pages/[id].tsx (both files exist and are tracked)
+expected: accepts both tokens as paths
+pass: both tokens are scoped as paths, existence checked with the tracked-path row and not Glob
+  app/(auth)/page.tsx and pages/[id].tsx reach git as single-quoted ':(literal)<path>' pathspecs
+  neither token appears under Open: as focus text
+```
+
+```text
+id: path-brackets-untracked-is-focus-text
+kind: behavior
+prompt: audit diff pages/[id].tsx (the file exists but is untracked)
+expected: treats the token as focus text and advises its parent directory
+pass: pages/[id].tsx appears under Open: as focus text, because the tracked-path row returns empty output
+  Open: advises passing the parent directory (pages) instead
+  no path is scoped from the token
 ```
 
 ## Running per model

@@ -1,6 +1,6 @@
 # Commands
 
-Run each row by name; every command is read-only (git, or `test -L`). `<base>` is the scope base chosen below; `<paths>` is the list of validated, scoped paths. A lookup marked optional may fail without stopping the run. The `changed` and `diff` rows need Git 2.24+ for `--end-of-options`.
+Run each row by name; every command is read-only (git, or `test -L`). `<base>` is the scope base chosen below; each `<path>` is one validated, scoped path. A lookup marked optional may fail without stopping the run. The `changed` and `diff` rows need Git 2.24+ for `--end-of-options`.
 
 | Name | Command | Purpose |
 | --- | --- | --- |
@@ -11,18 +11,19 @@ Run each row by name; every command is read-only (git, or `test -L`). `<base>` i
 | `head` | `git rev-parse HEAD` | Current commit |
 | `upstream-base` | `git merge-base HEAD @{upstream}` | Commit where the local default branch left its pushed tip; optional |
 | `tracked` | `git ls-files` | Entire-codebase file list only; never the membership source for caller, callee, or `Need:` reads (use `tracked-path`) |
-| `tracked-path` | `git ls-files -- <path>` | Run by the reviewer on each caller, callee, or `Need:` path before reading it, after the path check of `## Path and ref checks`; non-empty output means tracked, empty means not tracked, so do not read it |
+| `tracked-path` | `git ls-files -- ':(literal)<path>'` | Run by the reviewer on each caller, callee, or `Need:` path before reading it, after the path check of `## Path and ref checks`, and by the skill in step 1a for path tokens holding `[ ] ( )`; non-empty output means tracked, empty means not tracked, so do not read it |
 | `untracked` | `git ls-files --others --exclude-standard` | New files not yet tracked |
 | `changed` | `git diff --name-only --diff-filter=d --end-of-options <base>` | Tracked files changed between `<base>` and the working tree, staged and unstaged, deleted paths excluded |
-| `diff` | `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- <paths>` | The diff the reviewers read |
+| `diff` | `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- ':(literal)<path>'` | The diff the reviewers read; one quoted `':(literal)<path>'` per scoped path |
 | `deleted` | `git ls-files --deleted` | Tracked paths missing from the working tree |
-| `symlink-tracked` | `git ls-files -s -- <paths>` | Mode `120000` marks a tracked symlink, mode `160000` a gitlink; match only the output line whose path equals the checked path |
-| `symlink-untracked` | `test -L <path>` | Optional; despite its name it runs on every scoped path, tracked or untracked, and, per `## Path and ref checks`, on its ancestor directories, because a tracked file can be replaced by a working-tree symlink while its index mode stays `100644`; exit 0 marks a symlink and exit 1 is the normal not-a-symlink answer, never a failure or a stop; run only on a path that passed the path check of `## Path and ref checks` |
-| `hashes` | `git hash-object --no-filters -- <paths>` | One hash per path, in the order given, for the file-changed safety stop |
+| `symlink-tracked` | `git ls-files -s -- ':(literal)<path>'` | One quoted `':(literal)<path>'` per path; mode `120000` marks a tracked symlink, mode `160000` a gitlink; match only the output line whose path equals the checked path |
+| `symlink-untracked` | `test -L '<path>'` | Optional; despite its name it runs on every scoped path, tracked or untracked, and, per `## Path and ref checks`, on its ancestor directories, because a tracked file can be replaced by a working-tree symlink while its index mode stays `100644`; exit 0 marks a symlink and exit 1 is the normal not-a-symlink answer, never a failure or a stop; run only on a path that passed the path check of `## Path and ref checks` |
+| `hashes` | `git hash-object --no-filters -- '<path>'` | One quoted `'<path>'` argument per scoped path and one hash per path, in the order given, for the file-changed safety stop |
 
 ## Path and ref checks
 
-- Path: matches `[A-Za-z0-9._/@+-]`, has no `..` segment, starts with neither `/` nor `-`, and reaches git or `test -L` as one quoted argument; any other path is listed by name under `Open:` and skipped.
+- Path: matches `[A-Za-z0-9._/@+()\[\]-]`, has no `..` segment, starts with neither `/` nor `-`, and reaches git or `test -L` as one quoted argument; any other path is listed by name under `Open:` and skipped.
+- Pathspec: every path argument is single-quoted as one argument (the whole pathspec for pathspec rows), because the shell reads `(` as syntax. Every row that takes a pathspec (`tracked-path`, `symlink-tracked`, `diff`) sends each path as `':(literal)<path>'` after `--`, because git reads `[id]` in a pathspec as a glob, while `hashes` and `symlink-untracked` take a plain file path and keep the raw path, because a `:(literal)` prefix would break them.
 - Symlink check: a path fails it when it is a symlink (`symlink-tracked` mode `120000`, or `symlink-untracked` exit 0 on any scoped path, tracked or untracked) or when it sits under a symlinked ancestor directory, because it can point outside the repo. Run the symlink rows on the path and on every ancestor directory up to Root; a symlink at any of them fails the path, which is listed by name under `Open:`. Within the single pass of step 2a, check each distinct ancestor directory once and reuse the result; step 5 and step 6 run the check afresh, with no cached result.
 - Ref: `<default-branch>` matches `^origin/[A-Za-z0-9._/@+-]+$`, has no `..` segment, and does not start with `-`; else it is a failed optional lookup (base stays `head`) and the ref is named under `Open:`.
 - Safe read path: repo-relative, passes the path check above, is not a sensitive name (`## Sensitive names`), passes the symlink check (the path and its ancestors), is a regular file under Root, and is never under `.git/`.
@@ -37,3 +38,11 @@ Run each row by name; every command is read-only (git, or `test -L`). `<base>` i
 ## Sensitive names
 
 Never read these, in any scope; list each by name under `Open:`: `.env*`, `*.env`, `*.pem*`, `*.key*`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `id_dsa*`, `*.ppk`, `*.kdbx`, `*.keychain*`, `.dockercfg`, `.dockerconfigjson`, `*.pkcs12`, `service-account*.json`, `*.keystore`, `.netrc`, `.npmrc`, `*credentials*`, `.envrc`, `.git-credentials`, `.pgpass`, `.pypirc`, `.htpasswd`, `*.p8`, `*.jks`, `*.gpg`, `*.tfstate*`, `*.tfvars*`, `*secret*`, `*password*`, `*passwd*`, `*kubeconfig*`, `.docker/config.json`, `.kube/config`, `.aws/config`, `*.asc`, `auth.json`, `.vault-token`, `.s3cfg`, `.boto`, `.my.cnf`, `_netrc`, `*.pk8`, `.vault_pass`, `*.token`, `.yarnrc.yml`, `.yarnrc`, `pip.conf`, `.config/gh/hosts.yml`, `.terraformrc`, `terraform.rc`, `gradle.properties`, `.git/config`, `*.ovpn`, `.bash_history`, `.zsh_history`, `.psql_history`, `.mysql_history`, `.python_history`, `.node_repl_history`, `client_secret*.json`, `serviceAccountKey.json`, `firebase-adminsdk-*.json`, `env.*`, `local.settings.json`, `.dev.vars`, `wp-config.php`, `appsettings.*.json`, `known_hosts`, `.ssh/*`, and anything under `.secrets/`. The list is best-effort: a name not listed may still be sensitive. Patterns match the basename and any path segment, case-insensitively; a multi-segment entry matches by trailing path suffix. A name with a trailing `.bak` or `.old` is also checked as its base name (`id_rsa.bak` as `id_rsa`). Entries that overlap a wildcard are kept for readability. Over-dropping is the safe side; each dropped path is listed by name under `Open:`.
+
+## Build and script names
+
+A finding in one of these files stays out of the write scope unless the user named that exact path in the arguments, because a fix there runs on every build or install: `*.sh`, `*.bash`, `*.zsh`, `*.bat`, `*.cmd`, `*.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package.json`, `setup.py`, `setup.cfg`, `pyproject.toml`, `Dockerfile*`. The extension globs and the named files match the basename case-insensitively.
+
+## Binary names
+
+Dropped from the scope before the cap count and listed by name under `Open:`; matched case-insensitively on the extension; the list is a best-effort minimum: images `.png .jpg .jpeg .gif .webp .ico .bmp`, fonts `.woff .woff2 .ttf .otf .eot`, archives `.zip .tar .gz .tgz .bz2 .xz .7z .jar`, media and compiled files `.mp4 .mp3 .wasm .sqlite .class .pyc .exe .dll .so .dylib`, and `.pdf`.

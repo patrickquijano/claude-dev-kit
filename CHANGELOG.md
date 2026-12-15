@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-15
+
+### Changed
+
+- `/cdk:audit-code` no longer applies fixes to build and script files (shell scripts, `Makefile`, `Dockerfile*`, `package.json`, `pyproject.toml`, and similar). A finding there is listed under `Open:` with its fix, unless you name that exact path in the arguments.
+- `/cdk:audit-code` drops tracked `vendor/` and `node_modules/` files and binary files (images, fonts, archives, `.pdf`) from the scope and lists them under `Open:`, so they no longer count toward the 60-file cap.
+- The `/cdk:audit-code` reviewers exclude sensitive-named files from Grep and discard any hit from one, so such a hit never enters their context.
+
+### Fixed
+
+- `/cdk:audit-code` accepts tracked paths that contain `(`, `)`, `[`, or `]`, such as `app/(auth)/page.tsx` and `pages/[id].tsx`. Its git commands send each path as a quoted literal pathspec, so `[id]` is never read as a glob.
+- `/cdk:audit-code` explains its step-4 stop correctly: a changed scoped file means the findings were judged on content that no longer exists, and a fix could also overwrite your edit.
+
 ## [0.16.0] - 2026-12-15
 
 ### Added
@@ -904,7 +917,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.0...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.1...HEAD
+[0.16.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.15.0...v0.15.1
