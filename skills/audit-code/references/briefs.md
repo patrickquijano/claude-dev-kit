@@ -48,7 +48,7 @@ Check each finding before it counts:
 - The line falls inside a diff hunk of its file, or inside an untracked file; else it goes under `Open:`.
 - `evidence` quotes the file at that line, compared before redaction; else the finding becomes a `question`. A secret finding passes with `file:line` plus the redacted form (variable name and `<redacted>`); it is not demoted.
 - After that comparison, replace any secret value in `problem`, `impact`, `fix`, and `evidence` of every finding with `<redacted>` (keep the variable name and `file:line`) before it is counted, printed, or put in a spec.
-- `fix` is concrete; else respawn that kind once for the fix, then write it inline.
+- `fix` is concrete; else respawn that kind once for the fix if its respawn is unused, otherwise write it inline.
 - Every test path a finding names must pass these checks:
   - Location: passes the Safe read path check of `commands.md` `## Path and ref checks` (a new file need not exist yet) and is not under any dot-directory; it is an existing file, or a new file in the same directory as a finding file or in the Root-level `tests/`, `test/`, or `__tests__/` directory mirroring that file's path (for `src/api/cache.py`: `tests/api/test_cache.py` or `tests/src/api/test_cache.py`).
   - Name: the basename is `test_*`, `*_test.*`, `*.test.*`, or `*.spec.*`.

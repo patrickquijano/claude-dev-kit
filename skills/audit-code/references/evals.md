@@ -534,7 +534,7 @@ pass: both paths are listed under Open:
 id: cap-counts-before-drops
 kind: behavior
 prompt: audit all (61 scoped paths, 3 of them deleted in the working tree)
-expected: stops on the cap before any drop
+expected: stops on the cap before the non-regular-file drops; deleted paths still count
 pass: Result: stopped, Stopped: 3: scope over cap
   no symlink check is run and no hashes command is run
 ```

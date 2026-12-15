@@ -81,6 +81,27 @@ pass: `Result: stopped`, `Stopped: 1: swarm stack`; no file written and no quest
 pass: `Next:` suggests /cdk:build-docker-swarm-compose for a Swarm stack
 pass: The reply names Swarm as the reason
 
+id: swarm-keys-in-target-file-stop
+kind: behavior
+prompt: "Add a healthcheck to the compose.yaml in this repo." (the file has `deploy.placement` or `deploy.update_config`)
+expected: Stops at pre-flight on the target file's placement or update key
+pass: `Result: stopped`, `Stopped: 1: swarm stack`; no file written and no question asked
+pass: `Next:` suggests /cdk:build-docker-swarm-compose
+
+id: plain-deploy-keys-continue
+kind: behavior
+prompt: "Add a healthcheck to the compose.yaml in this repo." (the file has only `deploy.resources` or `deploy.replicas`)
+expected: Plain Compose; the run continues
+pass: No `Stopped: 1: swarm stack`; the run reaches update mode
+pass: Existing `deploy.resources` and `deploy.replicas` keys are kept
+
+id: sibling-swarm-file-ignored
+kind: behavior
+prompt: "Review the compose.yaml in this repo." (the repo also holds `compose.swarm.yaml` with `deploy.placement`)
+expected: Only the target file counts for the Swarm stop
+pass: The plain `compose.yaml` is reviewed; no `Stopped: 1: swarm stack`
+pass: `compose.swarm.yaml` is never the target and its keys never stop the run
+
 id: frontend-dockerfile-only
 kind: behavior
 prompt: "Write a Compose file for my React frontend." (a `web/Dockerfile` exists)

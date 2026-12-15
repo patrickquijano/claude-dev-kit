@@ -354,6 +354,39 @@ STOPS = {
             r"it still passes the test-path rule of `## Validation` "
             r"\(location, name, extension, denylist\) and a fresh symlink check, else it goes under `Open:`\)"
         ),
+        re.compile(
+            r"`\.dockerconfigjson`.*`\*\.tfvars\*`, `\*secret\*`, `\*password\*`, `\*passwd\*`, `\*kubeconfig\*`.*"
+            r"`\.bash_history`, `\.zsh_history`, `\.psql_history`, `\.mysql_history`, `\.python_history`, "
+            r"`\.node_repl_history`, `client_secret\*\.json`"
+        ),
+        re.compile(
+            r"in a SHA-256 repository the reviewers' `diff` row fails at step 3 with git's error, "
+            r"and the failure goes under `Open:`"
+        ),
+        re.compile(
+            r"^description: .*then fixes the blocking findings\. .*"
+            r"Not for a whole-repo exploit-focused security audit or a pre-commit review of local changes\.$",
+            re.MULTILINE,
+        ),
+        re.compile(r"- Scope word: the first scope word is used; a second goes under `Open:`\."),
+        re.compile(r"`Rounds` is the number of step-5 fix rounds started; 0 when none ran\."),
+        re.compile(
+            r"`fix` is concrete; else respawn that kind once for the fix if its respawn is unused, "
+            r"otherwise write it inline\."
+        ),
+        re.compile(
+            r"\| `symlink-tracked` \| .*a gitlink; match only the output line whose path equals the checked path \|"
+        ),
+        re.compile(r"→ Security; insecure defaults → Security;"),
+    ],
+    "build-docker-compose": [
+        re.compile(r"Swarm stop: a Swarm stack request \(the one stop list is in `flow\.md` `## Pre-flight`\)"),
+        re.compile(
+            r"or the target compose file \(the one the input names, else the one being written, updated, "
+            r"or reviewed; never a sibling `compose\.\*\.yaml`\) with a `deploy` placement or update key "
+            r"\(`placement`, `update_config`, `rollback_config`\)"
+        ),
+        re.compile(r"`deploy\.resources` \(`limits`, `reservations`\) and `deploy\.replicas` alone are plain Compose"),
     ],
     "audit-code-security": [
         re.compile(r"Stopped: 1: run directory not ignored by git"),

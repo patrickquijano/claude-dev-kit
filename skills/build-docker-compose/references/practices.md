@@ -26,7 +26,7 @@ Sources are Docker docs unless noted. **Required** = always applied; **Recommend
 
 - **Required** never write a key whose value equals its documented default; a key the syntax requires (`type`, `target`, `condition`) stays (<https://docs.docker.com/reference/compose-file/services/>, <https://docs.docker.com/reference/compose-file/networks/>).
 - **Required** confirmed defaults, omitted when equal: `restart: no`; port `protocol: tcp`; `read_only: false`; `depends_on` `required: true`, `restart: false`; `env_file` `required: true`; `internal: false`; `attachable: false`; `external: false`; `healthcheck` `interval: 30s`, `timeout: 30s`, `retries: 3`, `start_period: 0s`; secret `target: /run/secrets/<source>`.
-- **Required** Compose files carry no `deploy` placement or update keys (`placement`, `update_config`, `rollback_config`); a file that needs them stops the run (`flow.md` `## Pre-flight`).
+- **Required** Compose files carry no `deploy` placement or update keys; a file that needs them stops the run (the key list is in `flow.md` `## Pre-flight`).
 - **Required** a default not listed here and not confirmed on the reference pages → keep the key as stated and list it under `Open:`; never judge it from memory.
 
 ## Image tags

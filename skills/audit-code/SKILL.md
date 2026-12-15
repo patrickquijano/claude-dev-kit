@@ -1,6 +1,6 @@
 ---
 name: audit-code
-description: Audits code for red flags, potential issues, performance problems, misconfigurations, and improvements across a git diff, recent changes, or the whole codebase, then fixes the findings. Use when asked to audit, sweep, or health-check code. Not for a whole-repo security audit or a pre-commit review of local changes.
+description: Audits code for red flags, potential issues, performance problems, misconfigurations, and improvements across a git diff, recent changes, or the whole codebase, then fixes the blocking findings. Use when asked to audit, sweep, or health-check code. Not for a whole-repo exploit-focused security audit or a pre-commit review of local changes.
 argument-hint: '[--yes] [diff|recent|all] [paths] [focus]'
 compatibility: Claude Code only. Requires git. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 allowed-tools: Read Grep Glob AskUserQuestion Bash(git rev-parse *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(git merge-base HEAD *) Bash(git ls-files) Bash(git ls-files --others --exclude-standard) Bash(git ls-files --deleted) Bash(git ls-files -s -- *) Bash(test -L *) Bash(git ls-files -- *) Bash(git diff --name-only --diff-filter=d --end-of-options *) Bash(git diff --no-color --no-ext-diff --no-textconv --end-of-options *) Bash(git hash-object --no-filters -- *)
@@ -37,7 +37,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
 
 1. **Gather.** Root `<none>`, or a non-zero exit of the `root` row → `Result: stopped`, `Stopped: 1: not a git repository`. A non-empty `show-prefix` output → `Result: stopped`, `Stopped: 1: run from the repository root`, because scoped paths are Root-relative.
    - 1a. Parse `--yes`, at most one scope word (`diff`, `recent`, `all`), paths, and focus text.
-     - Scope word: a second scope word goes under `Open:`.
+     - Scope word: the first scope word is used; a second goes under `Open:`.
      - Path token:
        - A token is a path when it names an existing repo file or directory (a directory is a prefix of its files) found by Glob on exactly that literal name.
        - User tokens are never glob-expanded.
@@ -98,7 +98,7 @@ Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
 
-`Findings` counts every distinct finding key across the rounds; `Fixed` counts those `cdk:implement-spec` fixed and the re-audit confirmed. `Unaddressed` holds every `nit` and `question`, its entries separated by commas although a problem text may contain commas; any `critical`, `major`, or `minor` finding still open when the Output is printed, including after a stop, for any reason (no-edit round, cap stop, unapplied fix, round cap, stop), goes under `Open:` with its key and recommended fix. A stale item or skipped path goes under `Open:`. Validation replaces any secret value in `problem`, `impact`, `fix`, and `evidence` of every finding with `<redacted>` before the Output is printed. Every reviewer-sourced string (`Gaps:`, `Need:`, `Question:`, and any quoted finding text) and every stderr-sourced string (including git stderr) has secret values replaced with `<redacted>` before printing. Secret values in implement-spec's returned `Open:` items and stderr lines are replaced with `<redacted>` before printing. `Result: done` can carry blocking findings left under `Open:`.
+`Rounds` is the number of step-5 fix rounds started; 0 when none ran. `Findings` counts every distinct finding key across the rounds; `Fixed` counts those `cdk:implement-spec` fixed and the re-audit confirmed. `Unaddressed` holds every `nit` and `question`, its entries separated by commas although a problem text may contain commas; any `critical`, `major`, or `minor` finding still open when the Output is printed, including after a stop, for any reason (no-edit round, cap stop, unapplied fix, round cap, stop), goes under `Open:` with its key and recommended fix. A stale item or skipped path goes under `Open:`. Validation replaces any secret value in `problem`, `impact`, `fix`, and `evidence` of every finding with `<redacted>` before the Output is printed. Every reviewer-sourced string (`Gaps:`, `Need:`, `Question:`, and any quoted finding text) and every stderr-sourced string (including git stderr) has secret values replaced with `<redacted>` before printing. Secret values in implement-spec's returned `Open:` items and stderr lines are replaced with `<redacted>` before printing. `Result: done` can carry blocking findings left under `Open:`.
 
 Example:
 
