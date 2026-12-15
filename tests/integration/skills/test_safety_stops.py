@@ -35,6 +35,10 @@ STOPS = {
             r"Bash\(git ls-files --deleted\) Bash\(git ls-files -s -- \*\) Bash\(test -L \*\)"
         ),
         re.compile(
+            r"allowed-tools: .*Bash\(git ls-files -- \*\) "
+            r"Bash\(git ls-files --others --exclude-standard -- \*\) Bash\(git diff --name-only"
+        ),
+        re.compile(
             r"No Read, Grep, Glob \(where the tool exists\), `git grep`, `git show`, or `git blame` "
             r"on a path whose name is sensitive per `commands\.md` `## Sensitive names`, matched case-insensitively; "
             r"pass Grep exclusion globs built from `commands\.md` `## Sensitive names`, which are best-effort "
@@ -346,7 +350,14 @@ STOPS = {
             r"Run by the reviewer on each caller, callee, or"
         ),
         re.compile(
-            r"and by the skill in step 1a for path tokens holding `\[ \] \( \)`; non-empty output means tracked"
+            r"and by the skill in step 1a for path tokens holding `\[ \] \( \)`, before `untracked-path`; "
+            r"non-empty output means tracked"
+        ),
+        re.compile(
+            r"\| `untracked-path` \| `git ls-files --others --exclude-standard -- ':\(literal\)<path>'` \| "
+            r"Run by the skill in step 1a on a path token holding `\[ \] \( \)` that `tracked-path` returned "
+            r"empty for; non-empty output means an untracked file or a directory prefix, empty means not found "
+            r"\(an ignored path is hidden by `--exclude-standard`\) \|"
         ),
         re.compile(r"allowed-tools: .*Bash\(test -L \*\) Bash\(git ls-files -- \*\)"),
         re.compile(r"later step-5a and step-6 symlink drops join it; this is an instruction to the reviewer"),
@@ -405,26 +416,28 @@ STOPS = {
             r"unless the user named that exact path in the arguments, "
             r"because a fix there runs on every build or install: `\*\.sh`, `\*\.bash`, `\*\.zsh`, `\*\.bat`, "
             r"`\*\.cmd`, `\*\.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package\.json`, "
-            r"`setup\.py`, `setup\.cfg`, `pyproject\.toml`, `Dockerfile\*`\. "
+            r"`setup\.py`, `setup\.cfg`, `pyproject\.toml`, `Dockerfile\*`, `Jenkinsfile`, `Gemfile`, `\*\.gradle`, "
+            r"`pom\.xml`, `Cargo\.toml`, `build\.rs`, `CMakeLists\.txt`, `tox\.ini`, `noxfile\.py`, "
+            r"`\.pre-commit-config\.yaml`, `\.gitlab-ci\.yml`\. "
             r"The extension globs and the named files match the basename case-insensitively\."
         ),
         re.compile(
             r"- Pathspec: every path argument is single-quoted as one argument "
             r"\(the whole pathspec for pathspec rows\), because the shell reads `\(` as syntax\. "
-            r"Every row that takes a pathspec \(`tracked-path`, `symlink-tracked`, `diff`\) "
+            r"Every row that takes a pathspec \(`tracked-path`, `untracked-path`, `symlink-tracked`, `diff`\) "
             r"sends each path as `':\(literal\)<path>'` after `--`, because git reads `\[id\]` in a pathspec "
             r"as a glob, while `hashes` and `symlink-untracked` take a plain file path and keep the raw path, "
             r"because a `:\(literal\)` prefix would break them\."
         ),
         re.compile(
             r"- A token that passed the path charset check below and holds any of `\[`, `\]`, `\(`, `\)` "
-            r"is checked with the `tracked-path` row instead of "
-            r"Glob \(non-empty output means a tracked file or a directory prefix\), because Glob reads those "
+            r"is checked with the `tracked-path` row, then the `untracked-path` row, instead of "
+            r"Glob \(non-empty output from either means a file or a directory prefix\), because Glob reads those "
             r"characters as pattern characters; every other token keeps Glob\."
         ),
         re.compile(
-            r"- Such a token must be tracked: an untracked path, or one no longer in the index, is not found, "
-            r"becomes focus text under `Open:`, and the advice is to pass its parent directory instead\."
+            r"- A token that both rows return empty for \(no such path, or an ignored one\) is not found "
+            r"and becomes focus text under `Open:`\."
         ),
         re.compile(
             r"\| `symlink-tracked` \| `git ls-files -s -- ':\(literal\)<path>'` \| "

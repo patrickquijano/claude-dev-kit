@@ -11,8 +11,9 @@ Run each row by name; every command is read-only (git, or `test -L`). `<base>` i
 | `head` | `git rev-parse HEAD` | Current commit |
 | `upstream-base` | `git merge-base HEAD @{upstream}` | Commit where the local default branch left its pushed tip; optional |
 | `tracked` | `git ls-files` | Entire-codebase file list only; never the membership source for caller, callee, or `Need:` reads (use `tracked-path`) |
-| `tracked-path` | `git ls-files -- ':(literal)<path>'` | Run by the reviewer on each caller, callee, or `Need:` path before reading it, after the path check of `## Path and ref checks`, and by the skill in step 1a for path tokens holding `[ ] ( )`; non-empty output means tracked, empty means not tracked, so do not read it |
+| `tracked-path` | `git ls-files -- ':(literal)<path>'` | Run by the reviewer on each caller, callee, or `Need:` path before reading it, after the path check of `## Path and ref checks`, and by the skill in step 1a for path tokens holding `[ ] ( )`, before `untracked-path`; non-empty output means tracked, empty means not tracked, so do not read it |
 | `untracked` | `git ls-files --others --exclude-standard` | New files not yet tracked |
+| `untracked-path` | `git ls-files --others --exclude-standard -- ':(literal)<path>'` | Run by the skill in step 1a on a path token holding `[ ] ( )` that `tracked-path` returned empty for; non-empty output means an untracked file or a directory prefix, empty means not found (an ignored path is hidden by `--exclude-standard`) |
 | `changed` | `git diff --name-only --diff-filter=d --end-of-options <base>` | Tracked files changed between `<base>` and the working tree, staged and unstaged, deleted paths excluded |
 | `diff` | `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- ':(literal)<path>'` | The diff the reviewers read; one quoted `':(literal)<path>'` per scoped path |
 | `deleted` | `git ls-files --deleted` | Tracked paths missing from the working tree |
@@ -23,7 +24,7 @@ Run each row by name; every command is read-only (git, or `test -L`). `<base>` i
 ## Path and ref checks
 
 - Path: matches `[A-Za-z0-9._/@+()\[\]-]`, has no `..` segment, starts with neither `/` nor `-`, and reaches git or `test -L` as one quoted argument; any other path is listed by name under `Open:` and skipped.
-- Pathspec: every path argument is single-quoted as one argument (the whole pathspec for pathspec rows), because the shell reads `(` as syntax. Every row that takes a pathspec (`tracked-path`, `symlink-tracked`, `diff`) sends each path as `':(literal)<path>'` after `--`, because git reads `[id]` in a pathspec as a glob, while `hashes` and `symlink-untracked` take a plain file path and keep the raw path, because a `:(literal)` prefix would break them.
+- Pathspec: every path argument is single-quoted as one argument (the whole pathspec for pathspec rows), because the shell reads `(` as syntax. Every row that takes a pathspec (`tracked-path`, `untracked-path`, `symlink-tracked`, `diff`) sends each path as `':(literal)<path>'` after `--`, because git reads `[id]` in a pathspec as a glob, while `hashes` and `symlink-untracked` take a plain file path and keep the raw path, because a `:(literal)` prefix would break them.
 - Symlink check: a path fails it when it is a symlink (`symlink-tracked` mode `120000`, or `symlink-untracked` exit 0 on any scoped path, tracked or untracked) or when it sits under a symlinked ancestor directory, because it can point outside the repo. Run the symlink rows on the path and on every ancestor directory up to Root; a symlink at any of them fails the path, which is listed by name under `Open:`. Within the single pass of step 2a, check each distinct ancestor directory once and reuse the result; step 5 and step 6 run the check afresh, with no cached result.
 - Ref: `<default-branch>` matches `^origin/[A-Za-z0-9._/@+-]+$`, has no `..` segment, and does not start with `-`; else it is a failed optional lookup (base stays `head`) and the ref is named under `Open:`.
 - Safe read path: repo-relative, passes the path check above, is not a sensitive name (`## Sensitive names`), passes the symlink check (the path and its ancestors), is a regular file under Root, and is never under `.git/`.
@@ -41,7 +42,7 @@ Never read these, in any scope; list each by name under `Open:`: `.env*`, `*.env
 
 ## Build and script names
 
-A finding in one of these files stays out of the write scope unless the user named that exact path in the arguments, because a fix there runs on every build or install: `*.sh`, `*.bash`, `*.zsh`, `*.bat`, `*.cmd`, `*.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package.json`, `setup.py`, `setup.cfg`, `pyproject.toml`, `Dockerfile*`. The extension globs and the named files match the basename case-insensitively.
+A finding in one of these files stays out of the write scope unless the user named that exact path in the arguments, because a fix there runs on every build or install: `*.sh`, `*.bash`, `*.zsh`, `*.bat`, `*.cmd`, `*.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package.json`, `setup.py`, `setup.cfg`, `pyproject.toml`, `Dockerfile*`, `Jenkinsfile`, `Gemfile`, `*.gradle`, `pom.xml`, `Cargo.toml`, `build.rs`, `CMakeLists.txt`, `tox.ini`, `noxfile.py`, `.pre-commit-config.yaml`, `.gitlab-ci.yml`. The extension globs and the named files match the basename case-insensitively.
 
 ## Binary names
 
