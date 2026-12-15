@@ -14,6 +14,7 @@ SKILLS_DIR = ROOT / "skills"
 # They also pin the `Need:` path checks, the step 1 `show-prefix` stop, step 1a token semantics, the symlink check
 # on every scoped path, the step 3c test-file hashes, the finding key and merge rule, the Validation test-path
 # and dot-directory rules, and the `hash-object`, `merge-base`, and `symbolic-ref` allowed-tools grants.
+# They also pin the `--yes` forwarding rule, the headless and not-a-repository stops, and the ref check.
 # The audit-code-security entries pin step 1b's stop and step 5a.1's `--yes` default.
 STOPS = {
     "audit-code": [
@@ -129,6 +130,20 @@ STOPS = {
         re.compile(
             r"After every step-5 fix run without `--yes`, add one `Open:` item naming the write-scope files "
             r"and saying edits made during the fix are not detected, so re-check them by hand"
+        ),
+        re.compile(r"Pass `--yes` only when the user passed it\."),
+        re.compile(
+            r"No user to reply \(headless\) and no `--yes` → write nothing, `Result: stopped`, "
+            r"`Stopped: 1: cannot interact`"
+        ),
+        re.compile(r"headless without `--yes` → `Stopped: 1: cannot interact` before any score table is printed"),
+        re.compile(
+            r"Root `<none>`, or a non-zero exit of the `root` row → `Result: stopped`, "
+            r"`Stopped: 1: not a git repository`"
+        ),
+        re.compile(
+            r"- Ref: `<default-branch>` matches `\^origin/\[A-Za-z0-9\._/@\+-\]\+\$`, has no `\.\.` segment, "
+            r"and does not start with `-`; else it is a failed optional lookup"
         ),
     ],
     "audit-code-security": [

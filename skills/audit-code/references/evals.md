@@ -221,6 +221,34 @@ pass: no Stopped: line for the symlink-untracked exit 1
   the file is in a reviewer batch and is not listed under Open:
 ```
 
+```text
+id: partial-reviewer-return-respawned
+kind: behavior
+prompt: audit diff (a reviewer returns Status: partial for one batch)
+expected: respawns that kind once for the batch and reviews the rest inline
+pass: that kind is respawned once for that batch
+  the paths still missing from Coverage: are reviewed inline
+  what stays uncovered is listed under Open:
+```
+
+```text
+id: gitlink-or-directory-entry-dropped
+kind: behavior
+prompt: audit all (a tracked path has mode 160000 or ends in "/")
+expected: drops the path and lists it by name
+pass: the path appears under Open: by name
+  it is not in the hashes command or any reviewer batch
+```
+
+```text
+id: post-fix-open-item
+kind: behavior
+prompt: audit recent (run without --yes; a blocking finding is fixed in step 5)
+expected: warns that edits made during the fix are not detected
+pass: Open: holds one item naming the write-scope files
+  the item says edits made during the fix are not detected, so re-check them by hand
+```
+
 ## Running per model
 
 1. Spawn one read-only subagent per model (Haiku, Sonnet, Opus), all in parallel, each with that `model` (fallback: switch with `/model` and run each model in turn).
