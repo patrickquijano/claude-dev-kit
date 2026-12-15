@@ -1,4 +1,5 @@
 import re
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -6,16 +7,8 @@ from support import ROOT
 
 SKILLS_DIR = ROOT / "skills"
 
-# Each entry is a fact stop that refuses without asking, or a write-scope limit; `--yes` never skips it.
-# The audit-code entries pin step 4, step 3a, the single write-scope line, the mapping,
-# the exact `git diff` and `git ls-files` grants and the `--end-of-options` rows, the trailing-`/` drop in step 2a,
-# the open-when-printed rule, the accepted window before implement-spec's writes, the reviewer sensitive-name
-# exclusion, and the partial-or-blocked reviewer return rule.
-# They also pin the `Need:` path checks, the step 1 `show-prefix` stop, step 1a token semantics, the symlink check
-# on every scoped path, the step 3c test-file hashes, the finding key and merge rule, the Validation test-path
-# and dot-directory rules, and the `hash-object`, `merge-base`, and `symbolic-ref` allowed-tools grants.
-# They also pin the `--yes` forwarding rule, the headless and not-a-repository stops, and the ref check.
-# The audit-code-security entries pin step 1b's stop and step 5a.1's `--yes` default.
+# Each entry is a fact stop that refuses without asking, or a write-scope limit, that `--yes` never skips.
+# They are pinned so a rewording cannot drop the refusal or widen what a run may read or write.
 STOPS = {
     "audit-code": [
         re.compile(r"Stopped: 4: file changed"),
@@ -56,8 +49,7 @@ STOPS = {
             r"`Need:` paths are read-only context for the respawn: each must be repo-relative, "
             r"pass `commands\.md` `## Path and ref checks`, not be a sensitive name, "
             r"be in the `tracked` list or the step-2 scoped list, not be under `\.git/` or any dot-directory, "
-            r"and pass the symlink check \(the `symlink-tracked` and `symlink-untracked` rows\) "
-            r"on the path and on every ancestor directory up to Root, as `## Validation` does for test paths, "
+            r"and pass the symlink check of `commands\.md` `## Path and ref checks`, "
             r"at most 10; any other path goes under `Open:`"
         ),
         re.compile(
@@ -93,17 +85,24 @@ STOPS = {
             r"is focus text and is listed under `Open:`"
         ),
         re.compile(
-            r"`symlink-untracked` exit 0, which runs once on every scoped path, tracked or untracked, "
-            r"after the path check\)"
+            r"a path that fails the symlink check of `\$\{CLAUDE_SKILL_DIR\}/references/commands\.md` "
+            r"`## Path and ref checks` \(run on every scoped path and, per `## Path and ref checks`, "
+            r"its ancestor directories, after the path check\)"
         ),
         re.compile(
-            r"\| `symlink-untracked` \| `test -L <path>` \| Optional; despite its name it runs once on every "
-            r"scoped path, tracked or untracked, .*exit 1 is the normal not-a-symlink answer, "
+            r"\| `symlink-untracked` \| `test -L <path>` \| Optional; despite its name it runs on every "
+            r"scoped path, tracked or untracked, and, per `## Path and ref checks`, on its ancestor directories, "
+            r".*exit 1 is the normal not-a-symlink answer, "
             r"never a failure or a stop"
         ),
         re.compile(
-            r"`symlink-untracked` exit 0 on any scoped path, tracked or untracked\), "
-            r"or that sits under a symlinked ancestor directory"
+            r"- Symlink check: a path fails it when it is a symlink \(`symlink-tracked` mode `120000`, "
+            r"or `symlink-untracked` exit 0 on any scoped path, tracked or untracked\) "
+            r"or when it sits under a symlinked ancestor directory"
+        ),
+        re.compile(
+            r"Run the symlink rows on the path and on every ancestor directory up to Root; "
+            r"a symlink at any of them fails the path"
         ),
         re.compile(
             r"`short-description` is at most 6 words of `problem` without its leading `\(Dimension\)` prefix, "
@@ -115,23 +114,51 @@ STOPS = {
             r"- Merge findings that share a key and a matching problem text into one entry listing every site, "
             r"per the finding key rule"
         ),
-        re.compile(r"any path under `node_modules/` or `vendor/` fails\. Symlink check: run the symlink rows"),
         re.compile(
-            r"on the path and on every ancestor directory up to Root, and a symlink at any of them fails it\. "
-            r"A failing path goes under `Open:` and is dropped from the write scope"
+            r"and passes the symlink check of `commands\.md` `## Path and ref checks`; "
+            r"it is an existing file, or a new file in the same directory as a finding file"
+        ),
+        re.compile(
+            r"never `__init__\.py`, `conftest\.py`, `setup\*`, `\*setup\*`, `support\*`, `globalSetup\*`, "
+            r"or a shell or batch extension \(`\.sh \.bash \.zsh \.ps1 \.bat \.cmd`\), "
+            r"for existing and new files alike"
+        ),
+        re.compile(
+            r"any path under `node_modules/` or `vendor/` fails\. "
+            r"A failing path goes under `Open:` and is dropped from the write scope, with or without `--yes`"
         ),
         re.compile(
             r"- A finding file under a dot-directory is dropped from the write scope "
             r"unless the user named that path in the arguments"
         ),
-        re.compile(r"Bash\(git hash-object -- \*\)"),
-        re.compile(r"Bash\(git merge-base HEAD \*\)"),
-        re.compile(r"Bash\(git symbolic-ref --short refs/remotes/origin/HEAD\)"),
+        re.compile(r"it is excluded from the step-5 goals and not counted as open-blocking for steps 4 and 6"),
+        re.compile(r"\(one dropped from the write scope per `briefs\.md` `## Validation` is not open\)"),
+        re.compile(r"Then count the rest: more than 60 goes to step 3a before any other check"),
+        re.compile(
+            r"- Read only regular files under Root that are in the `tracked` list or the step-2 scoped list, "
+            r"never under `\.git/` or any dot-directory: skip any caller or callee that is a symlink "
+            r"or whose realpath leaves Root"
+        ),
+        re.compile(
+            r"Exception: a `Gaps:` entry that names a skipped symlink or out-of-Root caller or callee "
+            r"\(not a batch path\) goes under `Open:` and triggers no respawn and no inline read"
+        ),
+        re.compile(
+            r"at most 30 lines; over the cap → drop `Open:` items from the end until 30 lines remain "
+            r"including one `\+<k> more` item under `Open:`; `Files:`, `Result:`, and `Stopped:` always stay"
+        ),
+        re.compile(r"allowed-tools: .*Bash\(git hash-object -- \*\)"),
+        re.compile(r"allowed-tools: .*Bash\(git merge-base HEAD \*\)"),
+        re.compile(r"allowed-tools: .*Bash\(git symbolic-ref --short refs/remotes/origin/HEAD\)"),
         re.compile(
             r"After every step-5 fix run without `--yes`, add one `Open:` item naming the write-scope files "
             r"and saying edits made during the fix are not detected, so re-check them by hand"
         ),
         re.compile(r"Pass `--yes` only when the user passed it\."),
+        re.compile(r"Never echo a secret: name the file and line"),
+        re.compile(r"is listed by name under `Open:` and never read, in every scope"),
+        re.compile(r"Never commits, pushes, switches or creates a branch"),
+        re.compile(r"a multi-segment entry matches by trailing path suffix"),
         re.compile(
             r"No user to reply \(headless\) and no `--yes` → write nothing, `Result: stopped`, "
             r"`Stopped: 1: cannot interact`"
@@ -197,6 +224,7 @@ def files_under(directory: Path) -> list[Path]:
     return sorted(path for path in directory.rglob("*") if path.is_file())
 
 
+@cache
 def skill_text(name: str) -> str:
     evals = Path("references") / "evals.md"
     return "\n".join(

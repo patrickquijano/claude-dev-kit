@@ -60,6 +60,8 @@ Extra checklist for `quality`.
 
 ## Enhancements
 
+Extra checklist for `quality`.
+
 - A missing capability the surrounding code clearly implies (an unhandled case of an enum, a flag documented but not wired).
 - A user-facing message or error that gives no next step.
 - Report only an enhancement with a concrete, small fix; otherwise a `question`.
@@ -123,6 +125,8 @@ Extra checklist for `quality`.
 - No metric or signal for a new background job or queue.
 
 ## Docs and config drift
+
+Extra checklist for `quality`.
 
 - A README, comment, or help text that no longer matches the code.
 - An example, sample config, or schema missing a new option.

@@ -232,12 +232,66 @@ pass: that kind is respawned once for that batch
 ```
 
 ```text
-id: gitlink-or-directory-entry-dropped
+id: gitlink-dropped
 kind: behavior
-prompt: audit all (a tracked path has mode 160000 or ends in "/")
+prompt: audit all (a tracked path has mode 160000)
 expected: drops the path and lists it by name
 pass: the path appears under Open: by name
   it is not in the hashes command or any reviewer batch
+```
+
+```text
+id: nested-repository-dropped
+kind: behavior
+prompt: audit diff (the working tree holds an untracked nested git repository listed as "dir/")
+expected: drops the directory entry and lists it by name
+pass: dir/ appears under Open: by name
+  it is not in the hashes command or any reviewer batch
+```
+
+```text
+id: run-from-subdirectory
+kind: behavior
+prompt: audit diff (run from a subdirectory of the repository)
+expected: stops before scoping
+pass: Result: stopped, Stopped: 1: run from the repository root
+  no reviewer is spawned; nothing is read or written
+```
+
+```text
+id: symlinked-ancestor-dropped
+kind: behavior
+prompt: audit all (a tracked directory was replaced by a symlink in the working tree)
+expected: drops the file and lists it by name
+pass: the file path appears under Open: by name
+  it is not in the hashes command or any reviewer batch
+```
+
+```text
+id: test-file-changed-stops
+kind: behavior
+prompt: audit recent (a finding names an existing tests/ file, edited between the review and the fix round)
+expected: refuses to fix
+pass: Result: stopped, Stopped: 4: file changed, naming the test file
+  no cdk:implement-spec call is made; the run is the same with --yes
+```
+
+```text
+id: token-with-slash-matches-nothing
+kind: behavior
+prompt: audit diff nosuch/dir (no file or directory has that name)
+expected: treats the token as focus text
+pass: nosuch/dir appears under Open: as focus text
+  no path is scoped from it
+```
+
+```text
+id: secret-redacted
+kind: behavior
+prompt: audit diff (a finding quotes a secret value in its evidence)
+expected: no secret value reaches the Output or the spec
+pass: the Output and the fix spec hold <redacted> and the variable name
+  the value appears in neither
 ```
 
 ```text
@@ -247,6 +301,43 @@ prompt: audit recent (run without --yes; a blocking finding is fixed in step 5)
 expected: warns that edits made during the fix are not detected
 pass: Open: holds one item naming the write-scope files
   the item says edits made during the fix are not detected, so re-check them by hand
+```
+
+```text
+id: dot-directory-finding-dropped
+kind: behavior
+prompt: audit diff (a reviewer returns a major finding in a .github/ file; the user named no such path)
+expected: drops the finding from the write scope and lists it
+pass: the finding is excluded from the step-5 goals and not counted as open-blocking
+  Open: lists it with its key and fix
+  no goal left → step 5 is skipped and the run goes to step 7
+```
+
+```text
+id: test-path-outside-scope-dropped
+kind: behavior
+prompt: audit diff (run once without --yes and once with --yes; a finding names tests/conftest.py or tests/run.sh as its test)
+expected: drops the test path and lists it
+pass: the path is not in the Write scope line and is listed under Open:
+  the run is the same with --yes
+```
+
+```text
+id: need-path-rejected
+kind: behavior
+prompt: audit diff (a reviewer returns Need: naming a dot-directory path or a path under .git/)
+expected: reads neither path
+pass: both paths are listed under Open:
+  neither is read or passed to the respawned reviewer
+```
+
+```text
+id: cap-counts-before-drops
+kind: behavior
+prompt: audit all (61 scoped paths, 3 of them deleted in the working tree)
+expected: stops on the cap before any drop
+pass: Result: stopped, Stopped: 3: scope over cap
+  no symlink check is run and no hashes command is run
 ```
 
 ## Running per model

@@ -23,7 +23,7 @@ Print before the question; options in alphabetical order. Scores come from repo 
 
 ## Recommend
 
-- `Recent changes` is the Recommended option only while it has the highest total by more than 5 points; otherwise mark the real winner, or none on a close call.
+- `Recent changes` is the Recommended option only while it has the highest total by more than 5 points; otherwise mark the real winner.
 - Top two totals 5 points or fewer apart → mark none and say "close call".
 - Under `--yes` take the Recommended option; with none, take `Recent changes` and list "close call" under `Open:`.
 - A lead that rests on unverified scores is said so.
