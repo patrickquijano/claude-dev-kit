@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/cdk:audit-code` audits code for red flags, potential issues, performance problems, misconfigurations, and improvements across a git diff, recent changes, or the whole codebase, then fixes the blocking findings through `/cdk:implement-spec` in up to 3 rounds. Scope it with `diff`, `recent`, or `all`, paths, and focus text; without a scope word it asks once, and `--yes` takes the recommended one and lists it under `Open:`.
+- `/cdk:audit-code` stops before fixing when a scoped file changed since it was reviewed, so a fix never overwrites your edit. It never reads sensitive-named files, never commits or pushes, and lists `nit` and `question` findings under `Unaddressed:` instead of fixing them.
+
 ## [0.15.2] - 2026-12-08
 
 ### Added
