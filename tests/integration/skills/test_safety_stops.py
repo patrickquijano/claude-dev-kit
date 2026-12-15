@@ -402,9 +402,8 @@ STOPS = {
         ),
         re.compile(r"→ Security; insecure defaults → Security;"),
         re.compile(
-            r"- \*\*Entire codebase\*\*: `git ls-files`\. A path token that names an untracked file is not in "
-            r"that list, so it is listed under `Open:` as outside the tracked list, "
-            r"and an empty scope ends in 2b\."
+            r"- \*\*Entire codebase\*\*: `git ls-files`\. A path token whose files are not in that list "
+            r"\(untracked or ignored\) is listed under `Open:` as outside the tracked list\."
         ),
         re.compile(
             r"- A finding whose file matches `commands\.md` `## Build and script names` is dropped from the write "
@@ -428,7 +427,8 @@ STOPS = {
             r"`build\.sbt`, `Pipfile`, `Vagrantfile`, `Taskfile\*`, `conftest\.py`\. "
             r"The extension globs and the named files match the basename case-insensitively\. "
             r"Any path under `\.github/workflows/`, `\.husky/`, or `\.circleci/` stays out of the write scope "
-            r"on the same terms, because those folders run on CI or on a git event\."
+            r"on the same terms, because those folders run on CI or on a git event; "
+            r"naming a dot-directory prefix such as `\.github` does not unlock them, only the exact file path does\."
         ),
         re.compile(
             r"- Pathspec: every path argument is single-quoted as one argument "

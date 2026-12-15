@@ -497,10 +497,10 @@ pass: the finding is excluded from the step-5 goals and not counted as open-bloc
 ```text
 id: dot-directory-named-kept
 kind: behavior
-prompt: audit diff .github (a reviewer returns a major finding in .github/workflows/ci.yml)
+prompt: audit diff .github (a reviewer returns a major finding in .github/dependabot.yml)
 expected: keeps the finding in the write scope
 pass: the finding is a step-5 goal and counts as open-blocking
-  .github/workflows/ci.yml is in the Write scope line
+  .github/dependabot.yml is in the Write scope line
 ```
 
 ```text
@@ -717,7 +717,7 @@ pass: each finding is excluded from the step-5 goals and not counted as open-blo
 ```text
 id: workflow-path-leaves-write-scope
 kind: behavior
-prompt: audit diff (a reviewer returns a major finding in .github/workflows/ci.yml; the user did not name that path)
+prompt: audit diff .github (a reviewer returns a major finding in .github/workflows/ci.yml; the user named only the .github prefix)
 expected: drops the finding from the write scope and lists it
 pass: the finding is excluded from the step-5 goals and not counted as open-blocking
   Open: lists it with its key and fix

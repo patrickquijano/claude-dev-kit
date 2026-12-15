@@ -51,7 +51,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
 2. **Scope.** Build the file list per `${CLAUDE_SKILL_DIR}/references/commands.md`, restricted to the paths when given.
    - **Git diff**: staged, unstaged, and untracked changes.
    - **Recent changes**: commits since the merge base with the default branch (`origin/HEAD`) plus the working tree; on the default branch itself, commits since `git merge-base HEAD @{upstream}` plus the working tree.
-   - **Entire codebase**: `git ls-files`. A path token that names an untracked file is not in that list, so it is listed under `Open:` as outside the tracked list, and an empty scope ends in 2b.
+   - **Entire codebase**: `git ls-files`. A path token whose files are not in that list (untracked or ignored) is listed under `Open:` as outside the tracked list.
    - 2a. Drop and cap order:
      - Drop first: sensitive names (listed by name only) and unsafe paths (Rules).
      - Drop vendored and binary files, listed by name under `Open:` and not counted toward the 60 cap: any path with a `vendor/` or `node_modules/` segment (matched case-sensitively), and any path whose extension is on `commands.md` `## Binary names`. When more than 10 dropped paths share one directory prefix, `Open:` lists the prefix and its count (for example `vendor/ (1204 files)`) instead of every name; the dropped paths still never reach a reviewer.
