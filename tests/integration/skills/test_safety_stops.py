@@ -402,6 +402,11 @@ STOPS = {
         ),
         re.compile(r"→ Security; insecure defaults → Security;"),
         re.compile(
+            r"- \*\*Entire codebase\*\*: `git ls-files`\. A path token that names an untracked file is not in "
+            r"that list, so it is listed under `Open:` as outside the tracked list, "
+            r"and an empty scope ends in 2b\."
+        ),
+        re.compile(
             r"- A finding whose file matches `commands\.md` `## Build and script names` is dropped from the write "
             r"scope unless the user named that exact path in the arguments; it is excluded from the step-5 goals "
             r"and not counted as open-blocking for steps 4 and 6, and goes under `Open:` with its key and fix\. "
@@ -419,8 +424,11 @@ STOPS = {
             r"`setup\.py`, `setup\.cfg`, `pyproject\.toml`, `Dockerfile\*`, `Jenkinsfile`, `Gemfile`, "
             r"`\*\.gradle`, `\*\.gradle\.kts`, `pom\.xml`, `Cargo\.toml`, `build\.rs`, `CMakeLists\.txt`, "
             r"`tox\.ini`, `noxfile\.py`, "
-            r"`\.pre-commit-config\.yaml`, `\.gitlab-ci\.yml`\. "
-            r"The extension globs and the named files match the basename case-insensitively\."
+            r"`\.pre-commit-config\.yaml`, `\.gitlab-ci\.yml`, `\*\.csproj`, `\*\.cmake`, `\*\.mk`, "
+            r"`build\.sbt`, `Pipfile`, `Vagrantfile`, `Taskfile\*`, `conftest\.py`\. "
+            r"The extension globs and the named files match the basename case-insensitively\. "
+            r"Any path under `\.github/workflows/`, `\.husky/`, or `\.circleci/` stays out of the write scope "
+            r"on the same terms, because those folders run on CI or on a git event\."
         ),
         re.compile(
             r"- Pathspec: every path argument is single-quoted as one argument "

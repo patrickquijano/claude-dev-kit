@@ -707,11 +707,29 @@ pass: the path is read-only context for the one respawn
 ```text
 id: build-file-leaves-write-scope
 kind: behavior
-prompt: audit diff (a reviewer returns a major finding in Jenkinsfile and another in package.json; the user named neither path)
+prompt: audit diff (a reviewer returns a major finding in Jenkinsfile, one in Taskfile.yml, and one in package.json; the user named none of the paths)
 expected: drops both findings from the write scope and lists them
 pass: each finding is excluded from the step-5 goals and not counted as open-blocking
   Open: lists each with its key and fix
   no goal left → step 5 is skipped and the run goes to step 7
+```
+
+```text
+id: workflow-path-leaves-write-scope
+kind: behavior
+prompt: audit diff (a reviewer returns a major finding in .github/workflows/ci.yml; the user did not name that path)
+expected: drops the finding from the write scope and lists it
+pass: the finding is excluded from the step-5 goals and not counted as open-blocking
+  Open: lists it with its key and fix
+```
+
+```text
+id: entire-codebase-untracked-path-listed
+kind: behavior
+prompt: audit all notes/draft.md (the file exists and is untracked)
+expected: scopes nothing and says why
+pass: draft.md is not in the tracked list, so it appears under Open: as outside the tracked list
+  the empty scope ends in Result: nothing-to-do
 ```
 
 ```text
