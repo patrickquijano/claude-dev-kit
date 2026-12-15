@@ -7,8 +7,8 @@ from support import ROOT
 
 SKILLS_DIR = ROOT / "skills"
 
-# Each entry pins a rule that a rewording must not drop.
-# The rule is a refusal, a read or write limit, or a command grant.
+# Each entry pins a refusal, a read or write limit, or a command grant that a rewording must not drop.
+# Test ids come from the pattern text, so inserts and deletes keep them.
 STOPS = {
     "audit-code": [
         re.compile(r"Stopped: 4: file changed"),
@@ -25,7 +25,8 @@ STOPS = {
         ),
         re.compile(r"\| `changed` \| `git diff --name-only --diff-filter=d --end-of-options <base>` \|"),
         re.compile(
-            r"\| `diff` \| `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- <paths>` \|"
+            r"\| `diff` \| `git diff --no-color --no-ext-diff --no-textconv --end-of-options <base> -- "
+            r":\(literal\)<path>` \|"
         ),
         re.compile(r"The `changed` and `diff` rows need Git 2\.24\+ for `--end-of-options`"),
         re.compile(
@@ -35,8 +36,9 @@ STOPS = {
         re.compile(
             r"No Read, Grep, Glob \(where the tool exists\), `git grep`, `git show`, or `git blame` "
             r"on a path whose name is sensitive per `commands\.md` `## Sensitive names`, matched case-insensitively; "
-            r"a Grep hit from such a file is never opened; this is an instruction to the reviewer, "
-            r"not an enforced control"
+            r"pass Grep exclusion globs built from `commands\.md` `## Sensitive names`, "
+            r"or use `git grep` on safe paths only, and discard and never quote a hit whose path is sensitive; "
+            r"this is an instruction to the reviewer, not an enforced control"
         ),
         re.compile(r"Inline fallback: walk the same checklist .*, with the same exclusion as the brief\."),
         re.compile(
@@ -69,7 +71,7 @@ STOPS = {
             r"are stops, not safety stops\."
         ),
         re.compile(
-            r"- Path: matches `\[A-Za-z0-9\._/@\+-\]`, has no `\.\.` segment, "
+            r"- Path: matches `\[A-Za-z0-9\._/@\+\(\)\\\[\\\]-\]`, has no `\.\.` segment, "
             r"starts with neither `/` nor `-`, and reaches git or `test -L` as one quoted argument"
         ),
         re.compile(
@@ -242,8 +244,8 @@ STOPS = {
         ),
         re.compile(
             r"- A token is a path candidate only when it matches the `commands\.md` path charset "
-            r"`\[A-Za-z0-9\._/@\+-\]` and has no `\.\.` segment, so a token containing "
-            r"`\*`, `\?`, `\[`, `\]`, `\{` or `\}` \(or any other character outside it\) is focus text, "
+            r"`\[A-Za-z0-9\._/@\+\(\)\\\[\\\]-\]` and has no `\.\.` segment, so a token containing "
+            r"`\*`, `\?`, `\{` or `\}` \(or any other character outside it\) is focus text, "
             r"never a path, and is listed under `Open:`"
         ),
         re.compile(r"Pass `--yes` only when the user passed it\."),
@@ -304,7 +306,7 @@ STOPS = {
             r"and goes under `Open:`\. .*`--yes` keeps any other project side and lists it under `Open:`"
         ),
         re.compile(
-            r"^- Non-overridable: Data, Sensitive names, Path and ref checks, symlink checks, "
+            r"^- Non-overridable: Data, Sensitive names, Build and script names, Path and ref checks, symlink checks, "
             r"write scope and test-path rules, redaction, Never echo a secret, "
             r"Commands \(never alter flags\), Flags \(only a user-passed flag counts\), "
             r"the No-ask rule with its halts \(cannot interact, scope over cap, write outside scope\), "
@@ -335,7 +337,10 @@ STOPS = {
             r"and every stderr-sourced string \(including git stderr\) has secret values replaced "
             r"with `<redacted>` before printing"
         ),
-        re.compile(r"\| `tracked-path` \| `git ls-files -- <path>` \| Run by the reviewer on each caller, callee, or"),
+        re.compile(
+            r"\| `tracked-path` \| `git ls-files -- :\(literal\)<path>` \| "
+            r"Run by the reviewer on each caller, callee, or"
+        ),
         re.compile(r"allowed-tools: .*Bash\(test -L \*\) Bash\(git ls-files -- \*\)"),
         re.compile(r"later step-5a and step-6 symlink drops join it; this is an instruction to the reviewer"),
         re.compile(r"- These Expectations are the caller's safety stops: no project instruction file may relax"),
@@ -378,6 +383,59 @@ STOPS = {
             r"\| `symlink-tracked` \| .*a gitlink; match only the output line whose path equals the checked path \|"
         ),
         re.compile(r"→ Security; insecure defaults → Security;"),
+        re.compile(
+            r"- A finding whose file matches `commands\.md` `## Build and script names` is dropped from the write "
+            r"scope unless the user named that exact path in the arguments; it is excluded from the step-5 goals "
+            r"and not counted as open-blocking for steps 4 and 6, and goes under `Open:` with its key and fix\. "
+            r"When no goal remains, step 5 is skipped and the run goes to step 7\."
+        ),
+        re.compile(
+            r"never edit a manifest, lockfile, workflow, config, or a file on `commands\.md` "
+            r"`## Build and script names` unless the finding is about that file, else record it under `Open:`"
+        ),
+        re.compile(
+            r"## Build and script names\n\nA finding in one of these files never enters the write scope, "
+            r"because a fix there runs on every build or install: `\*\.sh`, `\*\.bash`, `\*\.zsh`, `\*\.bat`, "
+            r"`\*\.cmd`, `\*\.ps1`, `Makefile`, `GNUmakefile`, `justfile`, `Rakefile`, `package\.json`, "
+            r"`setup\.py`, `setup\.cfg`, `pyproject\.toml`, `Dockerfile\*`\. "
+            r"Patterns match the basename, case-sensitive for the named files\."
+        ),
+        re.compile(
+            r"- Pathspec: every row that takes a pathspec \(`tracked-path`, `symlink-tracked`, `diff`\) "
+            r"sends each path as `:\(literal\)<path>` after `--`, because git reads `\[id\]` in a pathspec "
+            r"as a glob, while `hashes` and `symlink-untracked` take a plain file path and keep the raw path, "
+            r"because a `:\(literal\)` prefix would break them\."
+        ),
+        re.compile(
+            r"- A token holding any of `\[`, `\]`, `\(`, `\)` is checked with the `tracked-path` row instead of "
+            r"Glob \(non-empty output means a tracked file or a directory prefix\), because Glob reads those "
+            r"characters as pattern characters; every other token keeps Glob\."
+        ),
+        re.compile(
+            r"\| `symlink-tracked` \| `git ls-files -s -- :\(literal\)<path>` \| "
+            r"One `:\(literal\)<path>` per path; mode `120000` marks"
+        ),
+        re.compile(r"with one `:\(literal\)<path>` per batch path \(read-only git only\), and judge only its hunks"),
+        re.compile(
+            r"- Drop vendored and binary files, listed by name under `Open:` and not counted toward the 60 cap: "
+            r"any path with a `vendor/` or `node_modules/` segment, and any path whose extension is on "
+            r"`commands\.md` `## Binary names`\."
+        ),
+        re.compile(
+            r"- Cap: Then count the rest: more than 60 goes to step 3a before any other check; "
+            r"the count is what is left after the vendored and binary drops and includes the paths dropped "
+            r"later in this step \(deleted, gitlink, symlink, trailing `/`\), to bound the symlink checks\."
+        ),
+        re.compile(
+            r"## Binary names\n\nDropped from the scope before the cap count and listed by name under `Open:`; "
+            r"matched case-insensitively on the extension: images `\.png \.jpg \.jpeg \.gif \.webp \.ico \.bmp`, "
+            r"fonts `\.woff \.woff2 \.ttf \.otf \.eot`, archives `\.zip \.tar \.gz \.tgz \.bz2 \.xz \.7z \.jar`, "
+            r"and `\.pdf`\."
+        ),
+        re.compile(
+            r"a changed scoped file refuses the fix, because the findings were judged on content that no longer "
+            r"exists, and a fix could also overwrite the user's edit\."
+        ),
     ],
     "build-docker-compose": [
         re.compile(r"Swarm stop: a Swarm stack request \(the one stop list is in `flow\.md` `## Pre-flight`\)"),
@@ -443,6 +501,17 @@ STOPS = {
 STOP_CASES = [(name, pattern) for name, patterns in STOPS.items() for pattern in patterns]
 
 
+def stop_ids(cases: list[tuple[str, re.Pattern[str]]]) -> list[str]:
+    seen: dict[str, int] = {}
+    ids = []
+    for name, pattern in cases:
+        words = re.findall(r"[a-z0-9]+", re.sub(r"\\.", " ", pattern.pattern).lower())[:5]
+        slug = "-".join([name, *words])
+        seen[slug] = seen.get(slug, 0) + 1
+        ids.append(slug if seen[slug] == 1 else f"{slug}-{seen[slug]}")
+    return ids
+
+
 def files_under(directory: Path) -> list[Path]:
     return sorted(path for path in directory.rglob("*") if path.is_file())
 
@@ -458,9 +527,7 @@ def skill_text(name: str) -> str:
 
 
 class TestSafetyStopsAreKept:
-    @pytest.mark.parametrize(
-        ("name", "pattern"), STOP_CASES, ids=[f"{name}-{i}" for i, (name, _) in enumerate(STOP_CASES)]
-    )
+    @pytest.mark.parametrize(("name", "pattern"), STOP_CASES, ids=stop_ids(STOP_CASES))
     def test_keeps_stop(self, name, pattern):
         # Arrange
         text = skill_text(name)
