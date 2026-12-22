@@ -1,3 +1,6 @@
 # POSIX sh hook stubs break on CRLF checkouts.
 .husky/* text eol=lf
 skills/setup-husky/assets/* text eol=lf
+# Bundled legal texts are hash-pinned and copied verbatim.
+skills/update-license/assets/licenses/* text eol=lf
+skills/update-code-of-conduct/assets/* text eol=lf
