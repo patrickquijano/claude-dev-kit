@@ -50,6 +50,7 @@ Input: $ARGUMENTS (strip `--yes` first)
    - Map it per `${CLAUDE_SKILL_DIR}/references/flow.md` `## Host`.
 3. **Analyze.** Run `components`, then spawn the `cdk:repo-analyzer` subagent (fallback: a read-only repo analyst subagent) with the repo root and the `components` output (a non-zero exit → use the analyst's own component list and record the exit reason under `Open:`), per `${CLAUDE_SKILL_DIR}/references/spawns.md`.
    - Keep its facts block for steps 6, 7, 13.
+   - Glob the root, `.github/`, and `docs/` for `[Ll][Ii][Cc][Ee][Nn][CcSs][Ee]*`, `[Cc][Oo][Pp][Yy][Ii][Nn][Gg]*`, `[Cc][Oo][Nn][Tt][Rr][Ii][Bb][Uu][Tt][Ii][Nn][Gg]*`, and `[Cc][Oo][Dd][Ee]_[Oo][Ff]_[Cc][Oo][Nn][Dd][Uu][Cc][Tt]*`, so untracked files count. Merge the hits into facts `License:` and `Community files:`, and drop the `Gaps:` items they answer before step 6.
    - A plugin's `Components:` is the script output, never the analyst's own list, because the analyst caps long lists.
 4. **Detect type.**
    - Read `## Signals` in `${CLAUDE_SKILL_DIR}/references/templates.md`.
@@ -66,6 +67,7 @@ Input: $ARGUMENTS (strip `--yes` first)
    - Preserve user-written text. An unknown fact the user did not omit becomes `TODO`.
    - Verify each kept command and path with Glob, Grep, or facts `Commands`.
    - Every analyst `Stale:` item becomes a draft change, so stale prose is rewritten even when no name is missing.
+   - An existing license, `CONTRIBUTING.md`, or `CODE_OF_CONDUCT.md` file (from the step 3 Glob, so untracked files count) with no README link to its current path becomes a draft change that links it, because one missing link alone can still pass the score. A file that Glob found is a fact, not a gap: drop its item from `Omitted:` and link it, unless the user answered Omit for it; a `--yes` omission does not count.
    - A draft of 100 lines or more gets a plain link-list ToC after the intro.
 8. **Length.** A projection of 200 lines or fewer → max = 200, no question. Above 200 → ask 200 | 400 | 600 per `## Length options` in `${CLAUDE_SKILL_DIR}/references/modularization.md`. Stop and wait.
 9. **Modularize.** Projection above the max → ask the layout per `## Layouts` in `modularization.md`; per-package only for monorepo types. Apply `## Split rules`. Stop and wait.

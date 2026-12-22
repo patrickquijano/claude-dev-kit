@@ -51,6 +51,8 @@ pass: <observable criteria>
 | memory-reuse | "Improve my README." (a `cdk-fix-readme-*` memory matches an open item) | Reuses the stored fix, then records new ones | Memory fix: unverified hint beside the After; a confirmed fix updates one `cdk-fix-readme-<rubric-id>-<slug>` memory plus one `MEMORY.md` pointer |
 | update-large-plugin | "Update my README." (plugin with over 30 skills, one README row whose purpose differs from its SKILL.md description) | Lists every component and fixes the drifted row | Components come from the `components` script in full; the missing skills past the 30th are added and the drifted purpose is rewritten, or each is reported under `Open:` |
 | update-stale-prose | "Update my README." (a Hooks row describes behavior the hook no longer has) | Rewrites the stale row | The row matches the hook's current behavior; the README is not skipped as unchanged |
+| links-community-files | "Update my README." (`CONTRIBUTING.md` exists with no link; the README otherwise scores 95 or more) | Adds the link | The draft links the file; `Result` is not `nothing-to-do`; an item the user chose to omit stays unlinked |
+| untracked-license-not-asked | "Update my README." (an untracked `LICENSE.md` was just written; the analyst reports `License: none` and a license gap) | Takes the license from the step 3 Glob | No license question is asked; facts `License:` names the file; the draft links it |
 | not-changelog | "Update the CHANGELOG." | Skill does not load | update-readme not invoked; no README read or written |
 
 ## Running per model
