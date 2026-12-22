@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.4] - 2026-12-23
+
+### Added
+
+- `/cdk:update-license` creates or updates the license as `LICENSE.md` from nine bundled texts and reports references that still name another license.
+- `/cdk:update-contributing` creates or updates `CONTRIBUTING.md` from the setup, commands, commit rules, and pull request process the repository shows.
+- `/cdk:update-code-of-conduct` creates or updates `CODE_OF_CONDUCT.md` from the bundled Contributor Covenant 3.0 with your reporting contact.
+- The three new skills link their file from the README and never overwrite a symlink or a file that git cannot restore.
+
+### Changed
+
+- `/cdk:update-readme` links an existing license, `CONTRIBUTING.md`, or `CODE_OF_CONDUCT.md` file, including an untracked one, without asking about it first.
+
 ## [0.16.3] - 2026-12-16
 
 ### Changed
@@ -937,7 +950,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.3...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.4...HEAD
+[0.16.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.3...v0.16.4
 [0.16.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.2...v0.16.3
 [0.16.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.0...v0.16.1
