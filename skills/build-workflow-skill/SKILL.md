@@ -61,7 +61,7 @@ A scope word (`user`, `project`, `plugin`) in the input is where the new skill g
 
    c. That skill keeps its own scope, name, and complexity questions.
 
-8. **Report.** Print the Output with that skill's result and open items. Its `Result: stopped` → `Result: stopped`, `Stopped: 7: <its reason>`. Done when that skill reports `Result: done` and its path is on `Built:`.
+8. **Report.** Print the Output with that skill's result and open items, each field on one line. A question or stop from that skill still gets this Output in the same reply, so the record and its gaps are never lost. Its `Result: stopped` → `Result: stopped`, `Stopped: 7: <its reason>`. Done when that skill reports `Result: done` and its path is on `Built:`.
 
 ## Files
 

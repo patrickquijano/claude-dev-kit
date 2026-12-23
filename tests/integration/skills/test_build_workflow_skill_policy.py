@@ -3,8 +3,12 @@ import re
 from support import ROOT
 
 
+def skill():
+    return (ROOT / "skills" / "build-workflow-skill" / "SKILL.md").read_text(encoding="utf-8")
+
+
 def output_block():
-    text = (ROOT / "skills" / "build-workflow-skill" / "SKILL.md").read_text(encoding="utf-8")
+    text = skill()
     return re.search(r"^## Output\n\n```text\n(.*?)^```", text, re.MULTILINE | re.DOTALL)[1]
 
 
@@ -18,3 +22,13 @@ class TestBuildWorkflowSkillPolicy:
 
         # Assert
         assert "Open: <item: reason>, … | none" in lines
+
+    def test_a_question_or_stop_from_the_build_still_gets_this_output(self):
+        # Arrange
+        text = skill()
+
+        # Act
+        step = re.search(r"^8\. \*\*Report\.\*\* .*$", text, re.MULTILINE).group(0)
+
+        # Assert
+        assert "A question or stop from that skill still gets this Output in the same reply" in step
