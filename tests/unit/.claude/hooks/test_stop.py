@@ -114,6 +114,7 @@ class TestMain:
         # Assert
         assert (code, out) == (2, [])
         assert "bad" in err[0]
+        assert "Fix the cause; never disable a rule or add an ignore." in err[0]
 
     def test_warns_instead_of_blocking_a_second_time(self):
         # Arrange

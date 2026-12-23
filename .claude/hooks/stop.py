@@ -22,6 +22,7 @@ from hook_io import MAX, Result, dumps, project_dir, read_json_stdin, run_main, 
 
 SCRIPTS = ("format", "lint")
 TIMEOUT = 120
+FIX_THE_CAUSE = "Fix the cause; never disable a rule or add an ignore."
 
 
 def _run(cwd: str, script: str, env: Mapping[str, str]) -> Result:
@@ -83,7 +84,7 @@ def main(deps: Deps | None = None) -> int:
         warning = f"Format and lint still fail; run `npm run lint`.\n{report}"
         d.stdout(dumps({"systemMessage": warning[:MAX]}))
         return 0
-    d.stderr(f"{report}\nFix every error before finishing; the hook runs again when you stop.\n")
+    d.stderr(f"{report}\nFix every error before finishing; the hook runs again when you stop. {FIX_THE_CAUSE}\n")
     return 2
 
 

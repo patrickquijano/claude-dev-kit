@@ -24,6 +24,7 @@ from hook_io import MAX, Result, context_output, dumps, project_dir, read_json_s
 
 PATHS = ("skills", "commands", "agents", "evals", "hooks", ".claude-plugin")
 TIMEOUT = 100
+FIX_THE_CAUSE = "Fix the cause; never disable a rule or add an ignore."
 GIT_TIMEOUT = 10
 STEP_TIMEOUT = 20
 MAX_PIN_TESTS = 8
@@ -270,7 +271,7 @@ def main(deps: Deps | None = None) -> int:
             reports.append(report)
     if reports:
         limit = (MAX - 500) // len(reports)
-        d.stderr("\n\n".join([*(_clip(r, limit) for r in reports), *notes]))
+        d.stderr("\n\n".join([*(_clip(r, limit) for r in reports), FIX_THE_CAUSE, *notes]))
         return 2
     pinned = find_pin_tests(cwd, work.pin, d) if work.pin else []
     if pinned:

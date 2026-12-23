@@ -380,6 +380,7 @@ class TestMain:
         assert (code, out, len(err)) == (2, [], 1)
         assert "prettier --write" in err[0]
         assert "bad manifest" in err[0]
+        assert err[0].count("Fix the cause; never disable a rule or add an ignore.") == 1
         assert len(err[0]) <= mod.MAX
 
     def test_says_when_the_file_was_reformatted(self):
