@@ -161,7 +161,7 @@ GitHub Actions in [`.github/workflows`](.github/workflows) check pull requests a
 
 A release is a normal pull request that bumps the `plugin.json` version and cuts the `CHANGELOG.md` section; merging it publishes the release. Tags made by the workflow are annotated but unsigned, because the GitHub API cannot sign them.
 
-Breaking changes (mark the commit with `!`): renaming or removing a skill, slash command, or agent; changing a skill's arguments or required inputs, or an agent's `## Return` format callers parse; a hook that newly blocks, or a change to what it blocks; raising the minimum tool versions in Compatibility.
+Breaking changes (mark the commit with `!`): renaming or removing a skill, slash command, or agent; changing a skill's arguments or required inputs, or an agent's `## Return` format callers parse; a hook a skill installs or generates that newly blocks, or a change to what it blocks; raising the minimum tool versions in Compatibility.
 
 ## Development
 
