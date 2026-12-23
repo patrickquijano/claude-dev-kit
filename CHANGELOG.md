@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cdk:plan-implementer` is no longer blocked from finishing while its `Proof:` exit codes are missing or failing.
 - `/cdk:implement-spec` and skills that edit through it also run no formatter or linter, so without your own hooks or CI nothing formats or lints those edits.
 
+### Fixed
+
+- `/cdk:update-readme` scoring no longer asks you to document values a project generates and saves itself, unless its docs tell you to set them.
+
 ## [0.16.4] - 2026-12-23
 
 ### Added

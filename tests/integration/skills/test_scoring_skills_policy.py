@@ -892,6 +892,32 @@ class TestAuditCodeGrillScoresMatchTheirTotals:
         assert all(unique for _, unique in winners.values())
 
 
+class TestSelfGeneratedValuesAreInternalConfig:
+    RULE = (
+        r"^- Config: .*; a value the project's own code generates and saves for its later runs is internal, "
+        r"unless its docs tell the user to set it\.$"
+    )
+
+    @pytest.mark.parametrize(
+        ("rel", "pattern"),
+        [
+            ("agents/repo-analyzer.md", RULE),
+            ("skills/update-readme/references/spawns.md", RULE),
+            (
+                "skills/update-readme/references/rubric.md",
+                r"^\| U3 \|.*host-injected, CI-internal, dev-tooling, and self-generated config excluded\.",
+            ),
+        ],
+    )
+    def test_excludes_self_generated_values_from_user_config(self, rel, pattern):
+        # Arrange
+        text = _read_rel(rel)
+        # Act
+        rule = _m(pattern, text)
+        # Assert
+        assert rule, "self-generated exclusion missing"
+
+
 class TestRubricImproverIsRemoved:
     def test_agent_file_is_gone(self):
         # Arrange

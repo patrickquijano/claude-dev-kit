@@ -20,7 +20,7 @@ Type: `bin` = full or 0; `ratio` = max × (passing units ÷ total units), floor 
 | G3 | Getting started | Quickstart reaches first success (run, import, invoke) in ≤5 steps. Step = one command or list item. | bin | 7 |
 | U1 | Usage & examples | ≥1 runnable example fitting archetype (import for library, command for CLI, invocation for plugin). | bin | 8 |
 | U2 | Usage & examples | Expected output or behavior shown for examples. | bin | 4 |
-| U3 | Usage & examples | Unit = user-set config option, flag, or env var in facts `Config` (user), documented; host-injected, CI-internal, and dev-tooling config excluded. None in repo → N/A. | ratio | 3 |
+| U3 | Usage & examples | Unit = user-set config option, flag, or env var in facts `Config` (user), documented; host-injected, CI-internal, dev-tooling, and self-generated config excluded. None in repo → N/A. | ratio | 3 |
 | A1 | Accuracy vs repo | Unit = command shown; exists (package script, Makefile target, bin, facts `Commands`, external tool). | ratio | 6 |
 | A2 | Accuracy vs repo | Unit = facts `Components` item (scripts inside a component directory belong to it) listed with a purpose consistent with its own file (a drifted row fails the unit), plus each listed item not in repo counts as failing unit. | ratio | 6 |
 | A3 | Accuracy vs repo | Unit = path, name, version, in-repo URL; correct. External URLs not fetched. | ratio | 3 |
