@@ -42,6 +42,7 @@ class TestBuildWorkflowSkillPolicy:
 
         # Assert
         assert "Without a scope word it asks for one, `--yes` or not" in step
+        assert "covers this skill's questions" in step
 
     def test_says_how_a_two_word_command_is_named_as_a_step(self):
         # Arrange
