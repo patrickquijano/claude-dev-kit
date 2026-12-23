@@ -20,8 +20,8 @@ Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pu
 - [Claude Code](https://code.claude.com/docs) CLI (`claude`).
 - Python 3.12 or newer, with `python3` on `PATH` (on Windows, the Microsoft Store Python provides `python3`). Every skill script runs on the Python standard library alone; a skill with a script checks `python3 --version` first and stops with the reason when Python is missing.
 - Git; commit and rebase skills sign commits when signing is configured. `/cdk:setup-git` SSH signing needs Git 2.34+; OpenPGP needs GnuPG.
-- [`glab`](https://gitlab.com/gitlab-org/cli) CLI, authenticated, optional: `/cdk:commit-changes` and `/cdk:rebase-onto` use it to look up GitLab protected branches and merge requests; the GitLab merge request skills and `/cdk:create-gitlab-issue` use it when the GitLab MCP server is not connected.
-- [`gh`](https://cli.github.com/) CLI, authenticated, for the pull request skills, `/cdk:create-github-release`, and `/cdk:create-github-issue` when the GitHub MCP server is not connected; always for the GitHub Projects skills (`/cdk:manage-github-project`, `/cdk:manage-github-project-items`, `/cdk:triage-github-project-items`, `/cdk:refine-github-project-backlog`, `/cdk:report-github-project`), whose token needs the `project` scope for writes (`gh auth refresh -s project`) or `read:project` for read-only runs.
+- [`glab`](https://gitlab.com/gitlab-org/cli) CLI, authenticated, optional: `/cdk:commit-changes`, `/cdk:rebase-onto`, `/cdk:delete-branches`, and `/cdk:update-changelog` use it to look up GitLab protected branches and merge requests; the GitLab merge request skills and `/cdk:create-gitlab-issue` use it when the GitLab MCP server is not connected.
+- [`gh`](https://cli.github.com/) CLI, authenticated, for the pull request skills, `/cdk:create-github-release`, and `/cdk:create-github-issue` when the GitHub MCP server is not connected, and for the protected branch and pull request lookups of `/cdk:commit-changes`, `/cdk:rebase-onto`, `/cdk:delete-branches`, and `/cdk:update-changelog`; always for the GitHub Projects skills (`/cdk:manage-github-project`, `/cdk:manage-github-project-items`, `/cdk:triage-github-project-items`, `/cdk:refine-github-project-backlog`, `/cdk:report-github-project`), whose token needs the `project` scope for writes (`gh auth refresh -s project`) or `read:project` for read-only runs.
 - GitHub and GitLab MCP servers optional: skills call their tools first and fall back to `gh`/`glab` when a server is not connected or errors.
 - [`uv`](https://docs.astral.sh/uv/) for `/cdk:setup-spec-kit` when `specify` is not installed; `uv` or `pipx` (Python 3.10+) for `/cdk:setup-graphify` when `graphify` is not installed; `uv` (`uvx`) or `pipx` optional for `/cdk:update-dependabot` schema checks, without either it uses a manual checklist.
 - Node.js with npm, pnpm, yarn, or bun for `/cdk:setup-husky`, `/cdk:setup-nextjs-app` (Node.js at least the version in Next.js `engines.node`), and the npm tools of `/cdk:setup-formatters` and `/cdk:setup-linters`; `/cdk:setup-husky` hooks still run commitlint through Node.js.
@@ -172,8 +172,8 @@ Breaking changes (mark the commit with `!`): renaming or removing a skill, slash
 
 ```sh
 npm install                        # also installs Husky git hooks via prepare
-npm run format
 pip install -r requirements-dev.txt # ruff and pytest for the Python scripts
+npm run format
 npm run lint                       # ruff, markdownlint-cli2, yamllint, yamlfmt, prettier
 npm test                           # pytest: script tests and Markdown policy tests
 npm run audit
@@ -192,7 +192,7 @@ claude --plugin-dir .              # test local checkout
 
 ## Support
 
-Open an issue at <https://github.com/patrickquijano/claude-dev-kit/issues>.
+Open an issue at <https://github.com/patrickquijano/claude-dev-kit/issues>. Report a vulnerability privately, not in an issue: see the [security policy](SECURITY.md).
 
 ## License
 

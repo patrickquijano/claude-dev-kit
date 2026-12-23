@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `/cdk:update-readme` scoring no longer asks you to document values a project generates and saves itself, unless its docs tell you to set them.
+- `/cdk:build-hook` writes a handler path inside the plugin or repo with `${CLAUDE_PLUGIN_ROOT}` or `${CLAUDE_PROJECT_DIR}`, never this machine's absolute path.
+- `/cdk:build-hook` no longer asks which event to use when your request already names one.
 
 ## [0.16.4] - 2026-12-23
 
