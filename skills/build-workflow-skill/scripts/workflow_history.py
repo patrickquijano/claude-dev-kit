@@ -432,12 +432,13 @@ def find_sequences(
                 if ident is None or owners.setdefault(ident, sid) == sid:
                     found.setdefault(tuple(names[start : start + size]), set()).add(sid)
     kept = {sequence: ids for sequence, ids in found.items() if len(ids) >= min_sessions}
-    # Comparing with the two one-shorter parts is enough: every part in between has the same session set.
+    # Every shorter part is compared, because a part in between can have more sessions once copies are deduplicated.
     covered = {
-        part
+        sequence[start : start + size]
         for sequence, ids in kept.items()
-        for part in (sequence[:-1], sequence[1:])
-        if len(part) >= MIN_LENGTH and kept.get(part) == ids
+        for size in range(MIN_LENGTH, len(sequence))
+        for start in range(len(sequence) - size + 1)
+        if kept.get(sequence[start : start + size]) == ids
     }
     return {sequence: ids for sequence, ids in kept.items() if sequence not in covered}
 

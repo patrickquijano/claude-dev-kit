@@ -476,6 +476,15 @@ class TestFindSequences:
         # Assert
         assert result == {("a", "b", "c"): {"s1", "s2"}, ("a", "b"): {"s1", "s2", "s3"}}
 
+    def test_drops_a_part_when_the_sequence_between_it_and_the_longer_one_was_seen_more(self):
+        # Arrange: a fork copied `a b` and then ran its own `c`, so `a b c` has one more session than its parts.
+        sessions = {"s": ["a", "b", "c", "d"], "fork": ["a", "b", "c"]}
+        keys = {"s": ["1", "2", "3", "4"], "fork": ["1", "2", "5"]}
+        # Act
+        result = mod.find_sequences(sessions, 1, keys)
+        # Assert
+        assert result == {("a", "b", "c"): {"s", "fork"}, ("a", "b", "c", "d"): {"s"}}
+
     def test_stops_at_five_steps(self):
         # Arrange
         names = ["a", "b", "c", "d", "e", "f"]
