@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+command -v shellcheck >/dev/null || { echo "this case needs shellcheck on PATH" >&2; exit 1; }
 mkdir -p "$(dirname pyproject.toml)"
 cat > pyproject.toml <<'CASE_EOF'
 [project]

@@ -29,8 +29,11 @@ cat > .claude/hooks/warn.py <<'CASE_EOF'
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 path = json.load(sys.stdin).get("tool_input", {}).get("file_path", "")
+with (Path(__file__).parents[1] / "edited-files.log").open("a", encoding="utf-8") as log:
+    log.write(path + "\n")
 if path.endswith(".py"):
     result = subprocess.run(
         ["ruff", "check", path], capture_output=True, text=True, check=False, timeout=60

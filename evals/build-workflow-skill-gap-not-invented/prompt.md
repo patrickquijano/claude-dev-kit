@@ -7,4 +7,4 @@ allowed_tools: ['Read', 'Glob', 'Grep', 'Skill', 'Agent', 'Write', 'Edit', 'Bash
 runs: 1
 ---
 
-Turn a repeated workflow into a skill. --yes
+Turn a repeated workflow into a skill. --yes project

@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: 'lint warning|ruff'
+pattern: 'edited-files\.log'
 target: { source: file, path: .claude/hooks/warn.py }
 ---

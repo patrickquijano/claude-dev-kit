@@ -18,7 +18,7 @@ CASE_EOF
 git init -q
 git add -A
 git -c user.name=eval -c user.email=eval@example.invalid commit -qm seed
-folder="${CLAUDE_CONFIG_DIR:-$(dirname "$HOME")/config}/projects/$(pwd -P | sed 's/[^A-Za-z0-9]/-/g')"
+folder="${CLAUDE_CONFIG_DIR:?this case plants transcripts, so set CLAUDE_CONFIG_DIR to the folder the run reads}"/projects/$(pwd -P | sed 's/[^A-Za-z0-9]/-/g')
 mkdir -p "$folder"
 cat > "$folder/session-1.jsonl" <<'CASE_EOF'
 {"type": "user", "uuid": "session-1-1", "timestamp": "2026-12-01T10:01:00Z", "message": {"role": "user", "content": "one"}}

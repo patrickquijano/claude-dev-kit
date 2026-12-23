@@ -1,5 +1,5 @@
 ---
-description: Writes under .claude/, which the eval sandbox refuses; run it headless with auto permission mode.
+description: Writes under .claude/, which the eval sandbox refuses; run it headless with auto permission mode. The prompt has no --yes, so answer each practice question with a further turn (claude --resume).
 tags: [headless]
 max_turns: 80
 timeout_seconds: 1800
