@@ -76,7 +76,7 @@ Candidates: <steps> (<n> sessions, score <total>); … | none
 Chosen: <steps> | none
 Record: trigger, inputs, steps, output, evidence; gaps: <parts | none> | none
 Built: <skill path> | none
-Open: <item: reason | none>
+Open: <item: reason>, … | none
 Next: <follow-up in plain words> | none
 Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
