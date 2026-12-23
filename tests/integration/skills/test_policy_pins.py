@@ -1,3 +1,4 @@
+import json
 import re
 
 import pytest
@@ -202,3 +203,70 @@ class TestReturnCapOverflowRule:
         found = overflow(80, line)
         # Assert
         assert found, "overflow rule missing"
+
+
+class TestReadmeDocumentsUserSetVariables:
+    @pytest.mark.parametrize(
+        ("skill", "variable"),
+        [
+            ("build-gitlab-ci", "GITLAB_TOKEN"),
+            ("build-gitlab-ci", "GITLAB_HOST"),
+            ("update-statusline", "NO_COLOR"),
+            ("setup-local-sonarqube", "SONAR_PORT"),
+        ],
+    )
+    def test_compatibility_bullet_names_the_skill_and_its_variable(self, skill, variable):
+        # Arrange
+        section = read("README.md").partition("\n## Compatibility\n")[2].partition("\n## ")[0]
+        # Act
+        bullet = find_line(
+            section,
+            lambda ln: ln.startswith("- ") and f"`/cdk:{skill}`" in ln and f"`{variable}`" in ln,
+        )
+        # Assert
+        assert bullet, f"no Compatibility bullet names both /cdk:{skill} and {variable}"
+
+
+class TestPluginShipsNoHooks:
+    # Repo hooks in .claude/settings.json are not shipped, so they are not checked here.
+    def test_has_no_hooks_folder(self):
+        # Arrange
+        folder = ROOT / "hooks"
+        # Act
+        found = folder.exists()
+        # Assert
+        assert not found, "hooks/ would ship plugin hooks"
+
+    def test_plugin_json_declares_no_hooks(self):
+        # Arrange
+        text = read(".claude-plugin", "plugin.json")
+        # Act
+        manifest = json.loads(text)
+        # Assert
+        assert manifest["name"] == "cdk"
+        assert "hooks" not in manifest
+
+    def test_marketplace_plugin_entries_declare_no_hooks(self):
+        # Arrange
+        text = read(".claude-plugin", "marketplace.json")
+        # Act
+        plugins = json.loads(text)["plugins"]
+        # Assert
+        assert plugins, "no plugin entries to check"
+        assert [entry["name"] for entry in plugins if "hooks" in entry] == []
+
+    @pytest.mark.parametrize("pattern", ["skills/*/SKILL.md", "agents/*.md"])
+    def test_frontmatter_declares_no_hooks(self, pattern):
+        # Arrange
+        paths = sorted(ROOT.glob(pattern))
+        # Act
+        blocks = {
+            path.relative_to(ROOT).as_posix(): re.match(
+                r"---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.DOTALL
+            )
+            for path in paths
+        }
+        # Assert
+        assert blocks, f"nothing matches {pattern}"
+        assert [name for name, block in blocks.items() if block is None] == []
+        assert [name for name, block in blocks.items() if re.search(r"^hooks:", block.group(1), re.MULTILINE)] == []
