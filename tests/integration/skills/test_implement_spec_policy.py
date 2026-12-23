@@ -1506,3 +1506,18 @@ class TestImplementSpecPolicy:
         assert missing == []
         assert locate, "explorer-locate expectations missing"
         assert leftovers, "explorer-leftovers expectations missing"
+
+
+class TestImplementSpecCallerText:
+    def test_quotes_file_text_from_the_arguments_as_written(self):
+        # Arrange
+        text = skill_md()
+
+        # Act
+        rule = re.search(r"^- Caller text: .*$", text, M)
+
+        # Assert
+        assert rule is not None
+        assert "as written" in rule[0]
+        assert "never from the `Input:` line" in rule[0]
+        assert "${CLAUDE_" not in rule[0]
