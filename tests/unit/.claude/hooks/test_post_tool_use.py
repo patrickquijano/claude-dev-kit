@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 from support import load_script
@@ -150,6 +151,115 @@ class TestFindPinTests:
         assert result == []
 
 
+def runner(results, calls=None):
+    """`Deps.run` stub: results by tool name (git defaults to "not ignored"), recording each call."""
+
+    def run(name, args, _cwd, timeout, _env):
+        if calls is not None:
+            calls.append((name, args, timeout))
+        return results.get(name, Result(1 if name == "git" else 0))
+
+    return run
+
+
+class TestCheckable:
+    @pytest.mark.parametrize("rel", ["a.py", "docs/b.md"])
+    def test_accepts_an_existing_file_that_git_does_not_ignore(self, rel):
+        # Arrange
+        d = mod.Deps(run=runner({}), exists=lambda _p: True, env={})
+        # Act
+        result = mod.checkable(rel, "/p", d)
+        # Assert
+        assert result is True
+
+    @pytest.mark.parametrize(
+        ("rel", "exists", "status"),
+        [("a.py", True, 0), ("a.py", False, 1), (".git/config", True, 1), ("sub/.git/config", True, 1)],
+    )
+    def test_rejects_an_ignored_missing_or_git_internal_file(self, rel, exists, status):
+        # Arrange
+        d = mod.Deps(run=runner({"git": Result(status)}), exists=lambda _p: exists, env={})
+        # Act
+        result = mod.checkable(rel, "/p", d)
+        # Assert
+        assert result is False
+
+    @pytest.mark.parametrize("failed", [Result(128, stderr=b"not a repo"), Result(None, error=OSError("no git"))])
+    def test_raises_when_git_cannot_answer(self, failed):
+        # Arrange
+        d = mod.Deps(run=runner({"git": failed}), exists=lambda _p: True, env={})
+        # Act / Assert
+        with pytest.raises(RuntimeError, match="git check-ignore failed"):
+            mod.checkable("a.py", "/p", d)
+
+
+class TestSteps:
+    @pytest.mark.parametrize(
+        ("rel", "tools"),
+        [
+            ("a.py", ["ruff", "ruff"]),
+            ("a.md", ["prettier", "markdownlint-cli2"]),
+            ("a.yaml", ["prettier", "yamlfmt", "yamllint"]),
+            ("a.YML", ["prettier", "yamlfmt", "yamllint"]),
+            ("a.json", ["prettier"]),
+        ],
+    )
+    def test_picks_the_tools_for_the_file_type(self, rel, tools):
+        # Arrange / Act
+        result = mod.steps(rel)
+        # Assert
+        assert [name for name, _args in result] == tools
+
+    def test_passes_a_dash_name_as_a_path_not_an_option(self):
+        # Arrange / Act
+        result = mod.steps("-rf.py")
+        # Assert
+        assert all(args[-1] == os.path.join(".", "-rf.py") for _name, args in result)
+
+    def test_makes_markdownlint_take_the_path_literally(self):
+        # Arrange / Act
+        result = mod.steps("docs/[a].md")
+        # Assert
+        assert result[-1][1] == ["--no-globs", "--fix", ":docs/[a].md"]
+
+
+class TestFormatAndLint:
+    @pytest.mark.parametrize("rel", ["a.py", "a.yaml"])
+    def test_reports_nothing_when_every_step_passes(self, rel):
+        # Arrange
+        calls = []
+        d = mod.Deps(run=runner({}, calls), env={})
+        # Act
+        result = mod.format_and_lint(rel, "/p", d)
+        # Assert
+        assert result == []
+        assert {timeout for _n, _a, timeout in calls} == {mod.STEP_TIMEOUT}
+
+    def test_runs_every_step_and_reports_each_failure(self):
+        # Arrange
+        d = mod.Deps(run=runner({"ruff": Result(1, b"boom")}), env={})
+        # Act
+        result = mod.format_and_lint("a.py", "/p", d)
+        # Assert
+        assert len(result) == 2
+        assert result[1].endswith("failed (exit 1):\nboom")
+
+    @pytest.mark.parametrize(
+        ("failed", "message"),
+        [
+            (Result(None, error=TimeoutError("t")), "timed out after 20 s"),
+            (Result(None, error=FileNotFoundError("prettier")), "prettier could not run: prettier"),
+        ],
+    )
+    def test_names_a_tool_that_timed_out_or_could_not_run(self, failed, message):
+        # Arrange
+        d = mod.Deps(run=runner({"prettier": failed}), env={})
+        # Act
+        result = mod.format_and_lint("a.json", "/p", d)
+        # Assert
+        assert message in result[0]
+
+
 def validating(result):
     return mod.Deps(spawn=lambda _cwd, _env: result, env={})
 
@@ -195,12 +305,16 @@ class TestValidate:
         assert len(report) < 8300
 
 
-def run_main(event, validation=None, files=None):
+def run_main(event, validation=None, files=None, results=None, contents=None, exists=False):
     validation = validation or Result(0)
     out, err = [], []
     readdir, read_text = tree(files or {})
+    reads = iter(contents or (b"", b""))
     d = mod.Deps(
         spawn=lambda _c, _e: validation,
+        run=runner(results or {}),
+        exists=lambda _p: exists,
+        read_bytes=lambda _p: next(reads),
         env={"CLAUDE_PROJECT_DIR": "/p"},
         realpath=lambda x: x,
         readdir=readdir,
@@ -254,3 +368,54 @@ class TestMain:
         code, _out, err = run_main(event, Result(1, b"would fail"))
         # Assert
         assert (code, err) == (0, [])
+
+    def test_reports_lint_and_validation_failures_together(self):
+        # Arrange
+        event = {"tool_input": {"file_path": "/p/skills/a/SKILL.md"}}
+        # Act
+        code, out, err = run_main(
+            event, Result(1, b"bad manifest"), results={"prettier": Result(1, b"x" * 9000)}, exists=True
+        )
+        # Assert
+        assert (code, out, len(err)) == (2, [], 1)
+        assert "prettier --write" in err[0]
+        assert "bad manifest" in err[0]
+        assert len(err[0]) <= mod.MAX
+
+    def test_says_when_the_file_was_reformatted(self):
+        # Arrange
+        event = {"tool_input": {"file_path": "/p/a.json"}}
+        # Act
+        code, out, err = run_main(event, contents=(b"a", b"b"), exists=True)
+        # Assert
+        assert (code, err) == (0, [])
+        assert "a.json was reformatted" in json.loads(out[0])["hookSpecificOutput"]["additionalContext"]
+
+    def test_stays_silent_when_the_file_did_not_change(self):
+        # Arrange
+        event = {"tool_input": {"file_path": "/p/a.json"}}
+        # Act
+        code, out, err = run_main(event, contents=(b"a", b"a"), exists=True)
+        # Assert
+        assert (code, out, err) == (0, [], [])
+
+    def test_merges_the_reformat_note_with_the_pin_advice(self):
+        # Arrange
+        event = {"tool_input": {"file_path": "/p/skills/a/SKILL.md"}}
+        files = {"/p/tests/test_a.py": "skills/a"}
+        # Act
+        _code, out, _err = run_main(event, files=files, contents=(b"a", b"b"), exists=True)
+        # Assert
+        context = json.loads(out[0])["hookSpecificOutput"]["additionalContext"]
+        assert len(out) == 1
+        assert "reformatted" in context
+        assert "tests/test_a.py" in context
+
+    def test_puts_the_reformat_note_in_the_failure_report(self):
+        # Arrange
+        event = {"tool_input": {"file_path": "/p/a.py"}}
+        # Act
+        code, out, err = run_main(event, results={"ruff": Result(1)}, contents=(b"a", b"b"), exists=True)
+        # Assert
+        assert (code, out) == (2, [])
+        assert "a.py was reformatted" in err[0]
