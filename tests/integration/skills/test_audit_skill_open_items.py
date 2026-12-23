@@ -107,8 +107,8 @@ CHECKLIST_CASES = [
         id="keeps scripts fixes out of scope",
     ),
     pytest.param(
-        r"^- Run no formatter or linter; repo hooks and CI own that, and the Spec brief "
-        r"says so\.",
+        r"^- Run no formatter or linter; the repo's own hooks and CI, if any, own that, "
+        r"and the Spec brief says so\.",
         re.MULTILINE,
         id="runs no formatter or linter",
     ),

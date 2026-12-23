@@ -323,11 +323,14 @@ class TestImplementSpecPolicy:
         )
         brief = found(
             r"""^- \*\*Verifier\*\* .*\(kind `goals` skips the format check and lint, which """
-            r"""repo hooks and CI own; never a formatter or linter\)""",
+            r"""the repo's own hooks and CI, if any, own; never a formatter or linter\)""",
             spawns,
         )
         forbidden = found(
-            r"""^- Run no formatter or linter, check mode included; repo hooks and CI own that\.""", skill
+            r"""^- Run no formatter or linter, check mode included; the repo's own hooks and CI, if any, own that\. """
+            r"""Type check, test, and build run the project's documented commands """
+            r"""\(CLAUDE\.md `Commands`, then manifest scripts\), not `commands\.md`\.""",
+            skill,
         )
         goals_kind = found(r"""^### goals$""", agent)
         checks_kind = found(r"""^### checks$""", agent)

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files Claude edits are no longer formatted and linted after each edit.
 - Changed file types are no longer formatted and linted across the repository when a turn ends.
 - `cdk:plan-implementer` is no longer blocked from finishing while its `Proof:` exit codes are missing or failing.
+- `/cdk:implement-spec` and skills that edit through it also run no formatter or linter, so without your own hooks or CI nothing formats or lints those edits.
 
 ## [0.16.4] - 2026-12-23
 
