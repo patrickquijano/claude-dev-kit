@@ -1,0 +1,5 @@
+---
+schema_version: '1.1'
+name: build-format-lint-hooks-no-trigger-one-hook
+context:
+  scaffold_script: scaffold.sh

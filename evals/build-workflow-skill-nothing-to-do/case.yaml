@@ -1,0 +1,5 @@
+---
+schema_version: '1.1'
+name: build-workflow-skill-nothing-to-do
+context:
+  scaffold_script: scaffold.sh
