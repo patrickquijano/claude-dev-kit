@@ -79,3 +79,14 @@ class TestTheEventQuestion:
         kept = "Two separate questions" in practices and "ask nothing" not in practices
         # Assert
         assert kept
+
+
+class TestTheRunGoesOnAfterTheWrite:
+    def test_implement_spec_report_is_not_the_end_of_the_run(self):
+        # Arrange
+        rules = section(SKILL, "Rules")
+        # Act
+        rule = re.search(r"(?m)^- `cdk:implement-spec`'s `Output` is a return value.*$", rules)
+        # Assert
+        assert rule
+        assert "go on with step 10" in rule.group(0)
