@@ -568,6 +568,17 @@ class TestRedact:
             ("id " + "0123456789abcdef" * 2, "0123456789abcdef"),
             ("blob " + "XyZw1234" * 4, "XyZw1234"),
             ("-----BEGIN " + "RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----", "MIIabc"),
+            ("GH=gh" + "u_abcdEFGH12345678", "abcdEFGH12345678"),
+            ("STRIPE=sk_" + "live_abcdEFGH12345678", "abcdEFGH12345678"),
+            ("publish with np" + "m_" + "a1B2" * 7, "a1B2a1B2"),
+            ("login h" + "f_" + "c3D4" * 8, "c3D4c3D4"),
+            ("aws AS" + "IA" + "ABCD1234" * 2, "ABCD1234ABCD"),
+            ("Authorization: token " + "abcdef123456", "abcdef123456"),
+            ("Cookie: theme=dark; session=" + "s3cretvalue", "s3cretvalue"),
+            ("docker login -u bob -p " + "hunter2value", "hunter2value"),
+            ("mysql -u root -p" + "hunter2value app", "hunter2value"),
+            ("PASSPHRASE=" + "hunter2value", "hunter2value"),
+            ("aws_credentials=" + "hunter2value", "hunter2value"),
         ],
     )
     def test_replaces_a_secret_shaped_value(self, text, secret):
@@ -585,6 +596,11 @@ class TestRedact:
             "commit deadbeef",
             "git log --oneline -5",
             "tests/unit/skills/build/scripts/helpers/case",
+            "mkdir -p build/out",
+            "docker run -p 8080:80 nginx",
+            "mysql -h db -P 3306 app",
+            "npm_config_registry is unset",
+            "call hf_hub_download on the model",
         ],
     )
     def test_leaves_ordinary_text_alone(self, text):

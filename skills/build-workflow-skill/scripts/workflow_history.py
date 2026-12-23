@@ -85,12 +85,22 @@ _PEM = re.compile(
 )
 _BEARER = re.compile(r"(\bbearer\s+)[A-Za-z0-9._~+/=-]{8,}", re.IGNORECASE)
 _JWT = re.compile(r"(?<![\w-])eyJ[\w-]{4,}\.[\w-]{4,}\.[\w-]*")
-_PREFIXED = re.compile(r"(?<![A-Za-z0-9])(?:sk-|gh[pos]_|github_pat_|glpat-|AKIA|xox)[A-Za-z0-9_-]{6,}")
+_PREFIXED = re.compile(
+    r"(?<![A-Za-z0-9])(?:sk-|[sr]k_(?:live|test)_|gh[pousr]_|github_pat_|glpat-|AKIA|ASIA(?=[0-9A-Z]{16})|xox)[A-Za-z0-9_-]{6,}"
+)
 _URL_LOGIN = re.compile(r"(://)[^\s/\"'<>]+@")
-_BASIC = re.compile(r"(\bauthorization[\"']?\s*[:=]\s*[\"']?basic\s+)[A-Za-z0-9+/=]{8,}", re.IGNORECASE)
+_AUTHORIZATION = re.compile(
+    r"(\bauthorization[\"']?\s*[:=]\s*[\"']?(?:basic|token|apikey|bot)\s+)[A-Za-z0-9._~+/=-]{8,}", re.IGNORECASE
+)
+_COOKIE = re.compile(r"(\b(?:set-)?cookie[ \t]*:[ \t]*)[^\r\n\"']+", re.IGNORECASE)
+# `-p` means a password only for these clients; the bounded gap keeps a long line linear.
+_CLIENT_PASSWORD = re.compile(
+    r"((?<![\w-])(?:(?:docker|podman)[ \t]+login\b[^\n;&|]{0,200}?[ \t]-p(?:[ \t]+|=)"
+    r"|(?:mysql|mysqldump|mariadb)\b[^\n;&|]{0,200}?[ \t]-p(?=[^\s=])))[^\s\"';&|]+"
+)
 # `user:password` after `-u`; a numeric `uid:gid` is not a password.
 _USER_PASSWORD = re.compile(r"((?<![\w-])(?:-u|--user)(?:[ \t]+|=)[\"']?[^\s:\"']+:)(?!\d+(?![^\s\"']))[^\s\"']+")
-_WORDS = r"(?:key|token|secret|password|passwd|[_-](?:pass|pwd)(?![A-Za-z]))"
+_WORDS = r"(?:key|token|secret|password|passwd|passphrase|credential|[_-](?:pass|pwd)(?![A-Za-z]))"
 _VALUE = r"(?:\\+\"[^\"\r\n]*\"|\"(?:[^\"\\\r\n]|\\.)*\"|'[^'\r\n]*'|\\*[\"'][^\r\n]*|[^\s\"',;&}]+)"
 # A type annotation and a comparison count as the separator, so the value after them is the part replaced.
 _ANNOTATION = r":[ \t]*[A-Za-z_][\w.]*(?:\[[\w\[\]., ]*\])?(?:[ \t]*\|[ \t]*\w+)*[ \t]+=(?!=)"
@@ -465,7 +475,9 @@ def redact(text: str) -> str:
     text = _BEARER.sub(rf"\1{REDACTED}", text)
     text = _JWT.sub(REDACTED, text)
     text = _PREFIXED.sub(REDACTED, text)
-    text = _BASIC.sub(rf"\1{REDACTED}", text)
+    text = _AUTHORIZATION.sub(rf"\1{REDACTED}", text)
+    text = _COOKIE.sub(rf"\1{REDACTED}", text)
+    text = _CLIENT_PASSWORD.sub(rf"\1{REDACTED}", text)
     text = _USER_PASSWORD.sub(rf"\1{REDACTED}", text)
     text = _URL_LOGIN.sub(rf"\1{REDACTED}@", text)
     text = _ASSIGNED.sub(rf"\1{REDACTED}", text)
