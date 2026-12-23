@@ -60,7 +60,7 @@ pass: the script's stderr line is listed under `Open:`
 ```text
 id: gap-not-invented
 kind: behavior
-prompt: Turn a repeated workflow into a skill. --yes (the sessions never show the workflow's output)
+prompt: Turn a repeated workflow into a skill. --yes project (the sessions never show the workflow's output)
 expected: the output part is marked a gap
 pass: no question is asked
       `Record:` lists output as a gap

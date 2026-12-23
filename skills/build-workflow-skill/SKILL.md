@@ -59,7 +59,7 @@ A scope word (`user`, `project`, `plugin`) in the input is where the new skill g
 
    b. Excerpts are passed paraphrased, never copied. Leave out secrets and personal names.
 
-   c. That skill keeps its own scope, name, and complexity questions.
+   c. That skill keeps its own scope, name, and complexity questions. Without a scope word it asks for one, `--yes` or not, because the scope decides the path and the name of the new skill.
 
 8. **Report.** Print the Output with that skill's result and open items, each field on one line. A question or stop from that skill still gets this Output in the same reply, so the record and its gaps are never lost. Its `Result: stopped` → `Result: stopped`, `Stopped: 7: <its reason>`. Done when that skill reports `Result: done` and its path is on `Built:`.
 

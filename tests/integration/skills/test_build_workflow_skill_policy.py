@@ -32,3 +32,13 @@ class TestBuildWorkflowSkillPolicy:
 
         # Assert
         assert "A question or stop from that skill still gets this Output in the same reply" in step
+
+    def test_says_the_build_asks_for_a_missing_scope_even_under_yes(self):
+        # Arrange
+        text = skill()
+
+        # Act
+        step = re.search(r"^ +c\. That skill keeps its own .*$", text, re.MULTILINE).group(0)
+
+        # Assert
+        assert "Without a scope word it asks for one, `--yes` or not" in step
