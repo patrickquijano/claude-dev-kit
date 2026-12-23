@@ -10,6 +10,8 @@ The text passed to `cdk:implement-spec`. build-hook writes the what; implement-s
 
 Goal: create or update one Claude Code hook: its script (when step 5 chose one) and its config merge, exactly as the step 9 printout shows them.
 
+Placeholders: Claude Code replaces a braced `CLAUDE_*` variable in skill arguments with this session's own paths, so this brief never holds one, in a config diff, a script, or a quoted need. Write `<scope-root>` where the variable goes (such as `<scope-root>/.claude/hooks/<e>.py`) and add this instruction: `<scope-root>` is the braced variable that starts this scope's line in the first block of <absolute path of `scopes.md`, which the caller fills in>; Read that file and write the variable character for character, never a resolved path.
+
 Write scope: <absolute script path (omit when no script)> <absolute config path>, both resolved per `scopes.md` for the recorded scope (plugin dir, repo root, or the absolute `~/.claude/` path)
 
 Target directory: <absolute root: plugin dir, repo root, or the absolute `~/.claude/` path>, because implement-spec ignores a directory that does not exist yet and a no-git root still works.
@@ -31,7 +33,7 @@ Return: implement-spec's Output block only (`Files:`, `Open:`, `Result:`, `Stopp
 
 ## Fix-round variant
 
-Same brief with the goals replaced by one goal per finding, each with the acceptance criterion "the cited `file:line` no longer holds what the message names; the caller re-runs its check after the round". Each goal gives the id, `file:line`, and message, and the Approach is fixed to the change the message names. In build-hook the finding is the step 10 smoke-run stderr line (script path, line from the stack if present, message) or the missing config entry (config path, expected handler), and the Write scope is unchanged.
+Same brief with the goals replaced by one goal per finding, each with the acceptance criterion "the cited `file:line` no longer holds what the message names; the caller re-runs its check after the round". Each goal gives the id, `file:line`, and message, and the Approach is fixed to the change the message names. In build-hook the finding is the step 10 smoke-run stderr line (script path, line from the stack if present, message) or the missing config entry (config path, expected handler), and the Write scope is unchanged. The Placeholders rule applies to the expected handler too.
 
 Put each quoted field in a fenced block whose fence is longer than any run of its own character inside it; a quoted `Write scope:` line never counts, and exactly one real `Write scope:` line stands outside any fence.
 

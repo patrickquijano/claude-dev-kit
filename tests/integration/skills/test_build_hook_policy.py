@@ -1,0 +1,81 @@
+"""Policy tests for build-hook: hand-off paths that survive skill-argument rendering, and the named-event skip."""
+
+import re
+
+import pytest
+from support import ROOT
+
+SKILL_DIR = ROOT / "skills" / "build-hook"
+SKILL = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+BRIEFS = (SKILL_DIR / "references" / "briefs.md").read_text(encoding="utf-8")
+# Claude Code replaces these in skill bodies and arguments, so neither file may hold one that must stay literal.
+BRACED = re.compile(r"\$\{CLAUDE_(?:PROJECT_DIR|PLUGIN_ROOT|PLUGIN_DATA)\}")
+
+
+def section(text, heading):
+    return text.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+
+def step(number):
+    return re.search(rf"(?m)^{number}\. \*\*.*$", SKILL).group(0)
+
+
+class TestTheBriefPassesThePathByReference:
+    def test_the_spec_brief_has_implement_spec_copy_it_from_the_scopes_file(self):
+        # Arrange
+        brief = section(BRIEFS, "Spec brief")
+        # Act
+        rule = re.search(r"(?m)^Placeholders: .*$", brief)
+        # Assert
+        assert rule, "Spec brief has no Placeholders rule"
+        assert "`scopes.md`" in rule.group(0)
+        assert "character for character" in rule.group(0)
+
+    def test_the_fix_round_variant_follows_the_same_rule(self):
+        # Arrange
+        variant = section(BRIEFS, "Fix-round variant")
+        # Act
+        follows = re.search(r"Placeholders rule", variant)
+        # Assert
+        assert follows, "Fix-round variant does not apply the Placeholders rule"
+
+    def test_step_10_treats_a_resolved_path_as_a_config_miss(self):
+        # Arrange
+        smoke = step(10)
+        # Act
+        check = re.search(r"In Plugin and Project scope, .*?/references/scopes\.md`[^.]*never an absolute path", smoke)
+        # Assert
+        assert check, "step 10 does not check the handler path is still the scopes.md line"
+
+    @pytest.mark.parametrize("text", [SKILL, BRIEFS], ids=["SKILL.md", "briefs.md"])
+    def test_no_variable_that_must_stay_literal_is_written_braced(self, text):
+        # Arrange / Act
+        found = BRACED.findall(text)
+        # Assert
+        assert found == []
+
+
+class TestTheEventQuestion:
+    def test_is_skipped_when_the_need_names_the_event(self):
+        # Arrange
+        question = step(4)
+        # Act
+        skip = re.search(r"need names one event[^.]*→[^.]*ask nothing", question)
+        # Assert
+        assert skip, "step 4 still asks when the need names the event"
+
+    def test_has_an_output_form_for_a_named_event(self):
+        # Arrange
+        output = section(SKILL, "Output")
+        # Act
+        form = re.search(r"(?m)^Event: <event> \(<total> vs <runner-up total> \| given\)$", output)
+        # Assert
+        assert form, "Output has no form for an event that was not scored"
+
+    def test_leaves_the_practice_questions_in_place(self):
+        # Arrange
+        practices = step(7)
+        # Act
+        kept = "Two separate questions" in practices and "ask nothing" not in practices
+        # Assert
+        assert kept
