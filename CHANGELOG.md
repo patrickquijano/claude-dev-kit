@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/cdk:build-workflow-skill` turns a workflow you repeat in the current and past sessions into a skill; it reads the project's local Claude Code transcripts.
+- `/cdk:build-format-lint-hooks` builds project `PostToolUse` and `Stop` hooks that format and lint your files and send lint errors back to Claude.
+
 ### Removed
 
 - Breaking: remove every plugin hook, leaving only skills and subagents; to keep a behavior below, add your own hook, for example with `/cdk:build-hook`.
