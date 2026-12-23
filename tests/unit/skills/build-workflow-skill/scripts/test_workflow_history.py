@@ -266,9 +266,9 @@ class TestProgramOf:
             ("pytest -q", "$pytest"),
             ("cd src && pytest -q", "$pytest"),
             ("export A=1 ; ruff check .", "$ruff"),
-            ("FOO=1 BAR+=2 npm test", "$npm"),
+            ("FOO=1 BAR+=2 npm test", "$npm:test"),
             ("/usr/local/bin/ruff check", "$ruff"),
-            ("cd src\nmake build", "$make"),
+            ("cd src\nmake build", "$make:build"),
         ],
     )
     def test_names_the_program_past_assignments_and_setup(self, command, program):
@@ -1384,7 +1384,7 @@ def test_has_step_does_not_match_part_of_a_namespaced_name(step):
     ("command", "program"),
     [
         ('for f in a b; do ruff check "$f"; done', "$ruff"),
-        ("if make build; then echo ok; fi", "$make"),
+        ("if make build; then echo ok; fi", "$make:build"),
         ("while ! curl -s localhost; do sleep 1; done", "$curl"),
         ("[[ -f x ]] && pytest", "$pytest"),
         (". .venv/bin/activate && pytest -q", "$pytest"),
@@ -1439,3 +1439,64 @@ def test_scan_leaves_out_the_excluded_session():
     code = mod.main(["scan", "--min-sessions", "1", "--exclude-session", "live"], deps)
     # Assert
     assert (code, json.loads(out[0])["candidates"][0]["session_ids"]) == (0, ["past"])
+
+
+class TestSubcommandSteps:
+    @pytest.mark.parametrize(
+        ("command", "step"),
+        [
+            ("git commit -m x", "$git:commit"),
+            ("npm test", "$npm:test"),
+            ("npm run build && rsync -a out/ host:/srv", "$npm:run:build"),
+            ("gh pr create --title x", "$gh:pr:create"),
+            ("docker compose up -d", "$docker:compose:up"),
+            ("git -C /home/dev/private-project push", "$git:push"),
+            ("cargo build --release", "$cargo:build"),
+        ],
+    )
+    def test_names_the_subcommand_of_a_known_runner(self, command, step):
+        # Arrange / Act
+        result = mod.program_of(command)
+        # Assert
+        assert result == step
+
+    @pytest.mark.parametrize(
+        ("command", "step"),
+        [
+            ("npm --version", "$npm"),
+            ("make build/app.o", "$make"),
+            ("make API_TOKEN=abc123", "$make"),
+            ("git $SUB", "$git"),
+            ("git && echo done", "$git"),
+            ("npm run ./scripts/x", "$npm:run"),
+            ("make sk-" + "abcdef123456", "$make"),
+            ("make " + "a" * 40, "$make"),
+            ("python3 build.py", "$python3"),
+        ],
+    )
+    def test_takes_no_other_argument(self, command, step):
+        # Arrange / Act
+        result = mod.program_of(command)
+        # Assert
+        assert result == step
+
+    @pytest.mark.parametrize("command", ["git status", "git diff --stat", "git log --oneline", "git -C x show HEAD"])
+    def test_a_look_only_git_call_is_not_a_step(self, command):
+        # Arrange / Act
+        calls = mod.entry_calls(bash(command))
+        # Assert
+        assert calls == []
+
+    @pytest.mark.parametrize("asked", ["git", "$git", "commit", "git:commit", "$git:commit"])
+    def test_a_named_step_finds_the_subcommand(self, asked):
+        # Arrange / Act
+        found = mod.has_step(("$git:commit", "Edit"), asked)
+        # Assert
+        assert found
+
+    @pytest.mark.parametrize("asked", ["gi", "git:push", "cdk"])
+    def test_a_named_step_does_not_match_another_one(self, asked):
+        # Arrange / Act
+        found = mod.has_step(("$git:commit", "cdk:build-skill"), asked)
+        # Assert
+        assert not found

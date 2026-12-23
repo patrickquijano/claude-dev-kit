@@ -9,7 +9,9 @@ Exit 0 = ok; 1 = no transcript folder, unrecognized format, unknown step or sess
 2 = bad arguments. Read-only, with no network and no subprocess.
 
 A step is a skill or slash command name (plugin namespace kept, leading slash dropped), a tool name, or `$` plus the
-program name of a Bash call. A call copied into a resumed transcript is counted once. While a skill runs, only
+program name of a Bash call,
+with `:<subcommand>` for a known runner such as `$git:commit` or `$npm:run:build`.
+A call copied into a resumed transcript is counted once. While a skill runs, only
 another skill that its recorded instructions do not name counts as a step. `skipped_lines` counts non-blank lines
 that are not a JSON object.
 The transcript format is internal to Claude Code and may change, so every field is treated as optional.
@@ -55,6 +57,20 @@ SETUP_BUILTINS = frozenset({".", "[", "[[", "cd", "export", "for", "set", "sourc
 KEYWORDS = frozenset({"!", "do", "done", "elif", "else", "fi", "if", "then", "time", "until", "while"})
 # A comment after other words; a quoted `#` is left alone.
 COMMENT = re.compile(r"(?m)(?<=[ \t])#[^\"'\n]*$")
+# Programs whose first word names the action, so their repeats can be told apart.
+RUNNERS = frozenset({"cargo", "docker", "gh", "git", "make", "npm", "pnpm", "yarn"})
+# First words that need one more word to name the action.
+NESTED = {
+    "docker": {"compose"},
+    "gh": {"issue", "pr", "release", "repo", "run", "workflow"},
+    "npm": {"run"},
+    "pnpm": {"run"},
+    "yarn": {"run"},
+}
+# Lowercase only and short, so a path, a value, or a generated id is never part of a step name.
+SUBCOMMAND = re.compile(r"[a-z][a-z0-9_.:-]{0,31}")
+# Calls that only look, like the utilities below.
+LOOK_ONLY = frozenset({"$git:diff", "$git:log", "$git:show", "$git:status"})
 # File and text utilities that stand in for the ubiquitous read tools.
 UBIQUITOUS_PROGRAMS = frozenset(
     {
@@ -258,8 +274,31 @@ def command_of(record: Mapping[str, Any]) -> tuple[str, str] | None:
     return name.group(1), args.group(1) if args else ""
 
 
+def _safe_word(word: str) -> bool:
+    return SUBCOMMAND.fullmatch(word) is not None and redact(word) == word
+
+
+def subcommand_of(program: str, words: Iterator[str]) -> str:
+    """Return `:<word>` for a known runner's subcommand, two words for a nested one, else an empty string."""
+    if program not in RUNNERS:
+        return ""
+    word = next(words, "")
+    # git's `-C <dir>` and `-c <key=value>` come before the subcommand; their values are never kept.
+    while program == "git" and word in ("-C", "-c"):
+        next(words, "")
+        word = next(words, "")
+    if not _safe_word(word):
+        return ""
+    if word not in NESTED.get(program, ()):
+        return f":{word}"
+    second = next(words, "")
+    return f":{word}:{second}" if _safe_word(second) else f":{word}"
+
+
 def program_of(command: str) -> str | None:
-    """Return `$<program>` for a Bash command line, never an argument; None when no safe name is found.
+    """Return `$<program>[:<subcommand>]` for a Bash command line, else None when no safe name is found.
+
+    No other argument is kept.
 
     Leading `VAR=value` assignments and setup segments such as `cd ...` or `export ...` are skipped.
     """
@@ -285,7 +324,10 @@ def program_of(command: str) -> str | None:
                 in_setup = True
                 continue
             base = word.replace("\\", "/").rsplit("/", 1)[-1]
-            return f"${base}" if valid_step(f"${base}") and redact(base) == base else None
+            if not (valid_step(f"${base}") and redact(base) == base):
+                return None
+            named = f"${base}{subcommand_of(base, lexer)}"
+            return named if valid_step(named) else f"${base}"
     except ValueError:
         return None
     return None
@@ -304,7 +346,7 @@ def _tool_call(name: str, payload: Mapping[str, Any]) -> Call | None:
     if name == "Bash":
         command = payload.get("command")
         program = program_of(command) if isinstance(command, str) else None
-        if not program or program.removeprefix("$") in UBIQUITOUS_PROGRAMS:
+        if not program or program in LOOK_ONLY or program.removeprefix("$") in UBIQUITOUS_PROGRAMS:
             return None
         return Call(program, False, payload)
     if name in UBIQUITOUS_TOOLS or not valid_step(name):
@@ -454,9 +496,12 @@ def find_sequences(
 
 
 def has_step(sequence: Sequence[str], step: str) -> bool:
-    """Tell whether the sequence holds `step`, also without a program's `$` or a skill's plugin namespace."""
+    """Tell whether the sequence holds `step`, also without a program's `$`, subcommand, or plugin namespace."""
     step = step.lstrip("/")
-    return any(name in (step, f"${step}") or name.rsplit(":", 1)[-1] == step for name in sequence)
+    program = f"${step.removeprefix('$')}:"
+    return any(
+        name in (step, f"${step}") or name.rsplit(":", 1)[-1] == step or name.startswith(program) for name in sequence
+    )
 
 
 def rank(sequences: Mapping[tuple[str, ...], set[str]], skills: set[str]) -> list[tuple[tuple[str, ...], set[str]]]:

@@ -12,12 +12,15 @@ COMPATIBILITY = README.split("\n## Compatibility\n", 1)[1].split("\n## ", 1)[0]
 def skills_running(cli):
     """Names the skills whose command table or script runs `cli`."""
     command = re.compile(rf"`{cli} (?:api|auth|ci|issue|label|mr|pr|project|release|repo|run|search|workflow)\b")
+    # A script only runs a CLI if it can start a process; naming the program in a list is not running it.
+    starts_processes = re.compile(r"(?m)^(?:import|from) subprocess\b")
     found = []
     for skill in sorted(path for path in (ROOT / "skills").iterdir() if (path / "SKILL.md").is_file()):
         tables = skill.glob("references/commands.md")
         scripts = skill.glob("scripts/*.py")
+        sources = [path.read_text(encoding="utf-8") for path in scripts]
         if any(command.search(path.read_text(encoding="utf-8")) for path in tables) or any(
-            f'"{cli}"' in path.read_text(encoding="utf-8") for path in scripts
+            f'"{cli}"' in source and starts_processes.search(source) for source in sources
         ):
             found.append(skill.name)
     return found

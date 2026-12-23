@@ -42,3 +42,13 @@ class TestBuildWorkflowSkillPolicy:
 
         # Assert
         assert "Without a scope word it asks for one, `--yes` or not" in step
+
+    def test_says_how_a_two_word_command_is_named_as_a_step(self):
+        # Arrange
+        text = skill()
+
+        # Act
+        step = re.search(r"^3\. \*\*Past sessions\.\*\* .*$", text, re.MULTILINE).group(0)
+
+        # Assert
+        assert "`npm run build` is the step `npm:run:build`" in step
