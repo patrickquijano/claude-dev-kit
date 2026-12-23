@@ -1,6 +1,6 @@
 ---
 name: build-workflow-skill
-description: Turns a repeated workflow from current and past Claude Code sessions of the working repo into a skill. Finds step sequences, scores candidates, records trigger, inputs, steps, output, and evidence, then hands off for building. Use only when the user explicitly asks to turn a repeated workflow into a skill. Not for building a skill from a described need.
+description: Turns a workflow the user keeps repeating or running into a skill by searching this repo's current and past Claude Code sessions for it, so call it before asking what the steps are. Scores candidates and hands off the build. Use only when the user explicitly asks to turn a repeated workflow into a skill, or make one from what they keep doing. Not for building a skill from a described need.
 argument-hint: '[--yes] [user|project|plugin] [workflow hint]'
 compatibility: Claude Code only. Uses argument-hint, CLAUDE_SKILL_DIR, and CLAUDE_SESSION_ID; claude.ai and API uploads reject unknown frontmatter keys.
 allowed-tools: Read AskUserQuestion Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/workflow_history.py *)
