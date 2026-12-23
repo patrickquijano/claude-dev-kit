@@ -8,6 +8,7 @@ from support import ROOT
 SKILL_DIR = ROOT / "skills" / "build-hook"
 SKILL = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
 BRIEFS = (SKILL_DIR / "references" / "briefs.md").read_text(encoding="utf-8")
+SCOPES = (SKILL_DIR / "references" / "scopes.md").read_text(encoding="utf-8")
 # Claude Code replaces these in skill bodies and arguments, so neither file may hold one that must stay literal.
 BRACED = re.compile(r"\$\{CLAUDE_(?:PROJECT_DIR|PLUGIN_ROOT|PLUGIN_DATA)\}")
 
@@ -90,3 +91,32 @@ class TestTheRunGoesOnAfterTheWrite:
         # Assert
         assert rule
         assert "go on with step 10" in rule.group(0)
+
+
+class TestReplacingANamedHandler:
+    def test_only_a_handler_the_need_names_is_replaced(self):
+        # Arrange / Act
+        rule = step(8)
+        # Assert
+        assert "says to update a handler and names it" in rule
+        assert "replaces that one handler where it is" in rule
+
+    def test_an_unclear_target_is_never_guessed(self):
+        # Arrange / Act
+        rule = step(8)
+        # Assert
+        assert "none or more than one match" in rule
+        assert "`Stopped: 8: handler to update not found`" in rule
+
+    def test_no_other_text_still_forbids_the_replacement(self):
+        # Arrange
+        texts = (
+            section(SKILL, "Rules"),
+            step(10),
+            section(BRIEFS, "Spec brief"),
+            section(SCOPES, "Re-check before writing"),
+        )
+        # Act
+        silent = [text[:60] for text in texts if "step 8 replaces" not in text and "printed diff replaces" not in text]
+        # Assert
+        assert not silent

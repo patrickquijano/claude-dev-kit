@@ -20,8 +20,8 @@ Approach: fixed to the printed script and the printed config diff (Before → Af
 
 Expectations:
 
-- numbered goals, one per file, each with checkable acceptance criteria: the script equals the printed script built from `hook_template.py`; the config parses as JSON, has the new handler under the event, and every existing entry is kept in order; an identical handler is skipped.
-- non-goals: every path outside the write scope; any removal or reorder of an existing entry; secrets in any file; a shell string in a handler (exec form only); the step 10 scratch smoke-input file.
+- numbered goals, one per file, each with checkable acceptance criteria: the script equals the printed script built from `hook_template.py`; the config parses as JSON, has the new handler under the event, and every existing entry is kept in order, except the one handler the printed diff replaces; an identical handler is skipped.
+- non-goals: every path outside the write scope; any removal or reorder of an existing entry, other than the one handler the printed diff replaces; secrets in any file; a shell string in a handler (exec form only); the step 10 scratch smoke-input file.
 
 Instructions:
 
