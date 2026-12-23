@@ -20,3 +20,43 @@ class TestUpdatingAnExistingHook:
         kept_out = re.search(r"never the handler entry", UPDATE_STEP)
         # Assert
         assert kept_out, "step 3c still copies the handler entry into skill arguments"
+
+
+def line(pattern):
+    found = re.search(pattern, SKILL, re.MULTILINE)
+    return found.group(0) if found else ""
+
+
+class TestEachHookGoesThroughItsOwnCall:
+    def test_two_uncovered_events_take_two_build_hook_calls(self):
+        # Arrange
+        rule = line(r"^- Each hook is its own `cdk:build-hook` skill call.*$")
+        # Act
+        missing = [part for part in ("never one call for both", "never a hook written here") if part not in rule]
+        # Assert
+        assert rule
+        assert not missing
+
+    def test_a_called_skill_report_does_not_end_the_run(self):
+        # Arrange / Act
+        rule = line(r"^- A called skill's `Output` or report is a return value.*$")
+        # Assert
+        assert "in the same turn" in rule
+
+    def test_yes_is_forwarded_on_every_call(self):
+        # Arrange / Act
+        rule = line(r"^- Every write to the repo goes through .*$")
+        # Assert
+        assert "on every such call when they did" in rule
+
+    def test_the_analyzer_is_spawned_for_small_repos_too(self):
+        # Arrange / Act
+        step = line(r"^2\. \*\*Detect\.\*\* .*$")
+        # Assert
+        assert "whatever the repo's size" in step
+
+    def test_each_output_field_stays_on_one_line(self):
+        # Arrange / Act
+        step = line(r"^8\. \*\*Report\.\*\* .*$")
+        # Assert
+        assert "stays on one line" in step
