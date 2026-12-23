@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "hooks" / "scripts" / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hook_io import dumps, read_stdin, run_main, write_stdout

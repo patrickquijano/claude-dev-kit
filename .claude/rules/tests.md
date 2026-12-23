@@ -7,7 +7,7 @@ paths:
 # Tests
 
 - pytest config is in `pyproject.toml` (importlib mode, `tests/` on `pythonpath`, strict markers and config); the import mode follows the [pytest good practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html).
-- A runtime Python file (`hooks/`, `.claude/hooks/`, `.husky/`, `skills/*/scripts/`, `skills/*/assets/`) has a pytest unit test `test_<file>.py` under `tests/unit/` at the mirrored path, with ≥2 positive and ≥2 negative cases per public function. Load the script with `from support import load_script` (`mod = load_script("skills/<name>/scripts/<file>.py")`).
+- A runtime Python file (`.claude/hooks/`, `.husky/`, `skills/*/scripts/`, `skills/*/assets/`) has a pytest unit test `test_<file>.py` under `tests/unit/` at the mirrored path, with ≥2 positive and ≥2 negative cases per public function. Load the script with `from support import load_script` (`mod = load_script("skills/<name>/scripts/<file>.py")`).
 - Tests that only read Markdown, frontmatter, or workflow text are pytest policy tests under `tests/integration/`.
 - Unit tests do I/O only through stubbed `deps` per `.claude/rules/python.md` and never touch real fs, git, network, or processes: `grep -rn "subprocess\|tempfile\|mkdtemp" tests/unit` stays empty (stub keys named `spawn` are fine).
 - Behavior that needs real I/O (temp git repos, spawned CLIs, stdin→stdout contracts) goes in `tests/integration/` at the mirrored path. Same `# Arrange`, `# Act`, `# Assert` comments, one Act per test, `pytest.mark.parametrize` for table cases, `tmp_path` for temp dirs, no network.

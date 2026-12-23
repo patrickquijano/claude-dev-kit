@@ -3,7 +3,7 @@ import sys
 import pytest
 from support import load_script
 
-mod = load_script("hooks/scripts/lib/hook_io.py")
+mod = load_script(".claude/hooks/lib/hook_io.py")
 
 
 class TestSpawn:

@@ -1,10 +1,10 @@
 # CDK — Claude Dev Kit
 
-Claude Code plugin providing a development kit — skills, custom agents, and hooks — for any framework or language.
+Claude Code plugin providing a development kit — skills and custom agents — for any framework or language.
 
 Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pull requests, reviews, releases) plus skill, README, and CLAUDE.md authoring with scored rubrics, so Claude follows the same conventions in every repository.
 
-> **Status:** pre-1.0 (v0.16.4). This repo changes a lot: skills, agents, and hooks may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
+> **Status:** pre-1.0 (v0.16.4). This repo changes a lot: skills and agents may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 - [Compatibility](#compatibility)
 - [Install](#install)
@@ -18,7 +18,7 @@ Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pu
 ## Compatibility
 
 - [Claude Code](https://code.claude.com/docs) CLI (`claude`).
-- Python 3.12 or newer, with `python3` on `PATH` (on Windows, the Microsoft Store Python provides `python3`; the hooks also accept `python`). Every skill script and the plugin hooks run on the Python standard library alone; a skill with a script checks `python3 --version` first and stops with the reason when Python is missing.
+- Python 3.12 or newer, with `python3` on `PATH` (on Windows, the Microsoft Store Python provides `python3`). Every skill script runs on the Python standard library alone; a skill with a script checks `python3 --version` first and stops with the reason when Python is missing.
 - Git; commit and rebase skills sign commits when signing is configured. `/cdk:setup-git` SSH signing needs Git 2.34+; OpenPGP needs GnuPG.
 - [`glab`](https://gitlab.com/gitlab-org/cli) CLI, authenticated, optional: `/cdk:commit-changes` and `/cdk:rebase-onto` use it to look up GitLab protected branches and merge requests; the GitLab merge request skills and `/cdk:create-gitlab-issue` use it when the GitLab MCP server is not connected.
 - [`gh`](https://cli.github.com/) CLI, authenticated, for the pull request skills, `/cdk:create-github-release`, and `/cdk:create-github-issue` when the GitHub MCP server is not connected; always for the GitHub Projects skills (`/cdk:manage-github-project`, `/cdk:manage-github-project-items`, `/cdk:triage-github-project-items`, `/cdk:refine-github-project-backlog`, `/cdk:report-github-project`), whose token needs the `project` scope for writes (`gh auth refresh -s project`) or `read:project` for read-only runs.
@@ -31,7 +31,7 @@ Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pu
 - `/cdk:build-github-workflow` and `/cdk:build-github-action`: authenticated [`gh`](https://cli.github.com/) optional for action and release lookups; [`actionlint`](https://github.com/rhysd/actionlint) optional for validation; Docker optional for a Docker action's build check.
 - `/cdk:build-gitlab-ci`: authenticated `glab` or a `GITLAB_TOKEN` optional for CI Lint validation; the token is sent only to the host in `GITLAB_HOST`, or to gitlab.com when `origin` is gitlab.com, so set `GITLAB_HOST` for a self-managed instance; falls back to `yamllint` or Python 3 with `yaml`.
 - Cloud sessions such as Claude Project threads (`CLAUDE_CODE_REMOTE=true`): the commit skills continue with unsigned commits, the GitHub PR and issue skills use `gh api` REST rows, and skills that need tag pushes, release writes, GitHub Projects (GraphQL), or user-level settings (`/cdk:push-tags`, `/cdk:create-git-tag`, `/cdk:create-github-release`, the GitHub Projects skills, `/cdk:setup-git`, `/cdk:update-statusline`) stop with a reason. Local sessions are unchanged.
-- Development only: Node.js >=22 with npm, Python 3.12+ with `pip install -r requirements-dev.txt` (`ruff`, `pytest`), `yamllint` and `yamlfmt` on `PATH`; `hadolint` optional (hook lints Dockerfiles when present).
+- Development only: Node.js >=22 with npm, Python 3.12+ with `pip install -r requirements-dev.txt` (`ruff`, `pytest`), `yamllint` and `yamlfmt` on `PATH`.
 
 ## Install
 
@@ -136,27 +136,6 @@ Spawned by skills; not meant for direct use, except `cdk:topic-researcher`.
 | `cdk:speckit-open-items-analyzer` | Find open Spec Kit items and propose fixes per round for `run-spec-kit`.                                                                                                                                                                                                                 |
 | `cdk:topic-researcher`            | Research a topic across 3–6 sources and return cited, reconciled findings; delegate to it directly.                                                                                                                                                                                      |
 | `cdk:codebase-explorer`           | Read-only lookups by `kind` (`locate`, `hypothesis`, `facts`, `leftovers`, `triage`); replaces `Explore`.                                                                                                                                                                                |
-
-### Hooks
-
-| Event                                   | Script                            | Purpose                                                                                                                                                    |
-| --------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PostToolUse` (Write/Edit)              | `hooks/scripts/post_tool_use.py`  | Format, then lint each file Claude edits with the repo's configured tools; failures go back to Claude as context, never blocking.                          |
-| `Stop`                                  | `hooks/scripts/stop.py`           | Format, then lint the whole repo with the same tools, per file type, only when that type's files changed; feeds errors and warnings back to Claude to fix. |
-| `SessionStart`                          | `hooks/scripts/session_start.py`  | Inject today's date and time, plus one line noting project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules`) when the repo has them.                |
-| `SubagentStop` (`cdk:plan-implementer`) | `hooks/scripts/subagent_stop.py`  | Blocks `cdk:plan-implementer` from finishing until its report carries passing `Proof:` exit codes; never blocks twice (when `stop_hook_active` is set).    |
-
-### Hook flow
-
-How the hooks fire across a session:
-
-```mermaid
-flowchart TD
-    A["SessionStart: inject date, time, and an instructions notice"] --> K["PostToolUse on Write or Edit: format, then lint each file"] --> L["Stop: format, then lint the repo per changed file-type group"] --> M{"Errors or warnings left?"}
-    K -.-> S["SubagentStop (cdk:plan-implementer): block until Proof: exit codes pass"]
-    M -- yes --> N["Feed back to Claude"]
-    M -- no --> O["Turn ends"]
-```
 
 ### Example
 

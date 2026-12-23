@@ -1,6 +1,6 @@
-"""I/O helpers shared by every hook entry script: error boundary, stdin, project directory, output objects, subprocess.
+"""I/O helpers shared by the repo hooks: error boundary, stdin, project directory, output objects, subprocess.
 
-Not a CLI; imported by the hook entry scripts, `.claude/hooks/*.py`, and the release scripts.
+Not a CLI; imported by `.claude/hooks/*.py` and the release scripts.
 """
 
 from __future__ import annotations
@@ -45,24 +45,19 @@ def _write_stderr(text: str) -> None:
 class Io:
     """Output channels of the error boundary, replaced by stubs in tests."""
 
-    stdout: Callable[[str], None] = write_stdout
     stderr: Callable[[str], None] = _write_stderr
 
 
 def run_main(fn: Callable[[], int | None], label: str = "hook", fail_code: int = 1, io: Io | None = None) -> int:
     """Entry-script error boundary: run `fn` and return the exit code (its int result, else 0).
 
-    On an error it prints `cdk <label>: <message>` to stderr and returns `fail_code`; `fail_code=0` is not a silent
-    exit: the message goes to stdout as a `systemMessage` JSON instead (Stop hooks).
+    On an error it prints `cdk <label>: <message>` to stderr and returns `fail_code`.
     """
     channels = io or Io()
     try:
         code = fn()
     except Exception as err:
         message = f"cdk {label}: {one_line(err)}"
-        if fail_code == 0:
-            channels.stdout(dumps({"systemMessage": message}) + "\n")
-            return 0
         channels.stderr(message + "\n")
         return fail_code
     return code if isinstance(code, int) and not isinstance(code, bool) else 0
@@ -107,14 +102,9 @@ def project_dir(
     return realpath(next((p for p in first if p), "") or cwd())
 
 
-def context_output(event: str, text: str, extra: Mapping[str, Any] | None = None) -> dict[str, Any]:
-    """Hook output that adds context for Claude, capped at MAX characters; extra top-level fields go in `extra`."""
-    return {**(extra or {}), "hookSpecificOutput": {"hookEventName": event, "additionalContext": text[:MAX]}}
-
-
-def stop_output(system_message: str, reason: str) -> dict[str, Any]:
-    """Stop hook output that continues Claude with `reason` as context; the transcript shows no hook error."""
-    return context_output("Stop", reason, {"systemMessage": system_message})
+def context_output(event: str, text: str) -> dict[str, Any]:
+    """Hook output that adds context for Claude, capped at MAX characters."""
+    return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text[:MAX]}}
 
 
 @dataclass
@@ -133,10 +123,6 @@ class Result:
     @property
     def err(self) -> str:
         return self.stderr.decode("utf-8", errors="replace")
-
-    @property
-    def ok(self) -> bool:
-        return self.error is None and self.status == 0
 
 
 def spawn(

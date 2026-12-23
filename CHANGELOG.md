@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Breaking: remove every plugin hook, leaving only skills and subagents; to keep a behavior below, add your own hook, for example with `/cdk:build-hook`.
+- Sessions no longer receive the date and time line or the "Project instructions found" notice.
+- Files Claude edits are no longer formatted and linted after each edit.
+- Changed file types are no longer formatted and linted across the repository when a turn ends.
+- `cdk:plan-implementer` is no longer blocked from finishing while its `Proof:` exit codes are missing or failing.
+
 ## [0.16.4] - 2026-12-23
 
 ### Added

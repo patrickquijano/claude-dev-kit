@@ -1,15 +1,14 @@
 # cdk — Claude Dev Kit
 
-Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework or language.
+Claude Code plugin (`name: cdk`): skills and subagents for any framework or language.
 
 ## Architecture
 
 - Skills: `skills/<name>/SKILL.md` — workflows invoked by the user or another skill, with `scripts/`, `references/`, and `assets/` beside it.
 - Project skills: `.claude/skills/<name>/SKILL.md` — repo tooling, not shipped; `release-plugin` runs the full release (`.claude/rules/release.md`).
 - Subagents: `agents/` — workers spawned by skills; read-only except the editing agent (`plan-implementer`).
-- Plugin hooks: `hooks/hooks.json` → one entry script per event in `hooks/scripts/`, logic in `hooks/scripts/lib/`. Event behavior and error policy: `.claude/rules/hooks.md`.
 - Tests: pytest for scripts in `tests/unit/` and `tests/integration/`; Markdown and workflow policy tests are pytest too. Rules `.claude/rules/tests.md`, `.claude/rules/python.md`.
-- Project Claude config: the `.claude/settings.json` `PostToolUse` hook runs `claude plugin validate --strict .` (via `.claude/hooks/post_tool_use.py`) after Claude edits a plugin component. `PreToolUse` (`pre_tool_use.py`, matcher `Bash`) gates `git commit`: a header over `.commitlintrc.json` `header-max-length` or a hook, signing, or amend bypass (`--no-verify`, `-n`, `HUSKY=0`, `core.hooksPath`, `commit.gpgsign=false`) exits 2.
+- Project Claude config: the `.claude/settings.json` `PostToolUse` hook runs `claude plugin validate --strict .` (via `.claude/hooks/post_tool_use.py`) after Claude edits a plugin component. `PreToolUse` (`pre_tool_use.py`, matcher `Bash`) gates `git commit`: a header over `.commitlintrc.json` `header-max-length` or a hook, signing, or amend bypass (`--no-verify`, `-n`, `HUSKY=0`, `core.hooksPath`, `commit.gpgsign=false`) exits 2. Shared helpers: `.claude/hooks/lib/hook_io.py`; hook rules and error policy: `.claude/rules/hooks.md`.
 - LSP: the unshipped local marketplace `cdk-lsp-servers` (marksman, yaml-language-server) is a gitignored per-developer folder under `.claude/`, registered in the gitignored `.claude/settings.local.json` (a `directory` source pointing at that folder plus an `enabledPlugins` entry `cdk-lsp-servers@cdk-lsp`); the two servers are brew-installed system tools.
 - Git hooks (Husky): `.husky/` + `.commitlintrc.json` enforce `.claude/rules/git.md`; canonical copies in `skills/setup-husky/assets/`, sync rule in `.claude/rules/git-hooks.md`.
 - CI: `.github/workflows/`: lint, test, and audit on PRs to `main`; the tag and release on every push to `main` (`tag-release.yml` calls `release.yml`, which a `vX.Y.Z` tag push also runs); weekly Dependabot update PRs.
@@ -21,9 +20,6 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 - Test: `npm test` (runs `pytest`); audit: `npm run audit`.
 - Validate plugin: `claude plugin validate --strict .`
 - Test local: `claude --plugin-dir .`
-- Plugin hook smoke test: `echo '{"tool_input":{"file_path":"<abs>"}}' | CLAUDE_PROJECT_DIR=$PWD sh hooks/run-python.sh hooks/scripts/post_tool_use.py`
-- SessionStart hook smoke test: `echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR=$PWD sh hooks/run-python.sh hooks/scripts/session_start.py` (JSON with a `Today is …` line)
-- Repo format-lint hook smoke test: `echo '{}' | CLAUDE_PROJECT_DIR=$PWD sh hooks/run-python.sh hooks/scripts/stop.py` (no output when no covered file changed since its last run)
 - Commit-gate hook smoke test: `echo '{"tool_input":{"command":"git commit -m \"<73-char header>\""}}' | CLAUDE_PROJECT_DIR=$PWD python3 .claude/hooks/pre_tool_use.py` (exit 2 and one stderr line; exit 0 for a header within `.commitlintrc.json` `header-max-length`)
 - Validate hook smoke test: `echo '{"tool_input":{"file_path":"'"$PWD"'/.claude-plugin/plugin.json"}}' | CLAUDE_PROJECT_DIR=$PWD python3 .claude/hooks/post_tool_use.py` (exit 0 and no output when valid)
 

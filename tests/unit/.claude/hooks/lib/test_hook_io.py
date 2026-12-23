@@ -4,16 +4,15 @@ import json
 import pytest
 from support import load_script
 
-mod = load_script("hooks/scripts/lib/hook_io.py")
+mod = load_script(".claude/hooks/lib/hook_io.py")
 
 
 class FakeIo:
     def __init__(self):
-        self.out = []
         self.err = []
 
     def io(self):
-        return mod.Io(self.out.append, self.err.append)
+        return mod.Io(stderr=self.err.append)
 
 
 def boom(message="denied"):
@@ -70,7 +69,7 @@ class TestRunMain:
         # Act
         code = mod.run_main(lambda: 2, io=fake.io())
         # Assert
-        assert (code, fake.out, fake.err) == (2, [], [])
+        assert (code, fake.err) == (2, [])
 
     def test_returns_0_when_fn_returns_nothing(self):
         # Arrange
@@ -86,7 +85,7 @@ class TestRunMain:
         # Act
         code = mod.run_main(boom("denied\nmore"), label="gate", fail_code=2, io=fake.io())
         # Assert
-        assert (code, fake.err, fake.out) == (2, ["cdk gate: denied\n"], [])
+        assert (code, fake.err) == (2, ["cdk gate: denied\n"])
 
     def test_defaults_to_label_hook_and_exit_1(self):
         # Arrange
@@ -95,14 +94,6 @@ class TestRunMain:
         code = mod.run_main(boom("x"), io=fake.io())
         # Assert
         assert (code, fake.err) == (1, ["cdk hook: x\n"])
-
-    def test_fail_code_0_prints_a_system_message_on_stdout_and_nothing_on_stderr(self):
-        # Arrange
-        fake = FakeIo()
-        # Act
-        code = mod.run_main(boom(), label="stop", fail_code=0, io=fake.io())
-        # Assert
-        assert (code, fake.out, fake.err) == (0, ['{"systemMessage":"cdk stop: denied"}\n'], [])
 
 
 class TestReadStdin:
@@ -200,40 +191,17 @@ class TestContextOutput:
         # Assert
         assert result == {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "hi"}}
 
-    def test_puts_extra_fields_before_the_hook_output(self):
-        # Arrange / Act
-        result = mod.context_output("Stop", "hi", {"systemMessage": "m"})
-        # Assert
-        assert list(result) == ["systemMessage", "hookSpecificOutput"]
-
     def test_caps_the_text_at_max(self):
         # Arrange / Act
-        result = mod.context_output("Stop", "x" * (mod.MAX + 5))
+        result = mod.context_output("PostToolUse", "x" * (mod.MAX + 5))
         # Assert
         assert len(result["hookSpecificOutput"]["additionalContext"]) == mod.MAX
 
     def test_keeps_text_at_the_cap_whole(self):
         # Arrange / Act
-        result = mod.context_output("Stop", "é" * mod.MAX)
+        result = mod.context_output("PostToolUse", "é" * mod.MAX)
         # Assert
         assert result["hookSpecificOutput"]["additionalContext"] == "é" * mod.MAX
-
-
-class TestStopOutput:
-    def test_carries_the_system_message_and_the_reason(self):
-        # Arrange / Act
-        result = mod.stop_output("msg", "why")
-        # Assert
-        assert result == {
-            "systemMessage": "msg",
-            "hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": "why"},
-        }
-
-    def test_caps_the_reason(self):
-        # Arrange / Act
-        result = mod.stop_output("m", "y" * 9000)
-        # Assert
-        assert len(result["hookSpecificOutput"]["additionalContext"]) == mod.MAX
 
 
 class TestResult:
@@ -248,12 +216,3 @@ class TestResult:
         result = mod.Result(0, b"\xff")
         # Act / Assert
         assert result.out == "�"
-
-    def test_is_ok_with_status_0_and_no_error(self):
-        # Arrange / Act / Assert
-        assert mod.Result(0).ok is True
-
-    @pytest.mark.parametrize("result", [mod.Result(1), mod.Result(None), mod.Result(0, error=OSError("x"))])
-    def test_is_not_ok_on_a_nonzero_status_or_an_error(self, result):
-        # Arrange / Act / Assert
-        assert result.ok is False
