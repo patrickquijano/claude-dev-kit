@@ -22,7 +22,7 @@ class TestEveryShippedFrontmatterParses:
         # Act
         count = len(found)
         # Assert
-        assert count == 66, f"found {count} skill files"
+        assert count == 68, f"found {count} skill files"
 
     def test_agent_files_are_found(self):
         # Arrange
