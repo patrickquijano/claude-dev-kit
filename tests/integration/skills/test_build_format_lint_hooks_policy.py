@@ -60,3 +60,11 @@ class TestEachHookGoesThroughItsOwnCall:
         step = line(r"^8\. \*\*Report\.\*\* .*$")
         # Assert
         assert "stays on one line" in step
+
+
+class TestTheOldHookIsReplacedNotDoubled:
+    def test_the_need_says_to_update_the_named_handler(self):
+        # Arrange / Act
+        asked = re.search(r"say to update that handler", UPDATE_STEP)
+        # Assert
+        assert asked, "step 3c does not ask build-hook to replace the handler it names"
