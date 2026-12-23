@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:build-workflow-skill` turns a workflow you repeat in the current and past sessions into a skill; it reads the project's local Claude Code transcripts.
 - `/cdk:build-format-lint-hooks` builds project `PostToolUse` and `Stop` hooks that format and lint your files and send lint errors back to Claude.
 
+### Changed
+
+- `/cdk:build-hook` replaces a hook handler your request asks it to update, instead of adding a second one beside it.
+
 ### Removed
 
 - Breaking: remove every plugin hook, leaving only skills and subagents; to keep a behavior below, add your own hook, for example with `/cdk:build-hook`.
@@ -26,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:update-readme` scoring no longer asks you to document values a project generates and saves itself, unless its docs tell you to set them.
 - `/cdk:build-hook` writes a handler path inside the plugin or repo with `${CLAUDE_PLUGIN_ROOT}` or `${CLAUDE_PROJECT_DIR}`, never this machine's absolute path.
 - `/cdk:build-hook` no longer asks which event to use when your request already names one.
+- `/cdk:build-hook` goes on to its smoke run and report after writing the files, instead of ending at the write step.
+- `/cdk:implement-spec` quotes file text from your arguments as written, so a path variable in it is not turned into this machine's path.
 
 ## [0.16.4] - 2026-12-23
 
