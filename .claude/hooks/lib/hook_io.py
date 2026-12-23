@@ -88,9 +88,8 @@ def project_dir(
     env: Mapping[str, str] | None = None,
     cwd: Callable[[], str] = os.getcwd,
     realpath: Callable[[str], str] = _strict_realpath,
-    prefer: str | None = None,
 ) -> str:
-    """Real project directory: CLAUDE_PROJECT_DIR, event cwd, process cwd; `prefer="cwd"` puts the event cwd first.
+    """Real project directory: CLAUDE_PROJECT_DIR, event cwd, process cwd.
 
     Raises FileNotFoundError when the directory does not exist.
     """
@@ -98,8 +97,7 @@ def project_dir(
     value = (data or {}).get("cwd")
     from_input = value if isinstance(value, str) else ""
     from_env = environment.get("CLAUDE_PROJECT_DIR", "")
-    first = [from_input, from_env] if prefer == "cwd" else [from_env, from_input]
-    return realpath(next((p for p in first if p), "") or cwd())
+    return realpath(from_env or from_input or cwd())
 
 
 def context_output(event: str, text: str) -> dict[str, Any]:

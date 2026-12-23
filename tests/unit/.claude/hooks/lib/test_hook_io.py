@@ -138,8 +138,8 @@ class TestReadJsonStdin:
             mod.read_json_stdin(lambda: text)
 
 
-def resolve(data=None, env=None, cwd="/proc/cwd", prefer=None):
-    return mod.project_dir(data, env=env or {}, cwd=lambda: cwd, realpath=lambda p: "real:" + p, prefer=prefer)
+def resolve(data=None, env=None, cwd="/proc/cwd"):
+    return mod.project_dir(data, env=env or {}, cwd=lambda: cwd, realpath=lambda p: "real:" + p)
 
 
 class TestProjectDir:
@@ -152,12 +152,6 @@ class TestProjectDir:
     def test_falls_back_to_the_event_cwd(self):
         # Arrange / Act
         result = resolve({"cwd": "/event"})
-        # Assert
-        assert result == "real:/event"
-
-    def test_prefer_cwd_puts_the_event_cwd_first(self):
-        # Arrange / Act
-        result = resolve({"cwd": "/event"}, {"CLAUDE_PROJECT_DIR": "/env"}, prefer="cwd")
         # Assert
         assert result == "real:/event"
 
