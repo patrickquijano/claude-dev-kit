@@ -1798,3 +1798,16 @@ def test_without_git_no_file_counts_as_the_users_dirty_path():
     assert stated
     assert "no-git snapshot) are the user's" not in skill
     assert "Dirty set is empty beyond" not in skill
+
+
+def test_the_planner_brief_lets_an_approach_name_a_needed_dirty_path():
+    # Arrange
+    spawns = Path(ROOT, "skills/implement-spec/references/spawns.md").read_text(encoding="utf-8")
+    # Act
+    stated = (
+        "the Dirty paths as off-limits, except one the requirement cannot be met without, "
+        "which the approach then names (`--yes`: none)"
+    ) in spawns
+    # Assert
+    assert stated, "the planner can never name a Dirty path, which SKILL.md allows"
+    assert "off-limits to every step" not in spawns
