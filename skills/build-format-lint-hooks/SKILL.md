@@ -113,7 +113,7 @@ Detected: py: Ruff / Ruff; md: Prettier / markdownlint-cli2; sh: none
 Wired: py, md
 Hooks: PostToolUse created, Stop created
 Verified: 8 passed, 0 failed, 0 not run
-Open: uncovered: txt (2), no extension (1); sh: ShellCheck installed only
+Open: uncovered: txt (2), no extension (1); sh: ShellCheck installed only; no test: .claude/hooks/post_tool_use.py; no test: .claude/hooks/stop.py
 Next: review the new hooks when Claude Code asks
 Result: done
 Stopped: none

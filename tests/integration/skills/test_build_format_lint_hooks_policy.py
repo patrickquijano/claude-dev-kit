@@ -153,3 +153,13 @@ def test_a_failing_hook_test_does_not_drop_the_stop_hook():
     # Assert
     assert rule, "a failing test on the first hook ends the run before the second"
     assert "after a failing test the run ends `Result: stopped` with that reason" in skill
+
+
+def test_the_example_lists_each_hook_written_without_a_test():
+    # Arrange
+    skill = SKILL
+    # Act
+    listed = line(r"Open: .*no test: \.claude/hooks/post_tool_use\.py; no test: \.claude/hooks/stop\.py")
+    # Assert
+    assert listed, "the example drops the missing tests that build-hook reports"
+    assert skill.count("no test: .claude/hooks/") == 2
