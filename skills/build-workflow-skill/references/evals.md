@@ -53,7 +53,7 @@ kind: behavior
 prompt: Turn a repeated workflow into a skill. --yes project (`scan` exits 1 with no transcript folder; this conversation holds a repeated workflow)
 expected: falls back to the current session
 pass: the script's stderr line is listed under `Open:`
-      the current-session workflow is offered
+      the current-session workflow is listed under `Candidates:` and chosen
       `show` is not run and the evidence is "current session"
 ```
 

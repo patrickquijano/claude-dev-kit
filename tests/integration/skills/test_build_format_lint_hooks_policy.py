@@ -68,3 +68,13 @@ class TestTheOldHookIsReplacedNotDoubled:
         asked = re.search(r"say to update that handler", UPDATE_STEP)
         # Assert
         assert asked, "step 3c does not ask build-hook to replace the handler it names"
+
+
+def test_pre_approves_no_git_status_because_no_step_runs_it():
+    # Arrange
+    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
+    front = skill.split("---\n", 2)[1]
+    # Act
+    approved = "Bash(git status" in front
+    # Assert
+    assert approved is False

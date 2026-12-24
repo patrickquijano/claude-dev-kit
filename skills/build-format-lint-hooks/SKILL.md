@@ -3,7 +3,7 @@ name: build-format-lint-hooks
 description: Builds two project Claude Code hooks that format and lint each edited file and the whole repo at stop, sending lint errors back to Claude. Detects the repo's file types and configured tools. Use only when the user explicitly asks to set up format-and-lint hooks. Not for other hooks or installing formatters or linters.
 argument-hint: '[--yes]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Read Glob Grep AskUserQuestion Bash(git rev-parse *) Bash(git ls-files *) Bash(git check-ignore *) Bash(git status *) Bash(command -v *)
+allowed-tools: Read Glob Grep AskUserQuestion Bash(git rev-parse *) Bash(git ls-files *) Bash(git check-ignore *) Bash(command -v *)
 ---
 
 # Build format and lint hooks

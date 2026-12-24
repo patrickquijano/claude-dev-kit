@@ -53,3 +53,13 @@ class TestBuildWorkflowSkillPolicy:
 
         # Assert
         assert "`npm run build` is the step `npm:run:build`" in step
+
+
+def test_the_missing_folder_case_expects_the_yes_run_to_choose():
+    # Arrange
+    evals = (ROOT / "skills" / "build-workflow-skill" / "references" / "evals.md").read_text(encoding="utf-8")
+    case = re.search(r"(?ms)^id: missing-folder$.*?^```$", evals).group(0)
+    # Act
+    expected = re.search(r"(?m)^ +the current-session workflow is listed under `Candidates:` and chosen$", case)
+    # Assert
+    assert expected, case
