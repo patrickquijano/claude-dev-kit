@@ -148,3 +148,12 @@ class TestPracticeCandidates:
         unlisted = [name for name in names if not any(source.startswith(name) for source in listed)]
         # Assert
         assert unlisted == []
+
+
+def test_brief_keeps_the_path_variable_out_of_goals_too():
+    # Arrange
+    briefs = (ROOT / "skills" / "build-hook" / "references" / "briefs.md").read_text(encoding="utf-8")
+    # Act
+    stated = "in a goal or its acceptance criterion, a config diff" in briefs
+    # Assert
+    assert stated is True

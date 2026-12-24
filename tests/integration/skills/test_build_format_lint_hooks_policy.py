@@ -78,3 +78,23 @@ def test_pre_approves_no_git_status_because_no_step_runs_it():
     approved = "Bash(git status" in front
     # Assert
     assert approved is False
+
+
+def test_report_step_keeps_its_output_after_a_nested_skill_reports():
+    # Arrange
+    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
+    # Act
+    stated = "A nested skill's report does not replace this one" in skill
+    # Assert
+    assert stated is True
+
+
+def test_a_build_hook_report_after_step_4_does_not_end_the_run():
+    # Arrange
+    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
+    # Act
+    stated = re.search(
+        r"^4\. \*\*PostToolUse hook\.\*\* .*Its report ends step 4 only: go on to step 5\.", skill, re.MULTILINE
+    )
+    # Assert
+    assert stated

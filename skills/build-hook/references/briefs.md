@@ -10,7 +10,7 @@ The text passed to `cdk:implement-spec`. build-hook writes the what; implement-s
 
 Goal: create or update one Claude Code hook: its script (when step 5 chose one) and its config merge, exactly as the step 9 printout shows them.
 
-Placeholders: Claude Code replaces a braced `CLAUDE_*` variable in skill arguments with this session's own paths, so this brief never holds one, in a config diff, a script, or a quoted need. Write `<scope-root>` where the variable goes (such as `<scope-root>/.claude/hooks/<e>.py`) and add this instruction: `<scope-root>` is the braced variable that starts this scope's line in the first block of <absolute path of `scopes.md`, which the caller fills in>; Read that file and write the variable character for character, never a resolved path.
+Placeholders: Claude Code replaces a braced `CLAUDE_*` variable in skill arguments with this session's own paths, so this brief never holds one, in a goal or its acceptance criterion, a config diff, a script, or a quoted need. Write `<scope-root>` where the variable goes (such as `<scope-root>/.claude/hooks/<e>.py`) and add this instruction: `<scope-root>` is the braced variable that starts this scope's line in the first block of <absolute path of `scopes.md`, which the caller fills in>; Read that file and write the variable character for character, never a resolved path.
 
 Write scope: <absolute script path (omit when no script)> <absolute config path>, both resolved per `scopes.md` for the recorded scope (plugin dir, repo root, or the absolute `~/.claude/` path)
 

@@ -47,7 +47,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
 
    c. A hook that exists for that event but is not covered is updated in place, never added beside: name its event and its script path relative to the repo root (no script: its program name) in the step 4 or 5 need, never the handler entry, because Claude Code fills in variables in skill arguments and the entry would no longer match the config; `cdk:build-hook` reads the entry itself. In that need, say to update that handler, so it is replaced. Keep its other logic, make its failures block, and report it as `updated`.
 
-4. **PostToolUse hook.** Invoke the `cdk:build-hook` skill (fallback: run the build-hook skill) with project scope and this need:
+4. **PostToolUse hook.** Invoke the `cdk:build-hook` skill (fallback: run the build-hook skill) with project scope and this need. Its report ends step 4 only: go on to step 5.
 
    - Event `PostToolUse` on the file-editing tools, plus the notebook edit tool when notebooks are present.
    - Format, then lint, the created or edited file with the tool for its type.
@@ -74,7 +74,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
 
    e. A case that cannot run (a tool is missing from the copy) is listed under `Open:` as untested, never as passed.
 
-8. **Report.** Print the Output block, where each field stays on one line with several items separated by semicolons, never as a list. Done when both hooks are covered and every verify case that can run passes; say that hooks load from `.claude/settings.json` and that Claude Code asks the user to review changed hooks. A case still failing after the step 7 rounds → `Result: stopped`, `Stopped: 7: fix cap`; a case that cannot run stays under `Open:` and does not block `done`.
+8. **Report.** A nested skill's report does not replace this one: print this skill's Output block last. In it, each field stays on one line with several items separated by semicolons, never as a list. Done when both hooks are covered and every verify case that can run passes; say that hooks load from `.claude/settings.json` and that Claude Code asks the user to review changed hooks. A case still failing after the step 7 rounds → `Result: stopped`, `Stopped: 7: fix cap`; a case that cannot run stays under `Open:` and does not block `done`.
 
 ## Failure contract
 
