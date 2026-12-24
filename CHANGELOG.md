@@ -43,6 +43,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:implement-spec` writes file contents with Edit or Write, never the shell, so your project's hooks see each change.
 - `/cdk:build-hook --yes` stops with the reason when it would write a script and Python 3.12 or later is missing.
 - `/cdk:implement-spec` outside a git repo no longer treats files it snapshotted as your uncommitted changes.
+- `/cdk:implement-spec` asks before an approach edits a file with uncommitted changes, and never does so under `--yes`.
+- `/cdk:implement-spec` writes no test when its caller says `Tests: none`.
+- `/cdk:implement-spec` lists a goal it cannot prove under `Open:` instead of starting another round.
+- `/cdk:implement-spec` reports `Stopped: 8: round cap` when the last round leaves work unfinished.
+- `/cdk:implement-spec` requires a documented manifest test, type check, or build script even without a `CLAUDE.md` entry.
+- `/cdk:implement-spec` looks for git in the target folder, not only in the working directory.
 
 ## [0.16.4] - 2026-12-23
 
