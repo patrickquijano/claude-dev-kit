@@ -12,6 +12,7 @@ EVALS = ROOT / "evals"
 ADVISORY = EVALS / "build-format-lint-hooks-advisory-hook-updated"
 TRIGGER = EVALS / "build-format-lint-hooks-trigger-explicit"
 LINT_ERRORS = EVALS / "build-format-lint-hooks-lint-errors-return"
+MISSING_TEST = EVALS / "build-hook-tests-not-asked" / "graders" / "open-lists-missing-test.md"
 
 STOP_GRADERS = [
     (TRIGGER / "graders" / "post-before-stop.md", "after"),
@@ -70,6 +71,32 @@ class TestStopNeedLetsGo:
         call = skill_input(args)
         # Act
         found = re.search(pattern, call)
+        # Assert
+        assert bool(found) is expected
+
+
+class TestOpenListsMissingTest:
+    @pytest.mark.parametrize(
+        ("line", "expected"),
+        [
+            ("Open: no test: .claude/hooks/post_tool_use.py (not asked); not tried inside Claude Code", True),
+            ("Open: F1: minor, long output is cut; no test: post_tool_use.py", True),
+            (
+                (
+                    "Open: G1: unverified — no test (exit codes and output rest on code reading; the build-hook smoke "
+                    "run covers them); F1: minor, .claude/hooks/post_tool_use.py:74 — joined output is cut at 300 chars"
+                ),
+                False,
+            ),
+            ("Open: none", False),
+        ],
+        ids=["only-item", "later-item", "nested-unverified-line", "nothing-open"],
+    )
+    def test_matches_only_the_missing_test_item_build_hook_prints(self, line, expected):
+        # Arrange
+        pattern = quoted_value(MISSING_TEST, "pattern")
+        # Act
+        found = re.search(pattern, line, re.MULTILINE)
         # Assert
         assert bool(found) is expected
 
