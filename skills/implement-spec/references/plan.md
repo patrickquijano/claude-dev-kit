@@ -18,7 +18,7 @@ G1: <outcome, one line>
 - Add `Non-goals:` with what the change will not do, one line each.
 - A goal without a checkable criterion → rewrite it or ask in step 3.
 - A gap left after the third clarify batch → `Stopped: 3: needs input`.
-- A caller's `Tests: none` drops the test in `Accept:` and `Edges:`.
+- A `Tests: none` with no exception drops the test in `Accept:` and `Edges:`.
 
 ## Approaches
 
@@ -52,5 +52,5 @@ After the pick, print the plan (restatement, goals with criteria, non-goals, cho
 - Revise only what the unmet criterion or failed check points at: the goals, the approach, or both.
 - Keep met goals as they are; carry over what was learned into the revised card.
 - A revised approach is asked again as above; a `--yes` run takes the recommended one, or the highest total on a close call (see above).
-- Exception to the two bullets above: a caller-fixed approach is never revised, so no ask.
+- Exception: a caller-fixed approach is never revised, so no ask.
 - After the printed plan go to step 5d (plan review), then step 6; never re-run step 5c (the baseline runs once per run).

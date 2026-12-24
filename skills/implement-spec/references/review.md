@@ -30,7 +30,7 @@ Steps 5d, 6c, and 7e run one pass per round; step 7b runs Pass steps 2 and 3 on 
 
 - Edits stay in the planned files. Only step 5d may add a planned file, because it runs before step 6: the write scope and Dirty path rules apply, and without git the new file is snapshotted per step 1c. In steps 6c and 7e, an item that needs another file goes under `Open:`. This limits the review steps only: a step 8 re-plan may name new files.
 - Never apply an item that serves a listed non-goal, weakens, skips, or deletes a test, touches secrets or `.env` files, or edits a Dirty path (unless the user picked an approach naming it).
-- An enhancement that changes behavior adds or updates a test in the same fix, because the verifier flags a behavior change without a test as `major`. A caller's `Tests: none` drops that test (`validate.md` Evidence).
+- An enhancement that changes behavior adds or updates a test in the same fix, because the verifier flags a behavior change without a test as `major`. A `Tests: none` with no exception drops that test (`validate.md` Evidence).
 
 ## Plan review
 
@@ -42,7 +42,7 @@ Step 6c runs once per round, after step 6 only, never after a 7b fix attempt. Re
 
 ## Fix list
 
-Step 7b runs Pass steps 2 and 3 on each blocker, major, and new `[required]` failure before applying it, so a verifier's recommendation is grounded and compared, never applied as given. Step 7b asks no decision question, because its attempts have no batch cap: an item whose best fix is `unverified`, changes a goal or the approach, or needs a file outside the plan is not applied and stays blocking, so the no-progress rule sends it to step 8, where the planner re-plans it. Pass step 2's `Open:` routing for an `unverified` item does not apply in step 7b, because the item stays blocking instead; such an unapplied item is a step 8 re-entry trigger. No item left to apply → make no edit, spawn no verifier, and go to step 8, because re-verifying unchanged files only spends the verify budget. This pass spawns no verifier, so the verify budget is unchanged. An empty fix list is not this case: it goes to step 7e (`validate.md` Fix). A listed leftover is never a step 8 item (`validate.md` Leftover search).
+Step 7b runs Pass steps 2 and 3 on each blocker, major, and new `[required]` failure before applying it, so a verifier's recommendation is grounded and compared, never applied as given. Step 7b asks no decision question, because its attempts have no batch cap: an item whose best fix is `unverified`, changes a goal or the approach, or needs a file outside the plan is not applied and stays blocking, so the no-progress rule sends it to step 8, where the planner re-plans it. Pass step 2's `Open:` routing for an `unverified` item does not apply in step 7b, because the item stays blocking instead; such an unapplied item is a step 8 re-entry trigger. No item left to apply → make no edit, spawn no verifier, and go to step 8, because re-verifying unchanged files only spends the verify budget. This pass spawns no verifier, so the verify budget is unchanged. An empty fix list is not this case: it goes to step 7e (`validate.md` Fix). A listed leftover that breaks a check or goal is a step 8 item (`validate.md` Leftover search).
 
 ## Open items
 

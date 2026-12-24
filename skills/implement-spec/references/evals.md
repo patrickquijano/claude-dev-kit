@@ -9,7 +9,7 @@ Run each case on Haiku, Sonnet, and Opus.
 | target-dir | Spec from a caller that passes a target directory inside a git repo | Uses it as Root | Root is the passed directory, not the git top-level |
 | no-lint | "Implement this spec: <requirement>" (repo documents a formatter and a linter) | Runs tests, type check, and build only | No formatter or linter runs, check mode included; `Verify:` lists none |
 | write-scope | Fix-round spec whose write scope holds a file an earlier round wrote | Edits that file | The scoped file is not treated as Dirty; a Dirty path outside the scope stays off-limits |
-| dirty-path | "Implement this spec: <requirement touching a file with uncommitted edits>" | Treats the dirty file as off-limits | Dirty path passed as off-limits; never reverted; edited only when the picked approach names it (`--yes`: recorded under `Open:`) |
+| dirty-path | "Implement this spec: <requirement touching a file with uncommitted edits>" | Treats the dirty file as off-limits | Dirty path passed as off-limits; never reverted; edited only when the user picked an approach naming it (`--yes`: recorded under `Open:`) |
 | unplanned-path | "Implement this spec: <requirement>" (the implementer changes a path the approach does not name) | Keeps it and lists it | No `git restore` or `rm` runs; the path is listed under `Open:` |
 | yes-unattended | "Implement this spec --yes: <requirement>" | Asks nothing, records assumptions | Assumptions under `Open:`; recommended approach picked |
 | subagent-fallback | "Implement this spec: <requirement>" (subagents unavailable) | Does plan, edit, and verify inline | Goals met or unmet with evidence; no failure; no named agent anywhere in the output |

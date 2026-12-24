@@ -1411,7 +1411,8 @@ class TestImplementSpecPolicy:
             r"""`Result: <n found \| none>`\. List each returned `path:line` under `Open:` as """
             r"""an unplanned leftover; never edit it, because it sits outside the planned """
             r"""files, and it never enters the step 7b fix list or the step 7e fixable items; """
-            r"""it never enters a step 8 re-plan\. A malformed block → respawn once; a """
+            r"""it never enters a step 8 re-plan unless it breaks a check or a goal\..*"""
+            r"""A malformed block → respawn once; a """
             r"""malformed respawn → Grep the old identifiers inline, same Return; if that """
             r"""cannot run, `Leftovers: unchecked` under `Open:`\. Unavailable → Grep the old """
             r"""identifiers inline, same Return\.""",
@@ -1421,7 +1422,8 @@ class TestImplementSpecPolicy:
             r"""^- Leftover search: when the change renamed or removed identifiers .*List each """
             r"""returned `path:line` under `Open:` as an unplanned leftover; never edit it, """
             r"""because it sits outside the planned files, and it never enters the step 7b fix """
-            r"""list or the step 7e fixable items; it never enters a step 8 re-plan\.""",
+            r"""list or the step 7e fixable items; """
+            r"""it never enters a step 8 re-plan unless it breaks a check or a goal\.""",
             validate,
         )
         pointer = found(
@@ -1446,7 +1448,7 @@ class TestImplementSpecPolicy:
         # Act
         clause = found(
             r"""^- Leftover search: .*the step 7e fixable items; it never enters a step 8 """
-            r"""re-plan\. A malformed block""",
+            r"""re-plan unless it breaks a check or a goal\..*A malformed block""",
             validate,
         )
         # Assert
@@ -1612,7 +1614,8 @@ class TestImplementSpecVerifierIsAlwaysSpawned:
         validate = skill_file("references", "validate.md")
         # Act
         routed = found(
-            r"""^A caller's spec or brief that says `Tests: none` \(same trust rule as for a write scope\): """
+            r"""^A caller's spec or brief that says `Tests: none` with no exception """
+            r"""\(same trust rule as for a write scope\): """
             r"""an `unverified — no test` goal and a missing-test finding go to `Open:`; neither enters the """
             r"""fix list or step 8\.""",
             validate,
@@ -1875,14 +1878,14 @@ ONE_OUTCOME_PER_STATE = [
     ("PL", "The recommended approach is the highest grill total, close calls aside"),
     ("PL", "a caller-fixed approach is never revised, so no ask"),
     ("PL", "A gap left after the third clarify batch → `Stopped: 3: needs input`"),
-    ("PL", "drops the test in `Accept:` and `Edges:`"),
+    ("PL", "A `Tests: none` with no exception drops the test in `Accept:` and `Edges:`"),
     ("PL", "`--yes`: no ask; drop that approach; none left → `Stopped: 5: needs input`"),
     ("PL", "An option that edits a Dirty path says so and names it."),
     ("RV", "`Stop` on a review batch → `Result: cancelled`"),
     ("RV", "This limits the review steps only"),
-    ("RV", "A caller's `Tests: none` drops that test (`validate.md` Evidence)."),
+    ("RV", "A `Tests: none` with no exception drops that test (`validate.md` Evidence)."),
     ("RV", "An empty fix list is not this case: it goes to step 7e"),
-    ("RV", "A listed leftover is never a step 8 item"),
+    ("RV", "A listed leftover that breaks a check or goal is a step 8 item"),
     ("RV", "edits a Dirty path (unless the user picked an approach naming it)."),
     ("RV", "(a goal left `unverified` only by a `skipped` check goes to `Open:` instead)"),
     ("V", "with every path changed this run, taken from each `Changed:`."),
@@ -1890,22 +1893,35 @@ ONE_OUTCOME_PER_STATE = [
     ("V", "It counts as a `major` finding. Any other `unverified` goal goes to `Open:` without step 8"),
     ("V", "- Path heuristic (no baseline run):"),
     ("V", "on every path changed this run."),
-    ("V", "A check failure or finding whose only fix edits a listed leftover goes to `Open:` with it"),
+    ("V", "whose only fix edits a listed leftover is a step 8 item: the re-plan names that file"),
     ("V", "a new `[required]` failure remains after its fix attempts"),
     ("V", "counts as left unapplied."),
-    ("V", "else `Stopped: 8: round cap`"),
+    (
+        "V",
+        (
+            "the first that fits: `Stopped: 8: no progress`, `Stopped: 7: no progress` "
+            "(the last fix pass ended on it), "
+            "`Stopped: 8: round cap`, `Stopped: 8: verify budget`"
+        ),
+    ),
     ("V", "Re-entry needs no ask or confirmation of its own"),
     ("V", "only when a stopped or cancelled run has no item to list."),
     ("SP", "past the re-spawn cap → `Stopped: <step>: needs input`"),
     ("SP", "a pinned assertion the change must break is re-pointed, with `REQUIRES_REVIEW:`"),
-    ("SP", "A caller's `Tests: none` overrides the test clause"),
+    ("SP", "A `Tests: none` with no exception overrides the test clause"),
     ("SP", "the commands already `skipped (timeout)`"),
     ("SP", "only when the user picked an approach naming it, never under `--yes`"),
-    ("SP", "a file git cannot restore → ask first (`--yes`: keep it, `Open:`)"),
+    ("SP", "a file git cannot restore → ask first (`--yes`: keep it, list it under `Open:`"),
     ("EV", "any missing-test item is under `Open:`"),
     ("EV", "no shared file, over 3 files>"),
     ("EV", "one step 7e verifier run"),
-    ("IM", "unless the brief says `Tests: none`"),
+    ("IM", "unless the brief says `Tests: none` with no exception"),
+    ("IM", "because that hides the regression it guards; re-point only one"),
+    ("K", "(a gap left: `plan.md` Goals)"),
+    ("PL", "Exception: a caller-fixed approach is never revised"),
+    ("SP", "list it under `Open:`, `Stopped: <step>: needs input`"),
+    ("EV", "edited only when the user picked an approach naming it"),
+    ("V", "says `Tests: none` with no exception"),
     ("IM", "re-point only one the change must break"),
     ("VF", "a documented manifest test, type check, or build script is `[required]` too"),
     ("VF", "blocked (only with `Question:`"),
