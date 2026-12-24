@@ -143,3 +143,13 @@ def test_a_hook_in_local_settings_stops_the_run_before_any_write():
     # Assert
     assert rule, "a second hook can be built beside a local one"
     assert "write nothing" in skill
+
+
+def test_a_failing_hook_test_does_not_drop_the_stop_hook():
+    # Arrange
+    skill = SKILL
+    # Act
+    rule = line(r"- Every write to the repo .*only its `10: fix cap` and `10: hook test failing` stops continue")
+    # Assert
+    assert rule, "a failing test on the first hook ends the run before the second"
+    assert "after a failing test the run ends `Result: stopped` with that reason" in skill
