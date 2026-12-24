@@ -67,8 +67,6 @@ HEREDOC = re.compile(r"""<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s;&|<>()'
 CASE = re.compile(r"(?:[\s({!]|(?:do|then|else|elif|if|while|until|time)\s)*case\s")
 # A shell function header; its name is not a program.
 FUNCTION = re.compile(r"\s*(?:function\s+([\w-]+)(?:\s*\(\s*\))?|([\w-]+)\s*\(\s*\))\s*")
-# `[[ ... ]]` and `(( ... ))`, whose operands would read as programs; `$((` is left to the assignment rule.
-TEST_BLOCK = re.compile(r"(?<![$\w])(?:\[\[.*?\]\]|\(\(.*?\)\))", re.DOTALL)
 # Openers whose contents are never split into parts, each with its closer.
 BLOCKS = (("=(", ")"), ("$((", "))"), ("$(", ")"), ("<(", ")"), (">(", ")"), ("((", "))"), ("[[", "]]"))
 # Programs whose first word names the action, so their repeats can be told apart.
@@ -84,7 +82,21 @@ NESTED = {
 # Options before the subcommand that take the next word as their value, which is never kept.
 VALUE_OPTIONS = {
     "cargo": {"--color", "--config", "-C", "-Z"},
-    "docker": {"--config", "--context", "--host", "--log-level", "-H", "-c", "-l"},
+    "docker": {
+        "--config",
+        "--context",
+        "--env-file",
+        "--file",
+        "--host",
+        "--log-level",
+        "--profile",
+        "--project-name",
+        "-H",
+        "-c",
+        "-f",
+        "-l",
+        "-p",
+    },
     "gh": {"--repo", "-R"},
     "git": {"--git-dir", "--namespace", "--work-tree", "-C", "-c"},
     "make": {"--directory", "--file", "--makefile", "-C", "-f"},
@@ -96,7 +108,7 @@ VALUE_OPTIONS = {
 FLAG_OPTIONS = frozenset(
     {
         "--bare", "--literal-pathspecs", "--no-optional-locks", "--no-pager", "--no-print-directory",
-        "--paginate", "--quiet", "--recursive", "--silent",
+        "--paginate", "--quiet", "--recursive", "--silent", "-r", "-s",
     }
 )  # fmt: skip
 # Lowercase only and short, so a path, a value, or a generated id is never part of a step name.
@@ -142,7 +154,10 @@ _AUTHORIZATION = re.compile(
 )
 _COOKIE = re.compile(r"(\b(?:set-)?cookie[ \t]*:[ \t]*)[^\r\n\"']+", re.IGNORECASE)
 # A password as written: quoted, quoted inside JSON text, or bare.
-_AS_WRITTEN = r"""(?:\\+"[^"\r\n]*"|"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*'|[^\s"';&|]+)"""
+_QUOTED = r"""\\+"[^"\r\n]*"|"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*'"""
+_AS_WRITTEN = rf"""(?:{_QUOTED}|[^\s"';&|]+)"""
+# After `user:` the shell characters belong to the password, so the bare form runs to a space or quote.
+_AFTER_USER = rf"""(?:{_QUOTED}|[^\s"']+)"""
 # `-p` means a password only for these clients; the bounded gap keeps a long line linear.
 _CLIENT_PASSWORD = re.compile(
     r"((?<![\w-])(?:(?:docker|podman)[ \t]+login\b[^\n;&|]{0,200}?[ \t]-p(?:[ \t]+|=)?"
@@ -151,8 +166,8 @@ _CLIENT_PASSWORD = re.compile(
 # `user:password` after `-u`; a numeric `uid:gid` is not a password.
 _USER_FLAG = r"(?<![\w-])(?:-u|--user)(?:[ \t]+|=)"
 # A quoted `user:password` pair, redacted up to its closing quote so a space keeps nothing.
-_QUOTED_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""(\\*["'])[^\s:"'\\]+:)(?!\d+\2)(?:(?!\2)[^\r\n])+(?=\2)""")
-_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""[\"']?[^\s:\"']+:)(?!\d+(?![^\s\"']))""" + _AS_WRITTEN)
+_QUOTED_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""(\\*["'])[^\s:"']+:)(?!\d+\2)(?:(?!\2)[^\r\n])+(?=\2)""")
+_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""[\"']?[^\s:\"']+:)(?!\d+(?![^\s\"']))""" + _AFTER_USER)
 _WORDS = r"(?:key|token|secret|password|passwd|passphrase|credential|[_-](?:pass|pwd)(?![A-Za-z]))"
 _VALUE = r"(?:\\+\"[^\"\r\n]*\"|\"(?:[^\"\\\r\n]|\\.)*\"|'[^'\r\n]*'|\\*[\"'][^\r\n]*|[^\s\"',;&}]+)"
 # A type annotation and a comparison count as the separator, so the value after them is the part replaced.
@@ -354,24 +369,30 @@ def _safe_word(word: str) -> bool:
     return SUBCOMMAND.fullmatch(word) is not None and redact(word) == word
 
 
-def subcommand_of(program: str, words: Iterator[str]) -> str:
-    """Return `:<word>` for a known runner's subcommand, two words for a nested one, else an empty string."""
-    if program not in RUNNERS:
-        return ""
+def _next_word(program: str, words: Iterator[str]) -> str:
+    """Return the next word that is not one of `program`'s options or an option's value."""
     word = next(words, "")
     while word.startswith("-"):
         name, separator, _ = word.partition("=")
         if name in VALUE_OPTIONS.get(program, ()):
             if not separator:
                 next(words, "")
-        elif name not in FLAG_OPTIONS:
+        elif name not in FLAG_OPTIONS and not (program == "make" and name.startswith("-j")):
             break
         word = next(words, "")
+    return word
+
+
+def subcommand_of(program: str, words: Iterator[str]) -> str:
+    """Return `:<word>` for a known runner's subcommand, two words for a nested one, else an empty string."""
+    if program not in RUNNERS:
+        return ""
+    word = _next_word(program, words)
     if not _safe_word(word):
         return ""
     if word not in NESTED.get(program, ()):
         return f":{word}"
-    second = next(words, "")
+    second = _next_word(program, words)
     return f":{word}:{second}" if _safe_word(second) else f":{word}"
 
 
@@ -394,6 +415,7 @@ def split_commands(command: str) -> list[str] | None:
     """Return the parts of a command line joined by `&&`, `;`, or a newline; None when quoting is unbalanced.
 
     Comments and heredoc bodies are dropped, and a quoted string, substitution, or test is never split.
+    A `[[ ]]` or `(( ))` block becomes `true`, so its operands are never read as programs.
     """
     text = command.replace("\\\n", " ")
     parts: list[str] = []
@@ -401,6 +423,8 @@ def split_commands(command: str) -> list[str] | None:
     # The closers still expected, innermost last: a quote, a substitution, or a test.
     open_: list[str] = []
     pending: list[tuple[str, bool]] = []
+    # The outermost test block: how deep `open_` was when it opened, and where its text starts in `part`.
+    test: tuple[int, int] | None = None
     at = 0
 
     def cut() -> None:
@@ -423,10 +447,18 @@ def split_commands(command: str) -> list[str] | None:
             open_.pop()
             part.append(inside)
             at += len(inside)
+            if test and len(open_) == test[0]:
+                part[test[1] :] = ["true"]
+                test = None
             continue
         elif char == "`":
             open_.append("`")
         elif inside == '"':
+            if text.startswith("$((", at):
+                open_.append("))")
+                part.append("$((")
+                at += 3
+                continue
             if text.startswith("$(", at):
                 open_.append(")")
                 part.append("$(")
@@ -442,13 +474,15 @@ def split_commands(command: str) -> list[str] | None:
             part.append("<<<")
             at += 3
             continue
-        elif inside not in ("))", "]]") and (heredoc := HEREDOC.match(text, at)):
+        elif not {"))", "]]"}.intersection(open_) and (heredoc := HEREDOC.match(text, at)):
             word = next(group for group in heredoc.groups()[1:] if group is not None)
             pending.append((word, heredoc.group(1) == "-"))
             part.append(heredoc.group(0))
             at = heredoc.end()
             continue
         elif opener := next((pair for pair in BLOCKS if text.startswith(pair[0], at)), None):
+            if test is None and opener[0] in ("((", "[["):
+                test = (len(open_), len(part))
             open_.append(opener[1])
             part.append(opener[0])
             at += len(opener[0])
@@ -511,7 +545,6 @@ def program_of(command: str) -> str | None:
 
 def _program(command: str) -> str | None:
     """`program_of` for text that `split_commands` already cleaned."""
-    command = TEST_BLOCK.sub("true", command)
     lexer = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True

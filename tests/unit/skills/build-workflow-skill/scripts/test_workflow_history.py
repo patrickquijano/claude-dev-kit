@@ -1822,3 +1822,56 @@ def test_outside_of_treats_a_path_the_disk_cannot_stat_as_outside():
     result = outside({"cwd": "/WORK/app"})
     # Assert
     assert result is True
+
+
+@pytest.mark.parametrize(
+    ("command", "programs"),
+    [
+        ("[[ $v =~ ^[[:digit:]]+hunter2 ]] && npm test", ["$npm:test"]),
+        ("(( (x*(y+1)) > 3 && hunter2 )) && make build", ["$make:build"]),
+        ("[[ $a =~ [[:space:]] && hunter2 == $b ]] && npm test", ["$npm:test"]),
+        ('echo "$((1<<20))"\nnpm test\nmake build', ["$echo", "$npm:test", "$make:build"]),
+        ("x=$(( (1<<20) ))\nnpm test\nmake build", ["$npm:test", "$make:build"]),
+        ("for ((i=0;i<3;i++)); do make build; done", ["$make:build"]),
+    ],
+)
+def test_programs_of_keeps_nested_blocks_and_shifts_out_of_the_steps(command, programs):
+    # Arrange / Act
+    result = mod.programs_of(command)
+    # Assert
+    assert result == programs
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "curl -u 'CORP\\bob:pa&hunter2value' x",
+        "curl -u bob:pa\\&hunter2value x",
+        'curl -u "bob:pa&hunter2value',
+        "curl --user=bob:pa;hunter2value x",
+    ],
+)
+def test_redact_hides_the_whole_password_after_a_shell_character(text):
+    # Arrange / Act
+    result = mod.redact(text)
+    # Assert
+    assert "hunter2value" not in result
+    assert "<redacted>" in result
+
+
+@pytest.mark.parametrize(
+    ("command", "step"),
+    [
+        ("npm -s run build", "$npm:run:build"),
+        ("pnpm -r build", "$pnpm:build"),
+        ("make -j4 build", "$make:build"),
+        ("docker compose -f x.yml up", "$docker:compose:up"),
+        ("docker compose -p myproject up", "$docker:compose:up"),
+        ("npm run -w web build", "$npm:run:build"),
+    ],
+)
+def test_program_of_skips_options_before_either_subcommand_word(command, step):
+    # Arrange / Act
+    result = mod.program_of(command)
+    # Assert
+    assert result == step
