@@ -1614,9 +1614,11 @@ class TestImplementSpecVerifierIsAlwaysSpawned:
         validate = skill_file("references", "validate.md")
         # Act
         routed = found(
-            r"""^A caller's spec or brief that says `Tests: none` with no exception """
+            r"""^A caller's spec or brief that says `Tests: none` """
             r"""\(same trust rule as for a write scope\): """
-            r"""an `unverified — no test` goal and a missing-test finding go to `Open:`; neither enters the """
+            r"""an `unverified — no test` goal and a missing-test finding for a file it does not except """
+            r"""go to `Open:`; """
+            r"""neither enters the """
             r"""fix list or step 8\.""",
             validate,
         )
@@ -1878,12 +1880,12 @@ ONE_OUTCOME_PER_STATE = [
     ("PL", "The recommended approach is the highest grill total, close calls aside"),
     ("PL", "a caller-fixed approach is never revised, so no ask"),
     ("PL", "A gap left after the third clarify batch → `Stopped: 3: needs input`"),
-    ("PL", "A `Tests: none` with no exception drops the test in `Accept:` and `Edges:`"),
+    ("PL", "A caller's `Tests: none` drops the test in `Accept:` and `Edges:` for every file it does not except."),
     ("PL", "`--yes`: no ask; drop that approach; none left → `Stopped: 5: needs input`"),
     ("PL", "An option that edits a Dirty path says so and names it."),
     ("RV", "`Stop` on a review batch → `Result: cancelled`"),
     ("RV", "This limits the review steps only"),
-    ("RV", "A `Tests: none` with no exception drops that test (`validate.md` Evidence)."),
+    ("RV", "A caller's `Tests: none` drops that test for a file it does not except (`validate.md` Evidence)."),
     ("RV", "An empty fix list is not this case: it goes to step 7e"),
     ("RV", "A listed leftover that breaks a check or goal is a step 8 item"),
     ("RV", "edits a Dirty path (unless the user picked an approach naming it)."),
@@ -1893,7 +1895,6 @@ ONE_OUTCOME_PER_STATE = [
     ("V", "It counts as a `major` finding. Any other `unverified` goal goes to `Open:` without step 8"),
     ("V", "- Path heuristic (no baseline run):"),
     ("V", "on every path changed this run."),
-    ("V", "whose only fix edits a listed leftover is a step 8 item: the re-plan names that file"),
     ("V", "a new `[required]` failure remains after its fix attempts"),
     ("V", "counts as left unapplied."),
     (
@@ -1908,20 +1909,34 @@ ONE_OUTCOME_PER_STATE = [
     ("V", "only when a stopped or cancelled run has no item to list."),
     ("SP", "past the re-spawn cap → `Stopped: <step>: needs input`"),
     ("SP", "a pinned assertion the change must break is re-pointed, with `REQUIRES_REVIEW:`"),
-    ("SP", "A `Tests: none` with no exception overrides the test clause"),
+    ("SP", "A caller's `Tests: none` overrides the test clause for every file it does not except"),
     ("SP", "the commands already `skipped (timeout)`"),
     ("SP", "only when the user picked an approach naming it, never under `--yes`"),
-    ("SP", "a file git cannot restore → ask first (`--yes`: keep it, list it under `Open:`"),
     ("EV", "any missing-test item is under `Open:`"),
     ("EV", "no shared file, over 3 files>"),
     ("EV", "one step 7e verifier run"),
-    ("IM", "unless the brief says `Tests: none` with no exception"),
+    ("IM", "unless the brief says `Tests: none` for that file"),
     ("IM", "because that hides the regression it guards; re-point only one"),
     ("K", "(a gap left: `plan.md` Goals)"),
     ("PL", "Exception: a caller-fixed approach is never revised"),
-    ("SP", "list it under `Open:`, `Stopped: <step>: needs input`"),
+    ("SP", "list it under `Open:`, and end with `Stopped: <step>: needs input`"),
     ("EV", "edited only when the user picked an approach naming it"),
-    ("V", "says `Tests: none` with no exception"),
+    ("V", "a missing-test finding for a file it does not except go to `Open:`"),
+    (
+        "V",
+        (
+            "A new `[required]` failure, or a blocker or major finding, "
+            "whose only fix edits a listed leftover is a step 8 item"
+        ),
+    ),
+    ("V", "the re-plan adds that file and keeps the approach"),
+    ("V", "once it is fixed its `Open:` item is dropped"),
+    ("V", "the run ends `Stopped: 8: leftover not editable`, a cap stop for a caller"),
+    ("V", "An input stop (`needs input`) outranks these, then `8: leftover not editable`."),
+    ("V", "(round cap reached, no verify budget, or the round-level stop)"),
+    ("V", "No trigger left → none of these."),
+    ("V", "unless a listed leftover explains it (Leftover search)"),
+    ("SP", "a file git cannot restore, unless this run created it → ask first (declined, or `--yes`:"),
     ("IM", "re-point only one the change must break"),
     ("VF", "a documented manifest test, type check, or build script is `[required]` too"),
     ("VF", "blocked (only with `Question:`"),

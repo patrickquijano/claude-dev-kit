@@ -30,7 +30,7 @@ Steps 5d, 6c, and 7e run one pass per round; step 7b runs Pass steps 2 and 3 on 
 
 - Edits stay in the planned files. Only step 5d may add a planned file, because it runs before step 6: the write scope and Dirty path rules apply, and without git the new file is snapshotted per step 1c. In steps 6c and 7e, an item that needs another file goes under `Open:`. This limits the review steps only: a step 8 re-plan may name new files.
 - Never apply an item that serves a listed non-goal, weakens, skips, or deletes a test, touches secrets or `.env` files, or edits a Dirty path (unless the user picked an approach naming it).
-- An enhancement that changes behavior adds or updates a test in the same fix, because the verifier flags a behavior change without a test as `major`. A `Tests: none` with no exception drops that test (`validate.md` Evidence).
+- An enhancement that changes behavior adds or updates a test in the same fix, because the verifier flags a behavior change without a test as `major`. A caller's `Tests: none` drops that test for a file it does not except (`validate.md` Evidence).
 
 ## Plan review
 

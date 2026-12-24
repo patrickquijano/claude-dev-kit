@@ -18,7 +18,7 @@ G1: <outcome, one line>
 - Add `Non-goals:` with what the change will not do, one line each.
 - A goal without a checkable criterion → rewrite it or ask in step 3.
 - A gap left after the third clarify batch → `Stopped: 3: needs input`.
-- A `Tests: none` with no exception drops the test in `Accept:` and `Edges:`.
+- A caller's `Tests: none` drops the test in `Accept:` and `Edges:` for every file it does not except.
 
 ## Approaches
 
