@@ -58,7 +58,7 @@ A Context value of `<none>` means that read failed or there is no git repo; the 
 
 6. **Implement.** Implement per the spawn rule (Spawn briefs for the implementer).
 
-   6a. **Map.** Map its return: `Changed:` → Output `Files`, `Tests:` → `Tests`, `Deviations:`, `Self-check: unmet`, then run each `Tests:` path per `${CLAUDE_SKILL_DIR}/references/validate.md` Test runners (a nonzero exit → `Open:`); `REQUIRES_REVIEW:` → `Open:` as `review: <path:line>`.
+   6a. **Map.** Map its return: `Changed:` → Output `Files`, `Tests:` → `Tests`, `Deviations:`, `Self-check: unmet` → `Open:`, then run each `Tests:` path per `${CLAUDE_SKILL_DIR}/references/validate.md` Test runners (a nonzero exit → `Open:`); `REQUIRES_REVIEW:` → `Open:` as `review: <path:line>`.
 
    6b. **Change-set check.** Compare `status`, `diff-stat`, and `dirty-diff` (no git: the content snapshot and the root file list) with the baseline; a rename or removal of identifiers also runs the leftover search (Spawn briefs, Explorer): `${CLAUDE_SKILL_DIR}/references/validate.md`.
 

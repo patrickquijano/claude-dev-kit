@@ -1726,3 +1726,33 @@ def test_the_verifier_brief_gives_step_5c_no_subagent_fallback():
     )
     # Assert
     assert stated, "step 5c has two different fallbacks"
+
+
+@pytest.mark.parametrize(
+    "fallback",
+    [
+        "Fallback: a read-only subagent given this brief; none available → do steps 2\u20135 inline",
+        "Fallback: a subagent given this brief; none available → apply the plan inline",
+        (
+            "Fallback: a read-only subagent given this brief (step 5c: the path heuristic); "
+            "none available → do the same inline"
+        ),
+    ],
+    ids=["planner", "implementer", "verifier"],
+)
+def test_a_spawn_brief_falls_back_to_a_subagent_before_inline(fallback):
+    # Arrange
+    text = Path(ROOT, "skills/implement-spec/references/spawns.md").read_text(encoding="utf-8")
+    # Act
+    stated = fallback in text
+    # Assert
+    assert stated, "spawns.md goes inline where SKILL.md spawns a subagent"
+
+
+def test_step_6a_sends_deviations_and_unmet_checks_to_open():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^ +6a\. .*`Deviations:`, `Self-check: unmet` → `Open:`, then""", skill)
+    # Assert
+    assert stated
