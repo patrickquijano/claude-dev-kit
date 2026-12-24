@@ -18,7 +18,7 @@ def section(text, heading):
 
 
 def step(number):
-    return re.search(rf"(?m)^{number}\. \*\*.*$", SKILL).group(0)
+    return re.search(rf"(?m)^{number}\. \*\*.*(?:\n {{4}}.*)*$", SKILL).group(0)
 
 
 class TestTheBriefPassesThePathByReference:
@@ -247,3 +247,21 @@ class TestAMissingHookTestIsReported:
         line = re.search(r"(?m)^Open: no test: \.claude/hooks/post_tool_use\.py \(not asked\)$", output)
         # Assert
         assert line, "the example still shows a script with no test and nothing open"
+
+
+class TestStep10ChecksTheConfigWithoutAScript:
+    def test_the_config_check_is_its_own_bullet(self):
+        # Arrange
+        smoke = step(10)
+        # Act
+        bullet = re.search(r"(?m)^ {4}- \*\*Config check\*\*, with or without a script: ", smoke)
+        # Assert
+        assert bullet, "a run with no script can stop at `skipped` before the config check"
+
+    def test_the_eval_row_asks_for_the_python_form(self):
+        # Arrange
+        evals = (SKILL_DIR / "references" / "evals.md").read_text(encoding="utf-8")
+        # Act
+        row = re.search(r"(?m)^\| ordered-steps \|.*$", evals).group(0)
+        # Assert
+        assert "never `shell=True`" in row
