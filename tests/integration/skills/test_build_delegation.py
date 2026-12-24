@@ -805,6 +805,69 @@ def test_build_hook_runs_every_implement_spec_call_in_a_subagent(pattern):
     assert rule, "a nested implement-spec report can end build-hook's run"
 
 
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        (
+            r"^- Subagent hand-off: every `cdk:implement-spec` call \(steps 6, 7b, 8c, and 9b\) and the step 8b "
+            r"`cdk:audit-skill` call run in a subagent\b"
+        ),
+        r"^- Subagent hand-off: .*one subagent per call, in the foreground, and wait for its return\.",
+        r"^- Subagent hand-off: .*for `cdk:build-skill`, the calling cdk skill, so the brief's `Write scope:` line",
+        r"^- Subagent hand-off: .*the brief, unchanged, with `--yes` first only when the user passed it",
+        r"^- Subagent hand-off: .*`cdk:audit-skill`: `--report-only <absolute target path>`",
+        (
+            r"^- Subagent hand-off: .*return only `cdk:implement-spec`'s `Files:`, `Open:`, `Result:`, and "
+            r"`Stopped:` lines"
+        ),
+        r"^- Subagent hand-off: .*or the whole audit report with its Output block, unchanged\.",
+        (
+            r"^- Subagent hand-off: .*cannot run → return its error line and do nothing else; a return with neither "
+            r"report is the Hard dependencies stop\."
+        ),
+        (
+            r"^- Subagent hand-off: .*A subagent cannot ask the user, so a question it still needs ends "
+            r"`cannot interact`"
+        ),
+        r"^- Subagent hand-off: .*this skill's own questions stay in this session\.",
+        r"^- Subagent hand-off: .*Agent tool unavailable → invoke the skill in this session",
+        r"^- Every write except .*its only subagents are the hand-off ones below and the step 9 per-model eval runs",
+        r"^ +b\. [^\n]*Report-only audits in its own context and never edits\.",
+    ],
+    ids=[
+        "every-call",
+        "foreground",
+        "caller-named",
+        "brief-unchanged",
+        "audit-arguments",
+        "output-fields",
+        "audit-report",
+        "skill-cannot-run",
+        "cannot-ask",
+        "own-questions",
+        "inline-fallback",
+        "spawn-limit",
+        "step-8b",
+    ],
+)
+def test_build_skill_runs_every_nested_skill_call_in_a_subagent(pattern):
+    # Arrange
+    text = _read("build-skill", "SKILL.md")
+    # Act
+    rule = _m(pattern, text)
+    # Assert
+    assert rule, "a nested report can end build-skill's run"
+
+
+def test_build_skill_applies_the_audit_fail_rows_with_no_ask():
+    # Arrange
+    text = _read("build-skill", "SKILL.md")
+    # Act
+    rule = _m(r"^ +c\. At least one Fail row .*→ invoke cdk:implement-spec with no ask\b", text)
+    # Assert
+    assert rule, "step 8c can pause to ask before the fix round"
+
+
 @pytest.mark.parametrize(("skill", "pattern"), CALL_SITES)
 def test_each_call_site_says_the_run_goes_on(skill, pattern):
     # Arrange
