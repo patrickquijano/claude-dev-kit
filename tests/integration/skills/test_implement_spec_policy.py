@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import pytest
 from support import ROOT
@@ -1592,7 +1593,8 @@ class TestImplementSpecVerifierIsAlwaysSpawned:
                 r"""\(Rules, Verifier\)\.$"""
             ),
             (
-                r"""^9\. \*\*Report\.\*\* A run that wrote files and has no step 7 verifier return goes back """
+                r"""^9\. \*\*Report\.\*\* A run about to report `done` that wrote files and has no step 7 verifier """
+                r"""return goes back """
                 r"""to step 7, unless the subagent is unavailable\."""
             ),
         ],
@@ -1651,3 +1653,40 @@ def test_a_second_invocation_spawns_its_own_baseline_verifier():
     )
     # Assert
     assert stated, "a later invocation may still reuse the earlier baseline"
+
+
+def test_a_stop_before_step_7_is_not_sent_back_to_the_verifier():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^- Verifier: .*A stop or a user cancel before step 7 ends the run without it\.""", skill)
+    # Assert
+    assert stated, "a stopped or cancelled run can still be sent to step 7"
+
+
+def test_step_6a_runs_new_test_files_per_the_runner_list():
+    # Arrange
+    skill = skill_md()
+    # Act
+    step = re.search(r"^ +6a\. \*\*Map\.\*\* .*$", skill, M)
+    # Assert
+    assert step is not None, "step 6a missing"
+    assert "references/validate.md` Test runners" in step.group(0)
+
+
+@pytest.mark.parametrize(
+    "runner",
+    [
+        "1. The test command the spec names for it.",
+        "2. The project's documented test command.",
+        "`node --test` for a JavaScript test file only",
+        "`python3 -m unittest discover -s <its folder> -p <its name>` for a Python one",
+    ],
+)
+def test_each_new_test_file_runs_with_its_own_runner(runner):
+    # Arrange
+    text = Path(ROOT, "skills/implement-spec/references/validate.md").read_text(encoding="utf-8")
+    # Act
+    stated = runner in text
+    # Assert
+    assert stated

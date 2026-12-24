@@ -6,6 +6,14 @@ Detail for steps 6–8 (the reviews of steps 6c and 7e are in `review.md`): the 
 
 Spawn the verifier (step 7), with the changed paths from the implementer's `Changed:`.
 
+## Test runners
+
+Step 6a runs each `Tests:` path with the first of these that applies:
+
+1. The test command the spec names for it.
+2. The project's documented test command.
+3. By language: `node --test` for a JavaScript test file only, `python3 -m unittest discover -s <its folder> -p <its name>` for a Python one.
+
 ## Evidence
 
 Map the verifier's return:
