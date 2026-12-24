@@ -11,10 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/cdk:build-workflow-skill` turns a workflow you repeat in the current and past sessions into a skill; it reads the project's local Claude Code transcripts.
 - `/cdk:build-format-lint-hooks` builds project `PostToolUse` and `Stop` hooks that format and lint your files and send lint errors back to Claude.
+- `/cdk:build-hook` writes a unit test for the hook when your request or the project's rules ask for one.
 
 ### Changed
 
 - `/cdk:build-hook` replaces a hook handler your request asks it to update, instead of adding a second one beside it.
+- `/cdk:build-hook` ends as stopped when a hook test you asked for is missing or still fails.
+- `/cdk:build-hook` lists a script it wrote without a test under `Open:`.
 
 ### Removed
 
@@ -32,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:build-hook` no longer asks which event to use when your request already names one.
 - `/cdk:build-hook` goes on to its smoke run and report after writing the files, instead of ending at the write step.
 - `/cdk:implement-spec` quotes file text from your arguments as written, so a path variable in it is not turned into this machine's path.
+- `/cdk:implement-spec` runs its change verifier on every run that writes, including config-only runs and runs another skill started.
+- `/cdk:implement-spec` runs a new test file with a matching test command, instead of always `node --test`.
+- A skill that calls another skill goes on to finish its own steps and report after that skill reports.
+- A skill that calls `/cdk:implement-spec` lists that run's open items in its own report.
+- `/cdk:build-skill` applies every audit finding through `/cdk:implement-spec`, never with its own edit.
 
 ## [0.16.4] - 2026-12-23
 
