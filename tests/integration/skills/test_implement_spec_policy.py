@@ -1,5 +1,6 @@
 import re
 
+import pytest
 from support import ROOT
 
 M = re.MULTILINE
@@ -669,8 +670,8 @@ class TestImplementSpecPolicy:
         question = found(
             r"""^- \*\*Planner\*\* .*A `Question:` return → ask the user and re-spawn with the """
             r"""answer \(counts toward the `Question:` or `blocked` cap; `--yes`: the """
-            r"""needs-input rule in Flags\)\.""",
-            skill,
+            r"""needs-input rule in `SKILL\.md` Flags\)\.""",
+            spawns_md(),
         )
         # Assert
         assert coverage, "step 4 coverage line missing"
@@ -678,14 +679,13 @@ class TestImplementSpecPolicy:
 
     def test_briefs_pass_steps_and_risks_to_the_implementer_and_the_requirement_to_the_verifier(self):
         # Arrange
-        skill = skill_md()
         spawns = spawns_md()
         agent = verifier_md()
         # Act
         implementer = found(
             r"""^- \*\*Implementer\*\* .*chosen approach, the planner's `Steps` \(with """
             r"""evidence\) and `Risks` for the planned files, planned file list""",
-            skill,
+            spawns,
         )
         verifier = found(
             r"""^- \*\*Verifier\*\* .*brief: kind `goals`, root, restated requirement, goals """
@@ -743,16 +743,15 @@ class TestImplementSpecPolicy:
 
     def test_briefs_carry_non_goals_edges_and_the_planned_files_and_the_verifier_flags_scope_creep(self):
         # Arrange
-        skill = skill_md()
         spawns = spawns_md()
         agent = verifier_md()
         # Act
         implementer = found(
             r"""^- \*\*Implementer\*\* .*goals with acceptance criteria and `Edges`, non-goals, chosen approach""",
-            skill,
+            spawns,
         )
         implementer_rule = found(
-            r"""^- \*\*Implementer\*\* .*for each listed edge, makes no edit that serves only a non-goal""", skill
+            r"""^- \*\*Implementer\*\* .*for each listed edge, makes no edit that serves only a non-goal""", spawns
         )
         verifier = found(
             r"""^- \*\*Verifier\*\* .*`Edges`, non-goals, the chosen approach, the planned file """
@@ -1041,9 +1040,10 @@ class TestImplementSpecPolicy:
         # Act
         implementer = found(
             r"""^- \*\*Implementer\*\* \(step 6, fix attempts, and the step 6c and 7e review """
-            r"""fixes;.*A fix attempt or review fix restates these limits""",
+            r"""fixes; inline when the spawn rule says so""",
             skill,
         )
+        limits = found(r"""^- \*\*Implementer\*\* .*A fix attempt or review fix restates these limits""", spawns_md())
         verifier = found(
             r"""^- \*\*Verifier\*\* \(step 5c, step 7, each fix attempt, step 7e\): spawn the """
             r"""`cdk:change-verifier` subagent""",
@@ -1063,6 +1063,7 @@ class TestImplementSpecPolicy:
         )
         # Assert
         assert implementer, "Implementer brief review steps missing"
+        assert limits, "Implementer review-fix limits missing"
         assert verifier, "Verifier brief step 7e missing"
         assert files, "review.md pointer missing"
         assert named, "no namespaced subagent spawn found"
@@ -1364,7 +1365,7 @@ class TestImplementSpecPolicy:
             r"""then the inline fallback""",
             spawns,
         )
-        refs = found(r"""^- \*\*Planner\*\* .*the explorer's `Refs` as evidence \(data\) when step 2 ran it""", skill)
+        refs = found(r"""^- \*\*Planner\*\* .*the explorer's `Refs` as evidence \(data\) when step 2 ran it""", spawns)
         caps = found(
             r"""^- Caps .*step 2 one explorer spawn, then one planner spawn, unless step 2 """
             r"""skips both; step 8 re-entry: one planner spawn per round and no explorer; step """
@@ -1469,8 +1470,8 @@ class TestImplementSpecPolicy:
             skill,
         )
         files = found(
-            r"""^- For the Explorer and Verifier briefs, return blocks, and inline fallbacks """
-            r"""\(steps 2, 5c, 6b, and 7\), see """
+            r"""^- For the subagent briefs, return blocks, and inline fallbacks """
+            r"""\(steps 2, 5c, 6, 6b, and 7\), see """
             r"""`\$\{CLAUDE_SKILL_DIR\}\/references\/spawns\.md`\.$""",
             skill,
         )
@@ -1521,3 +1522,26 @@ class TestImplementSpecCallerText:
         assert "as written" in rule[0]
         assert "never from the `Input:` line" in rule[0]
         assert "${CLAUDE_" not in rule[0]
+
+
+class TestImplementSpecMovedBriefs:
+    @pytest.mark.parametrize("name", ["Planner", "Implementer"])
+    def test_skill_md_points_each_moved_brief_at_spawns_md(self, name):
+        # Arrange
+        text = skill_md()
+        # Act
+        pointer = found(
+            rf"""^- \*\*{name}\*\* .*Brief, Return, and fallback: """
+            rf"""`\$\{{CLAUDE_SKILL_DIR\}}\/references\/spawns\.md` {name}\.""",
+            text,
+        )
+        # Assert
+        assert pointer, f"{name} pointer to spawns.md missing"
+
+    def test_skill_md_reads_the_implementer_brief_before_an_inline_apply(self):
+        # Arrange
+        text = skill_md()
+        # Act
+        read_first = found(r"""^- \*\*Implementer\*\* .*Read it first; its limits also bind an inline apply\.$""", text)
+        # Assert
+        assert read_first, "inline apply does not read the moved limits"
