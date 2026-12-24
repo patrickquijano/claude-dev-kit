@@ -80,3 +80,12 @@ def test_weak_model_rules_are_stated_in_the_skill_body(rule):
     stated = rule in body
     # Assert
     assert stated is True
+
+
+def test_a_failed_scan_lists_its_line_word_for_word():
+    # Arrange
+    text = (ROOT / "skills" / "build-workflow-skill" / "SKILL.md").read_text(encoding="utf-8")
+    # Act
+    stated = "list the script's stderr line under `Open:`, word for word, and keep it there through step 8." in text
+    # Assert
+    assert stated, "the line that names the cause can be paraphrased away"
