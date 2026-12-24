@@ -770,6 +770,41 @@ def test_a_nested_report_never_ends_the_callers_run(skill, pattern):
     assert rule, f"{skill} can leave a nested Output block as the last word"
 
 
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"^- Subagent hand-off: every `cdk:implement-spec` call \(step 9 and each fix round\) runs in a subagent\b",
+        r"^- Subagent hand-off: .*one subagent per call, in the foreground, and wait for its return\.",
+        r"^- Subagent hand-off: .*for `cdk:build-hook`, the calling cdk skill, so the brief's `Write scope:` line",
+        r"^- Subagent hand-off: .*the Spec brief, unchanged, .*\(`--yes` first only when the user passed it\)",
+        r"^- Subagent hand-off: .*return only that Output's `Files:`, `Open:`, `Result:`, and `Stopped:` lines",
+        (
+            r"^- Subagent hand-off: .*A subagent cannot ask the user, so a question it still needs ends "
+            r"`cannot interact`"
+        ),
+        r"^- Subagent hand-off: .*Agent tool unavailable → invoke the skill inline",
+        r"^9\. \*\*Write\.\*\* .*call implement-spec once, through one subagent",
+    ],
+    ids=[
+        "every-call",
+        "foreground",
+        "caller-named",
+        "brief-unchanged",
+        "output-fields",
+        "cannot-ask",
+        "inline-fallback",
+        "write-step",
+    ],
+)
+def test_build_hook_runs_every_implement_spec_call_in_a_subagent(pattern):
+    # Arrange
+    text = _read("build-hook", "SKILL.md")
+    # Act
+    rule = _m(pattern, text)
+    # Assert
+    assert rule, "a nested implement-spec report can end build-hook's run"
+
+
 @pytest.mark.parametrize(("skill", "pattern"), CALL_SITES)
 def test_each_call_site_says_the_run_goes_on(skill, pattern):
     # Arrange
