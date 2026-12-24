@@ -719,3 +719,12 @@ class TestBuildSubagentDependenciesBackupsBatchAndNamespace:
         ]
         # Assert
         assert offenders == []
+
+
+def test_build_skill_never_applies_a_finding_with_its_own_edit():
+    # Arrange
+    text = _read("build-skill", "SKILL.md")
+    # Act
+    rule = _m(r"^- Every write except .*A finding is never fixed with a direct Edit or Write, however small", text)
+    # Assert
+    assert rule
