@@ -304,3 +304,28 @@ class TestARequestedHookTestMustPass:
         ) in report
         # Assert
         assert stated
+
+
+class TestATestFindingGoesThroughTheFixRound:
+    def test_done_allows_a_run_that_wrote_no_script(self):
+        # Arrange
+        report = step(11)
+        # Act
+        stated = "a requested test passed or no script was written" in report
+        # Assert
+        assert stated
+
+    @pytest.mark.parametrize(
+        ("text", "phrase"),
+        [
+            (SKILL, "A step 10 smoke-run crash, config miss, or test finding is fixed only through"),
+            (SKILL, "the missing config entry, or the test command's first failing line"),
+            (BRIEFS, "A missing test file or a run with no test cites its path"),
+        ],
+        ids=["rule", "step", "brief"],
+    )
+    def test_the_fix_round_covers_it(self, text, phrase):
+        # Arrange / Act
+        stated = phrase in text
+        # Assert
+        assert stated
