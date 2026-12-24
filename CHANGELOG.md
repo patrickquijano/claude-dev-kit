@@ -49,8 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:implement-spec` reports `Stopped: 8: round cap` when the last round still has an unmet goal or a blocking finding.
 - `/cdk:implement-spec` requires a documented manifest test, type check, or build script even without a `CLAUDE.md` entry.
 - `/cdk:implement-spec` looks for git in the target folder, not only in the working directory.
-- `/cdk:implement-spec` plans another round when its rename breaks a file outside the plan.
-- `/cdk:implement-spec` asks before deleting a file git cannot restore, and keeps it under `--yes`.
+- `/cdk:implement-spec` plans another round when its rename breaks a file outside the plan, or ends as stopped when it may not edit that file.
+- `/cdk:implement-spec` asks before deleting a file git cannot restore, and keeps it and ends with `needs input` under `--yes`.
 - `/cdk:implement-spec` ends with `needs input` when its clarify batches or question retries run out.
 
 ## [0.16.4] - 2026-12-23
