@@ -1795,7 +1795,7 @@ def test_without_git_no_file_counts_as_the_users_dirty_path():
     # Arrange
     skill = skill_md()
     # Act
-    stated = found(r"""^- Dirty paths \(from Context Status at pre-flight; none without git\) are the user's""", skill)
+    stated = found(r"""^- Dirty paths \(from Root's status at pre-flight; none without git\) are the user's""", skill)
     # Assert
     assert stated
     assert "no-git snapshot) are the user's" not in skill
@@ -1854,3 +1854,90 @@ def test_an_unplanned_path_finding_never_reaches_the_fix_list():
     )
     # Assert
     assert stated, "the finding is major, so it would be fixed by changing a kept path"
+
+
+SWEEP_FILES = {
+    "K": "skills/implement-spec/SKILL.md",
+    "V": "skills/implement-spec/references/validate.md",
+    "RV": "skills/implement-spec/references/review.md",
+    "SP": "skills/implement-spec/references/spawns.md",
+    "PL": "skills/implement-spec/references/plan.md",
+    "EV": "skills/implement-spec/references/evals.md",
+    "IM": "agents/plan-implementer.md",
+    "VF": "agents/change-verifier.md",
+}
+
+ONE_OUTCOME_PER_STATE = [
+    ("K", "the run goes without git only when Root is in none."),
+    ("K", "(from Root's status at pre-flight; none without git)"),
+    ("K", "per fix pass"),
+    ("K", "return from a subagent (not step 5c's) → record"),
+    ("PL", "The recommended approach is the highest grill total, close calls aside"),
+    ("PL", "a caller-fixed approach is never revised, so no ask"),
+    ("PL", "A gap left after the third clarify batch → `Stopped: 3: needs input`"),
+    ("PL", "drops the test in `Accept:` and `Edges:`"),
+    ("PL", "`--yes`: no ask; drop that approach; none left → `Stopped: 5: needs input`"),
+    ("PL", "An option that edits a Dirty path says so and names it."),
+    ("RV", "`Stop` on a review batch → `Result: cancelled`"),
+    ("RV", "This limits the review steps only"),
+    ("RV", "A caller's `Tests: none` drops that test (`validate.md` Evidence)."),
+    ("RV", "An empty fix list is not this case: it goes to step 7e"),
+    ("RV", "A listed leftover is never a step 8 item"),
+    ("RV", "edits a Dirty path (unless the user picked an approach naming it)."),
+    ("RV", "(a goal left `unverified` only by a `skipped` check goes to `Open:` instead)"),
+    ("V", "with every path changed this run, taken from each `Changed:`."),
+    ("V", "A later verifier that passes a failed test drops its `Open:` item."),
+    ("V", "It counts as a `major` finding. Any other `unverified` goal goes to `Open:` without step 8"),
+    ("V", "- Path heuristic (no baseline run):"),
+    ("V", "on every path changed this run."),
+    ("V", "A check failure or finding whose only fix edits a listed leftover goes to `Open:` with it"),
+    ("V", "a new `[required]` failure remains after its fix attempts"),
+    ("V", "counts as left unapplied."),
+    ("V", "else `Stopped: 8: round cap`"),
+    ("V", "Re-entry needs no ask or confirmation of its own"),
+    ("V", "only when a stopped or cancelled run has no item to list."),
+    ("SP", "past the re-spawn cap → `Stopped: <step>: needs input`"),
+    ("SP", "a pinned assertion the change must break is re-pointed, with `REQUIRES_REVIEW:`"),
+    ("SP", "A caller's `Tests: none` overrides the test clause"),
+    ("SP", "the commands already `skipped (timeout)`"),
+    ("SP", "only when the user picked an approach naming it, never under `--yes`"),
+    ("SP", "a file git cannot restore → ask first (`--yes`: keep it, `Open:`)"),
+    ("EV", "any missing-test item is under `Open:`"),
+    ("EV", "no shared file, over 3 files>"),
+    ("EV", "one step 7e verifier run"),
+    ("IM", "unless the brief says `Tests: none`"),
+    ("IM", "re-point only one the change must break"),
+    ("VF", "a documented manifest test, type check, or build script is `[required]` too"),
+    ("VF", "blocked (only with `Question:`"),
+    ("VF", "A command the brief lists as timed out"),
+]
+
+
+@pytest.mark.parametrize(("key", "stated"), ONE_OUTCOME_PER_STATE)
+def test_each_run_state_has_one_stated_outcome(key, stated):
+    # Arrange
+    text = Path(ROOT, SWEEP_FILES[key]).read_text(encoding="utf-8")
+    # Act
+    found_it = stated in text
+    # Assert
+    assert found_it, f"{SWEEP_FILES[key]} leaves this state undefined or contradicted"
+
+
+@pytest.mark.parametrize(
+    ("key", "stale"),
+    [
+        ("K", "there is no git repo; the run goes on without git"),
+        ("K", "per validate pass"),
+        ("V", "Baseline fallback (no baseline run)"),
+        ("V", "runs re-enter without asking"),
+        ("V", "on the new changed paths"),
+        ("VF", "blocked (a required check cannot run)"),
+    ],
+)
+def test_a_contradicted_wording_is_gone(key, stale):
+    # Arrange
+    text = Path(ROOT, SWEEP_FILES[key]).read_text(encoding="utf-8")
+    # Act
+    still_there = stale in text
+    # Assert
+    assert not still_there, f"{SWEEP_FILES[key]} still says: {stale}"

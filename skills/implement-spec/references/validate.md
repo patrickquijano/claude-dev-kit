@@ -4,7 +4,7 @@ Detail for steps 6–8 (the reviews of steps 6c and 7e are in `review.md`): the 
 
 ## Verify
 
-Spawn the verifier (step 7), with the changed paths from the implementer's `Changed:`.
+Spawn the verifier (step 7), with every path changed this run, taken from each `Changed:`.
 
 ## Test runners
 
@@ -14,13 +14,13 @@ Step 6a runs each `Tests:` path with the first of these that applies:
 2. The project's documented test command.
 3. By language: `node --test` for a JavaScript test file only, `python3 -m unittest discover -s <its folder> -p <its name>` for a Python one.
 
-None applies, or `unittest` finds no test (exit 5) → `Open:` as `not run: <path>`, never a failure.
+None applies, or `unittest` finds no test (exit 5) → `Open:` as `not run: <path>`, never a failure. Run a test with `CI=true`; a command that hits the 10-minute cap is `skipped (timeout)` and is never run again. A later verifier that passes a failed test drops its `Open:` item.
 
 ## Evidence
 
 Map the verifier's return:
 
-- `Goals:` → each goal `met`, `unmet`, or `unverified` with its evidence; an `unverified` goal counts as unmet for the Output. An `unverified` goal whose only proof is a `skipped` check goes to `Open:` and does not trigger step 8. An `unverified — no test` goal (code reading only, no test) goes to the fix list as a missing-test item.
+- `Goals:` → each goal `met`, `unmet`, or `unverified` with its evidence; an `unverified` goal counts as unmet for the Output. An `unverified` goal whose only proof is a `skipped` check goes to `Open:` and does not trigger step 8. An `unverified — no test` goal (code reading only, no test) goes to the fix list as a missing-test item. It counts as a `major` finding. Any other `unverified` goal goes to `Open:` without step 8, except the step 7e regression (`review.md` Open items).
 - `Checks:` → the Output `Verify:` line, one entry per command.
 - `Findings:` and failed checks → the fix list below.
 
@@ -38,11 +38,11 @@ Step 5c runs the verifier once per run, before the first edit, and records each 
 - A check that failed at baseline and fails now with every failing test ID present at baseline is pre-existing: list it under `Open:`; it never enters the fix list or step 8.
 - A failing test ID absent at baseline is a regression, wherever it falls in the output: send it to the fix list.
 - No IDs reported (the tool prints none): compare the first failing lines instead (a check that fails now with no new failing lines is pre-existing; new failing lines are a regression) and note the fallback under `Open:`.
-- Baseline fallback (no baseline run): a failure that cites only files this run did not change goes to `Open:` with the evidence.
+- Path heuristic (no baseline run): a failure that cites only files this run did not change goes to `Open:` with the evidence.
 
 ## Fix
 
-- Severity filter: the fix list holds only blocker and major findings plus new failures of `[required]` checks; minor findings go to `Open:` (step 7e may fix them later). Ground and choose each item (`review.md` Fix list), then apply it per the spawn rule in `SKILL.md` (inline, one implementer, or parallel groups). Then spawn a fresh verifier on the new changed paths.
+- Severity filter: the fix list holds only blocker and major findings plus new failures of `[required]` checks; minor findings go to `Open:` (step 7e may fix them later). Ground and choose each item (`review.md` Fix list), then apply it per the spawn rule in `SKILL.md` (inline, one implementer, or parallel groups). Then spawn a fresh verifier on every path changed this run.
 - An empty fix list ends the loop: go to step 7e (`review.md` Open items), no further fix attempt in this pass.
 - No progress: after each re-verify, stop the fix loop when a blocking item repeats from any earlier attempt in this pass (same path and same problem, lines may shift; or the same check with the same first failing line), or when the blocking count did not decrease. The pass ends and goes to step 8, skipping step 7e; if step 8 cannot re-enter, `Stopped: 7: no progress`.
 
@@ -54,16 +54,16 @@ Run after every implementation (step 6, an applied step 6c review, each fix atte
 - A newly changed path that is not planned, or a Dirty path whose diff changed and the picked approach does not name: never revert or remove it (that could drop the user's own edits); keep it and list the path under `Open:`. A verifier finding that only calls it unplanned goes to `Open:` too, never to a fix list or step 8.
 - A changed path outside a passed write scope → the out-of-scope stop in `SKILL.md` Rules, Write scope.
 - No git: also flag any path added or removed outside the snapshot (compare a fresh Glob of the root with the pre-flight root file list), and any path in `Changed:` that was not planned, under `Open:`. Edits to existing unplanned files stay undetected without git; note that under `Open:`.
-- Leftover search: when the change renamed or removed identifiers (API names, keys, options), run it once per round after step 6 (not after a fix attempt): spawn the Explorer of kind `leftovers` (`SKILL.md` `## Spawn briefs`). Brief for `leftovers`: kind `leftovers`, root, the changed file paths, the old identifiers (old API names, stale keys, deprecated options). Return: `Leftovers:` as `- <path>:<line> — <old identifier>`, `Result: <n found | none>`. List each returned `path:line` under `Open:` as an unplanned leftover; never edit it, because it sits outside the planned files, and it never enters the step 7b fix list or the step 7e fixable items; it never enters a step 8 re-plan. A malformed block → respawn once; a malformed respawn → Grep the old identifiers inline, same Return; if that cannot run, `Leftovers: unchecked` under `Open:`. Unavailable → Grep the old identifiers inline, same Return.
+- Leftover search: when the change renamed or removed identifiers (API names, keys, options), run it once per round after step 6 (not after a fix attempt): spawn the Explorer of kind `leftovers` (`SKILL.md` `## Spawn briefs`). Brief for `leftovers`: kind `leftovers`, root, the changed file paths, the old identifiers (old API names, stale keys, deprecated options). Return: `Leftovers:` as `- <path>:<line> — <old identifier>`, `Result: <n found | none>`. List each returned `path:line` under `Open:` as an unplanned leftover; never edit it, because it sits outside the planned files, and it never enters the step 7b fix list or the step 7e fixable items; it never enters a step 8 re-plan. A malformed block → respawn once; a malformed respawn → Grep the old identifiers inline, same Return; if that cannot run, `Leftovers: unchecked` under `Open:`. Unavailable → Grep the old identifiers inline, same Return. A check failure or finding whose only fix edits a listed leftover goes to `Open:` with it, never to a fix list or step 8.
 
 ## Iterate
 
-- Re-enter when a goal is unmet, a check still fails after its fix attempts, or a blocking finding is still open after the fix pass (left unapplied by step 7b, or repeated after its fix attempts), excluding items already routed to `Open:` (pre-existing, skipped, out-of-run, minor): re-spawn the planner with the evidence (`SKILL.md` `## Spawn briefs`), then step 4.
-- Round-level stop: when a round ends with no fewer unmet goals plus blocking items than the previous round, stop with `Stopped: 8: no progress`.
+- Re-enter when a goal is unmet, a new `[required]` failure remains after its fix attempts, or a blocking finding is still open after the fix pass (left unapplied by step 7b, or repeated after its fix attempts), excluding items already routed to `Open:` (pre-existing, skipped, out-of-run, minor): re-spawn the planner with the evidence (`SKILL.md` `## Spawn briefs`), then step 4. A blocker or major first reported by a pass's last re-verify counts as left unapplied.
+- Round-level stop: when a round ends with no fewer unmet goals plus blocking items than the previous round, stop with `Stopped: 8: no progress`. It wins over `7: no progress`. A cap whose own clause names another outcome (a fallback, a next step) takes it, not a stop. A step 8 trigger left at the round cap → `Stopped: 7: no progress` when the last fix pass ended on no progress, else `Stopped: 8: round cap`. No verify budget left → no re-entry edit, `Stopped: 8: verify budget`.
 - The verify budget check runs before every verifier spawn (`Stopped: <step>: verify budget`).
 - Count each re-entry as a round; the cap is in `## Rules`.
-- `--yes` runs re-enter without asking.
+- Re-entry needs no ask or confirmation of its own; step 5's approach ask still applies.
 
 ## Open
 
-List in the Output `Open:` format what step 7e did not fix: unmet goals, failed or skipped checks (a command that timed out is `skipped (timeout)`), minor findings, pre-existing failures, assumptions made under `--yes`, and failures outside this run's files.
+List in the Output `Open:` format what step 7e did not fix: unmet goals, failed or skipped checks (a command that timed out is `skipped (timeout)`), minor findings, pre-existing failures, assumptions made under `--yes`, and failures outside this run's files. Write `Open: not run (…)` only when a stopped or cancelled run has no item to list.
