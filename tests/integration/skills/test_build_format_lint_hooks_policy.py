@@ -2,6 +2,7 @@
 
 import re
 
+import pytest
 from support import ROOT
 
 SKILL = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
@@ -98,3 +99,24 @@ def test_a_build_hook_report_after_step_4_does_not_end_the_run():
     )
     # Assert
     assert stated
+
+
+@pytest.mark.parametrize("number", [4, 5])
+def test_a_hook_need_asks_for_a_test_only_when_tests_were_asked_for(number):
+    # Arrange
+    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
+    need = re.search(rf"(?ms)^{number}\. \*\*.*?(?=^{number + 1}\. \*\*)", skill).group(0)
+    # Act
+    stated = "A test for the script, only when the request or the project's rules ask for hook tests." in need
+    # Assert
+    assert stated is True
+
+
+def test_step_6_no_longer_says_build_hook_writes_no_tests():
+    # Arrange
+    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
+    # Act
+    step = re.search(r"(?m)^6\. \*\*Tests and docs\.\*\* .*$", skill).group(0)
+    # Assert
+    assert "`cdk:build-hook` writes the tests its need asks for (steps 4 and 5) and no docs" in step
+    assert "writes neither" not in step

@@ -157,3 +157,75 @@ def test_brief_keeps_the_path_variable_out_of_goals_too():
     stated = "in a goal or its acceptance criterion, a config diff" in briefs
     # Assert
     assert stated is True
+
+
+class TestHookTestsAreWrittenOnlyWhenAsked:
+    def test_the_rule_names_both_ways_of_asking_and_the_default(self):
+        # Arrange
+        rules = section(SKILL, "Rules")
+        # Act
+        rule = re.search(r"(?m)^- Hook tests: .*$", rules)
+        # Assert
+        assert rule, "Rules has no hook test bullet"
+        assert "the need asks for a test, or the project's rules require one" in rule.group(0)
+        assert "Not asked → no test file" in rule.group(0)
+        assert "no script → no test, listed under `Open:`" in rule.group(0)
+
+    def test_the_write_step_adds_the_test_file_to_its_goals(self):
+        # Arrange / Act
+        write = step(9)
+        # Assert
+        assert "the config merge, and the test file when asked as its goals" in write
+
+    @pytest.mark.parametrize(
+        ("scope", "path"),
+        [
+            ("Plugin", "`<plugin>/tests/hooks/test_<e>.py`"),
+            ("Project", "`<repo>/tests/hooks/test_<e>.py`"),
+            ("User", "`~/.claude/hooks/test_<e>.py`"),
+        ],
+    )
+    def test_each_scope_row_names_its_test_path(self, scope, path):
+        # Arrange
+        row = re.search(rf"(?m)^\| {scope} +\|.*$", SCOPES)
+        # Act
+        stated = row is not None and path in row.group(0)
+        # Assert
+        assert stated is True
+
+    def test_the_re_check_allows_the_projects_own_test_path(self):
+        # Arrange
+        recheck = section(SCOPES, "Re-check before writing")
+        # Act
+        allowed = "a test path may instead follow the project's test rules" in recheck
+        # Assert
+        assert allowed is True
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            "<absolute test path (only when tests were asked)>",
+            "a stdlib `unittest` module, unless the project's rules name another framework",
+            "puts the module in `sys.modules` before `exec_module`",
+            "with stubbed `Deps`, so no real command runs",
+            "`python3 -m unittest discover -s <test dir>`",
+            "Tests not asked: `Tests: none (config files; the step 10 smoke run checks the script)`",
+            "Tests asked: `Tests: the test file goal only`",
+        ],
+    )
+    def test_the_spec_brief_states(self, rule):
+        # Arrange
+        brief = section(BRIEFS, "Spec brief")
+        # Act
+        stated = rule in brief
+        # Assert
+        assert stated is True
+
+    @pytest.mark.parametrize("case", ["tests-asked", "tests-not-asked"])
+    def test_evals_md_has_the_case(self, case):
+        # Arrange
+        evals = (SKILL_DIR / "references" / "evals.md").read_text(encoding="utf-8")
+        # Act
+        row = re.search(rf"(?m)^\| {case} +\|", evals)
+        # Assert
+        assert row, f"no {case} row"
