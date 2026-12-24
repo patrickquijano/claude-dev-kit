@@ -1832,3 +1832,12 @@ def test_a_dirty_path_is_never_edited_without_the_users_pick(path, stated):
     found_it = stated in text
     # Assert
     assert found_it, f"{path} lets a Dirty path be edited unasked"
+
+
+def test_the_verify_budget_scenario_can_reach_the_budget():
+    # Arrange
+    evals = Path(ROOT, "skills/implement-spec/references/evals.md").read_text(encoding="utf-8")
+    # Act
+    reachable = found(r"""^\| verify-budget \|.*blocking count falls after every fix attempt""", evals)
+    # Assert
+    assert reachable, "the no-progress stop fires first"
