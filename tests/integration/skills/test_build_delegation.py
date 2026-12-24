@@ -17,7 +17,10 @@ STOPPED_AUDIT = (
     r"`Stopped: 8: dependency cdk:audit-skill failed`; else go on to step 8c\."
 )
 CALL_SITES = [
-    ("build-skill", r"^6\. \*\*Implement\.\*\* .*Its report ends step 6 only: go on to step 7 unless it stopped\."),
+    (
+        "build-skill",
+        r"^6\. \*\*Implement\.\*\* .*Its report ends step 6 only: go on to step 7 unless 6a, 6d, or 6e ends the run\.",
+    ),
     ("build-skill", r"^10\. \*\*Report\.\*\* Print the Output block last, after any nested skill's report\."),
     ("build-workflow-skill", r"^ {3}a\. .*Its report ends step 7 only: go on to step 8 in the same turn\."),
     ("build-format-lint-hooks", r"^5\. \*\*Stop hook\.\*\* .*Its report ends step 5 only: go on to step 6\."),

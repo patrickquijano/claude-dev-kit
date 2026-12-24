@@ -329,3 +329,14 @@ class TestATestFindingGoesThroughTheFixRound:
         stated = phrase in text
         # Assert
         assert stated
+
+
+def test_a_test_finding_may_be_fixed_in_the_script():
+    # Arrange
+    text = BRIEFS
+    # Act
+    stated = (
+        "runs at least one test and passes with no assertion weakened, because the cause may be in the script"
+    ) in text
+    # Assert
+    assert stated

@@ -172,3 +172,13 @@ def test_the_long_evals_reference_has_a_contents_list():
     head = text.split("\n## Running", 1)[0]
     # Assert
     assert "## Contents\n\n- Running · Headless cases · Cases" in head
+
+
+def test_the_report_step_carries_the_hook_test_stop():
+    # Arrange
+    skill = SKILL
+    # Act
+    rule = line(r"8\. \*\*Report\.\*\* .*A `10: hook test failing` stop that no later `cdk:build-hook` call")
+    # Assert
+    assert rule, "step 8 can report done after a failing hook test"
+    assert "ahead of `7: fix cap`" in skill

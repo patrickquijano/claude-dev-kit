@@ -78,7 +78,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
 
    e. A case that cannot run (a tool is missing from the copy) is listed under `Open:` as untested, never as passed.
 
-8. **Report.** A nested skill's report does not replace this one: print this skill's Output block last. In it, each field stays on one line with several items separated by semicolons, never as a list. Done when both hooks are covered and every verify case that can run passes; say that hooks load from `.claude/settings.json` and that Claude Code asks the user to review changed hooks. A case still failing after the step 7 rounds → `Result: stopped`, `Stopped: 7: fix cap`; a case that cannot run stays under `Open:` and does not block `done`.
+8. **Report.** A nested skill's report does not replace this one: print this skill's Output block last. In it, each field stays on one line with several items separated by semicolons, never as a list. Done when both hooks are covered and every verify case that can run passes; say that hooks load from `.claude/settings.json` and that Claude Code asks the user to review changed hooks. A case still failing after the step 7 rounds → `Result: stopped`, `Stopped: 7: fix cap`; a case that cannot run stays under `Open:` and does not block `done`. A `10: hook test failing` stop that no later `cdk:build-hook` call for that hook cleared → `Result: stopped` with that reason, ahead of `7: fix cap`.
 
 ## Failure contract
 
