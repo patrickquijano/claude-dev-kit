@@ -1932,6 +1932,7 @@ ONE_OUTCOME_PER_STATE = [
     ("V", "the re-plan adds that file and keeps the approach"),
     ("V", "once it is fixed its `Open:` item is dropped"),
     ("V", "the run ends `Stopped: 8: leftover not editable`, a cap stop for a caller"),
+    ("V", "A leftover that breaks a check or goal and that the run may not edit"),
     ("V", "An input stop (`needs input`) outranks these, then `8: leftover not editable`."),
     ("V", "(round cap reached, no verify budget, or the round-level stop)"),
     ("V", "No trigger left → none of these."),
