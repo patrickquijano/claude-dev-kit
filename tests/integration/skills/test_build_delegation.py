@@ -12,6 +12,11 @@ AUDIT_REPORT = (
     r"^8\. \*\*Report\.\*\* Print the Output block\. Called by another skill, it is a return value: "
     r"go on with that skill's next step in the same turn, or with its stop rule when `Result` is `stopped`\."
 )
+BUILD_SKILL_REPORT = (
+    r"^10\. \*\*Report\.\*\* .*Called by another skill, it is a return value and never ends the reply: below it, "
+    r"go on with that skill's next step in the same turn, or with its stop rule when `Result` is `stopped`; "
+    r"that holds after this skill's own questions too\."
+)
 STOPPED_AUDIT = (
     r"^ {3}b\. .*Its report ends step 8b only: a `stopped` audit → `Result: stopped`, "
     r"`Stopped: 8: dependency cdk:audit-skill failed`; else go on to step 8c\."
@@ -758,6 +763,7 @@ def test_build_skill_never_applies_a_finding_with_its_own_edit():
         ("implement-spec", NEXT_STEP),
         ("audit-skill", AUDIT_REPORT),
         ("build-skill", STOPPED_AUDIT),
+        ("build-skill", BUILD_SKILL_REPORT),
         ("build-hook", ONE_LINE_FIELDS),
     ],
 )
@@ -812,7 +818,10 @@ def test_build_hook_runs_every_implement_spec_call_in_a_subagent(pattern):
             r"^- Subagent hand-off: every `cdk:implement-spec` call \(steps 6, 7b, 8c, and 9b\) and the step 8b "
             r"`cdk:audit-skill` call run in a subagent\b"
         ),
-        r"^- Subagent hand-off: .*one subagent per call, in the foreground, and wait for its return\.",
+        (
+            r"^- Subagent hand-off: .*one subagent per call, in the foreground "
+            r"\(`run_in_background: false` where the tool takes it\), and wait for its return\."
+        ),
         r"^- Subagent hand-off: .*for `cdk:build-skill`, the calling cdk skill, so the brief's `Write scope:` line",
         r"^- Subagent hand-off: .*the brief, unchanged, with `--yes` first only when the user passed it",
         r"^- Subagent hand-off: .*`cdk:audit-skill`: `--report-only <absolute target path>`",
