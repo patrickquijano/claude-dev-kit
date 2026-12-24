@@ -152,7 +152,7 @@ def test_a_failing_hook_test_does_not_drop_the_stop_hook():
     rule = line(r"- Every write to the repo .*only its `10: fix cap` and `10: hook test failing` stops continue")
     # Assert
     assert rule, "a failing test on the first hook ends the run before the second"
-    assert "after a failing test the run ends `Result: stopped` with that reason" in skill
+    assert "after a failing test the run ends `Result: stopped` with that reason, unless a later" in skill
 
 
 def test_the_example_lists_each_hook_written_without_a_test():
