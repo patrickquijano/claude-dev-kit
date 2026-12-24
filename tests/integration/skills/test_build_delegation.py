@@ -16,6 +16,12 @@ STOPPED_AUDIT = (
     r"^ {3}b\. .*Its report ends step 8b only: a `stopped` audit → `Result: stopped`, "
     r"`Stopped: 8: dependency cdk:audit-skill failed`; else go on to step 8c\."
 )
+CALL_SITES = [
+    ("build-skill", r"^6\. \*\*Implement\.\*\* .*Its report ends step 6 only: go on to step 7 unless it stopped\."),
+    ("build-skill", r"^10\. \*\*Report\.\*\* Print the Output block last, after any nested skill's report\."),
+    ("build-workflow-skill", r"^ {3}a\. .*Its report ends step 7 only: go on to step 8 in the same turn\."),
+    ("build-format-lint-hooks", r"^5\. \*\*Stop hook\.\*\* .*Its report ends step 5 only: go on to step 6\."),
+]
 ONE_LINE_FIELDS = r"^11\. \*\*Output\.\*\* .*Each field stays on one line, with several items separated by semicolons\."
 
 
@@ -759,3 +765,13 @@ def test_a_nested_report_never_ends_the_callers_run(skill, pattern):
     rule = _m(pattern, text)
     # Assert
     assert rule, f"{skill} can leave a nested Output block as the last word"
+
+
+@pytest.mark.parametrize(("skill", "pattern"), CALL_SITES)
+def test_each_call_site_says_the_run_goes_on(skill, pattern):
+    # Arrange
+    text = _read(skill, "SKILL.md")
+    # Act
+    rule = _m(pattern, text)
+    # Assert
+    assert rule, f"{skill} has a call whose report can end the run"

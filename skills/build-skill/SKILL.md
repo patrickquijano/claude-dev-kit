@@ -67,7 +67,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    a. Print the spec summary.
 
-6. **Implement.** On update and improve, write the backups per Rules first, then invoke `cdk:implement-spec` per Rules with the spec; the build reads the working directory's project instructions first and follows them over these defaults, and the built skill carries the `Project rules:` bullet, because every skill must respect its project.
+6. **Implement.** On update and improve, write the backups per Rules first, then invoke `cdk:implement-spec` per Rules with the spec; the build reads the working directory's project instructions first and follows them over these defaults, and the built skill carries the `Project rules:` bullet, because every skill must respect its project. Its report ends step 6 only: go on to step 7 unless it stopped.
 
    a. A `cdk:implement-spec` that cannot be invoked by a skill, or that still asks an approval question a fixed-approach spec should skip → `Result: stopped`, `Stopped: 6: cdk:implement-spec conflict`; a missing skill is the hard-dependency stop.
 
@@ -119,7 +119,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    d. After the eval loop, when a wording fix was applied, re-audit once with 8b; its Fail rows go to `Open:`.
 
-10. **Report.** Print the Output block.
+10. **Report.** Print the Output block last, after any nested skill's report.
 
 11. **Batch.** A plugin directory with no new-skill purpose runs steps 1–10 once per `skills/*/SKILL.md` per `${CLAUDE_SKILL_DIR}/references/batch.md`.
 

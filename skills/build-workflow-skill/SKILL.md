@@ -55,7 +55,7 @@ A scope word (`user`, `project`, `plugin`) in the input is where the new skill g
 
 7. **Hand off.** Print the record.
 
-   a. Invoke the `cdk:build-skill` skill (fallback: run the build-skill skill) with the record, and with the scope when the input named it. Pass `--yes` only when the user passed it.
+   a. Invoke the `cdk:build-skill` skill (fallback: run the build-skill skill) with the record, and with the scope when the input named it. Pass `--yes` only when the user passed it. Its report ends step 7 only: go on to step 8 in the same turn.
 
    b. Excerpts are passed paraphrased, never copied. Leave out secrets and personal names.
 

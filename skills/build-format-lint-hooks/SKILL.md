@@ -57,7 +57,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
    - Enforce, per the Failure contract below.
    - A test for the script, only when the request or the project's rules ask for hook tests.
 
-5. **Stop hook.** Start only after step 4 finishes, because both edit `.claude/settings.json`. Invoke `cdk:build-hook` again with project scope and this need:
+5. **Stop hook.** Start only after step 4 finishes, because both edit `.claude/settings.json`. Invoke `cdk:build-hook` again with project scope and this need. Its report ends step 5 only: go on to step 6.
 
    - Event `Stop`. Exit without running anything when the input's permission mode is `plan`, because that turn must not change files.
    - Format, then lint, the whole repo: through the repo's own format and lint scripts when it has them, else the configured tools.
