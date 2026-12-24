@@ -1716,3 +1716,109 @@ def test_programs_of_takes_no_argument_element_or_function_name(command, program
     result = mod.programs_of(command)
     # Assert
     assert result == programs
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat <<'END-NOTE'\nhunter2 x\nEND-NOTE\nmake build",
+        'cat <<"END MARK"\nhunter2 x\nEND MARK\nmake build',
+        "cat <<1\nhunter2\n1\nmake build",
+        "cat <<END.1\nhunter2\nEND.1\nmake build",
+    ],
+)
+def test_programs_of_skips_a_heredoc_body_with_any_delimiter(command):
+    # Arrange / Act
+    result = mod.programs_of(command)
+    # Assert
+    assert result == ["$cat", "$make:build"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        'docker login -u me -p "hunter2value" reg.io',
+        "docker login -u me -p 'hunter2value' reg.io",
+        "docker login -phunter2value",
+        'mysql -u root -p"hunter2value" db',
+        'mysqldump -h x -p"hunter2value" db',
+        'docker login -u me -p \\"hunter2value\\" reg.io',
+        'curl -u bob:"hunter2value" x',
+        'curl -u "bob:my hunter2value" x',
+        "curl --user='bob:hunter2value pw' x",
+    ],
+)
+def test_redact_hides_a_quoted_or_attached_password(text):
+    # Arrange / Act
+    result = mod.redact(text)
+    # Assert
+    assert "hunter2value" not in result
+    assert "<redacted>" in result
+
+
+def test_redact_keeps_a_quoted_numeric_user_and_group():
+    # Arrange
+    text = 'docker run -u "1000:1000" img'
+    # Act
+    result = mod.redact(text)
+    # Assert
+    assert result == text
+
+
+@pytest.mark.parametrize(
+    ("command", "step"),
+    [
+        ("git --no-pager log -3", "$git:log"),
+        ("git --no-pager commit -m x", "$git:commit"),
+        ("git --git-dir=/home/dev/x/.git push", "$git:push"),
+        ("git --work-tree /home/dev/private push", "$git:push"),
+        ("npm --prefix web run build", "$npm:run:build"),
+        ("pnpm -C web test", "$pnpm:test"),
+        ("make -C dir build", "$make:build"),
+        ("gh -R o/r pr create", "$gh:pr:create"),
+        ("docker --context prod compose up", "$docker:compose:up"),
+    ],
+)
+def test_program_of_reads_the_subcommand_past_global_options(command, step):
+    # Arrange / Act
+    result = mod.program_of(command)
+    # Assert
+    assert result == step
+
+
+@pytest.mark.parametrize(
+    ("command", "programs"),
+    [
+        ("((i++))\nnpm test", ["$npm:test"]),
+        ("(( count > 0 )) && npm test", ["$npm:test"]),
+        ("[[ $a == x && foo == y ]] && npm test", ["$npm:test"]),
+        ("if (( n )); then make build; fi", ["$make:build"]),
+    ],
+)
+def test_programs_of_takes_no_operand_of_a_test_or_arithmetic_block(command, programs):
+    # Arrange / Act
+    result = mod.programs_of(command)
+    # Assert
+    assert result == programs
+
+
+@pytest.mark.parametrize(("same", "is_outside"), [(True, False), (False, True)])
+def test_outside_of_asks_the_disk_when_only_the_case_differs(same, is_outside):
+    # Arrange
+    outside = mod.outside_of("/work/app", lambda path: path, lambda first, second: same)
+    # Act
+    result = outside({"cwd": "/Work/App/sub"})
+    # Assert
+    assert result is is_outside
+
+
+def test_outside_of_treats_a_path_the_disk_cannot_stat_as_outside():
+    # Arrange
+    def missing(first, second):
+        raise FileNotFoundError(first)
+
+    outside = mod.outside_of("/work/app", lambda path: path, missing)
+    # Act
+    result = outside({"cwd": "/WORK/app"})
+    # Assert
+    assert result is True

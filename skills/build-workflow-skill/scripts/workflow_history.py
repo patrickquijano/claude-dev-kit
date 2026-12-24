@@ -62,11 +62,13 @@ SETUP_BUILTINS = frozenset(
 # Shell keywords after which the program, if any, comes next.
 KEYWORDS = frozenset({"!", "do", "done", "elif", "else", "fi", "if", "then", "time", "until", "while"})
 # A heredoc opener; the word may be quoted, and `<<-` also strips leading tabs from the closing line.
-HEREDOC = re.compile(r"<<(-?)[ \t]*(['\"]?)\\?([A-Za-z_]\w*)\2")
+HEREDOC = re.compile(r"""<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s;&|<>()'"`\\]+))""")
 # `case` in command position, whose patterns would read as programs.
 CASE = re.compile(r"(?:[\s({!]|(?:do|then|else|elif|if|while|until|time)\s)*case\s")
 # A shell function header; its name is not a program.
 FUNCTION = re.compile(r"\s*(?:function\s+([\w-]+)(?:\s*\(\s*\))?|([\w-]+)\s*\(\s*\))\s*")
+# `[[ ... ]]` and `(( ... ))`, whose operands would read as programs; `$((` is left to the assignment rule.
+TEST_BLOCK = re.compile(r"(?<![$\w])(?:\[\[.*?\]\]|\(\(.*?\)\))", re.DOTALL)
 # Openers whose contents are never split into parts, each with its closer.
 BLOCKS = (("=(", ")"), ("$((", "))"), ("$(", ")"), ("<(", ")"), (">(", ")"), ("((", "))"), ("[[", "]]"))
 # Programs whose first word names the action, so their repeats can be told apart.
@@ -79,6 +81,24 @@ NESTED = {
     "pnpm": {"run"},
     "yarn": {"run"},
 }
+# Options before the subcommand that take the next word as their value, which is never kept.
+VALUE_OPTIONS = {
+    "cargo": {"--color", "--config", "-C", "-Z"},
+    "docker": {"--config", "--context", "--host", "--log-level", "-H", "-c", "-l"},
+    "gh": {"--repo", "-R"},
+    "git": {"--git-dir", "--namespace", "--work-tree", "-C", "-c"},
+    "make": {"--directory", "--file", "--makefile", "-C", "-f"},
+    "npm": {"--prefix", "--workspace", "-C", "-w"},
+    "pnpm": {"--dir", "--filter", "-C", "-F"},
+    "yarn": {"--cwd"},
+}
+# Options before the subcommand that stand alone; any other one leaves the runner unnamed past the program.
+FLAG_OPTIONS = frozenset(
+    {
+        "--bare", "--literal-pathspecs", "--no-optional-locks", "--no-pager", "--no-print-directory",
+        "--paginate", "--quiet", "--recursive", "--silent",
+    }
+)  # fmt: skip
 # Lowercase only and short, so a path, a value, or a generated id is never part of a step name.
 SUBCOMMAND = re.compile(r"[a-z][a-z0-9_.:-]{0,31}")
 # Calls that only look, like the utilities below.
@@ -121,13 +141,18 @@ _AUTHORIZATION = re.compile(
     r"(\bauthorization[\"']?\s*[:=]\s*[\"']?(?:basic|token|apikey|bot)\s+)[A-Za-z0-9._~+/=-]{8,}", re.IGNORECASE
 )
 _COOKIE = re.compile(r"(\b(?:set-)?cookie[ \t]*:[ \t]*)[^\r\n\"']+", re.IGNORECASE)
+# A password as written: quoted, quoted inside JSON text, or bare.
+_AS_WRITTEN = r"""(?:\\+"[^"\r\n]*"|"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*'|[^\s"';&|]+)"""
 # `-p` means a password only for these clients; the bounded gap keeps a long line linear.
 _CLIENT_PASSWORD = re.compile(
-    r"((?<![\w-])(?:(?:docker|podman)[ \t]+login\b[^\n;&|]{0,200}?[ \t]-p(?:[ \t]+|=)"
-    r"|(?:mysql|mysqldump|mariadb)\b[^\n;&|]{0,200}?[ \t]-p(?=[^\s=])))[^\s\"';&|]+"
+    r"((?<![\w-])(?:(?:docker|podman)[ \t]+login\b[^\n;&|]{0,200}?[ \t]-p(?:[ \t]+|=)?"
+    r"|(?:mysql|mysqldump|mariadb)\b[^\n;&|]{0,200}?[ \t]-p(?=[^\s=])))" + _AS_WRITTEN
 )
 # `user:password` after `-u`; a numeric `uid:gid` is not a password.
-_USER_PASSWORD = re.compile(r"((?<![\w-])(?:-u|--user)(?:[ \t]+|=)[\"']?[^\s:\"']+:)(?!\d+(?![^\s\"']))[^\s\"']+")
+_USER_FLAG = r"(?<![\w-])(?:-u|--user)(?:[ \t]+|=)"
+# A quoted `user:password` pair, redacted up to its closing quote so a space keeps nothing.
+_QUOTED_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""(\\*["'])[^\s:"'\\]+:)(?!\d+\2)(?:(?!\2)[^\r\n])+(?=\2)""")
+_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""[\"']?[^\s:\"']+:)(?!\d+(?![^\s\"']))""" + _AS_WRITTEN)
 _WORDS = r"(?:key|token|secret|password|passwd|passphrase|credential|[_-](?:pass|pwd)(?![A-Za-z]))"
 _VALUE = r"(?:\\+\"[^\"\r\n]*\"|\"(?:[^\"\\\r\n]|\\.)*\"|'[^'\r\n]*'|\\*[\"'][^\r\n]*|[^\s\"',;&}]+)"
 # A type annotation and a comparison count as the separator, so the value after them is the part replaced.
@@ -194,6 +219,7 @@ class Deps:
     read_lines: Callable[[str], Iterable[str]]
     log: Callable[[str], None]
     error: Callable[[str], None]
+    samefile: Callable[[str, str], bool] = os.path.samefile
 
 
 def _read_lines(path: str) -> Iterator[str]:
@@ -213,6 +239,7 @@ def real_deps() -> Deps:
         exists=os.path.exists,
         list_dir=os.listdir,
         realpath=os.path.realpath,
+        samefile=os.path.samefile,
         read_lines=_read_lines,
         log=print,
         error=_error_line,
@@ -254,7 +281,9 @@ def parse_line(line: str) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
-def outside_of(root: str, realpath: Callable[[str], str]) -> Callable[[Mapping[str, Any]], bool]:
+def outside_of(
+    root: str, realpath: Callable[[str], str], samefile: Callable[[str, str], bool] = os.path.samefile
+) -> Callable[[Mapping[str, Any]], bool]:
     """Return a test for a record whose `cwd` is outside `root`; a record without a `cwd` is inside.
 
     Two directories can share one transcript folder name, such as `foo.bar` and `foo-bar`.
@@ -262,13 +291,23 @@ def outside_of(root: str, realpath: Callable[[str], str]) -> Callable[[Mapping[s
     base = os.path.normcase(realpath(root))
     seen: dict[str, bool] = {}
 
+    def differs_in_case_only(path: str) -> bool:
+        head, tail = path[: len(base)], path[len(base) :]
+        if head.lower() != base.lower() or (tail and not tail.startswith(os.sep) and not base.endswith(os.sep)):
+            return False
+        try:
+            return samefile(head, base)
+        except OSError:
+            return False
+
     def outside(record: Mapping[str, Any]) -> bool:
         cwd = record.get("cwd")
         if not isinstance(cwd, str):
             return False
         if cwd not in seen:
             path = os.path.normcase(realpath(cwd))
-            seen[cwd] = path != base and not path.startswith(base.rstrip(os.sep) + os.sep)
+            inside = path == base or path.startswith(base.rstrip(os.sep) + os.sep) or differs_in_case_only(path)
+            seen[cwd] = not inside
         return seen[cwd]
 
     return outside
@@ -320,9 +359,13 @@ def subcommand_of(program: str, words: Iterator[str]) -> str:
     if program not in RUNNERS:
         return ""
     word = next(words, "")
-    # git's `-C <dir>` and `-c <key=value>` come before the subcommand; their values are never kept.
-    while program == "git" and word in ("-C", "-c"):
-        next(words, "")
+    while word.startswith("-"):
+        name, separator, _ = word.partition("=")
+        if name in VALUE_OPTIONS.get(program, ()):
+            if not separator:
+                next(words, "")
+        elif name not in FLAG_OPTIONS:
+            break
         word = next(words, "")
     if not _safe_word(word):
         return ""
@@ -400,7 +443,8 @@ def split_commands(command: str) -> list[str] | None:
             at += 3
             continue
         elif inside not in ("))", "]]") and (heredoc := HEREDOC.match(text, at)):
-            pending.append((heredoc.group(3), heredoc.group(1) == "-"))
+            word = next(group for group in heredoc.groups()[1:] if group is not None)
+            pending.append((word, heredoc.group(1) == "-"))
             part.append(heredoc.group(0))
             at = heredoc.end()
             continue
@@ -467,6 +511,7 @@ def program_of(command: str) -> str | None:
 
 def _program(command: str) -> str | None:
     """`program_of` for text that `split_commands` already cleaned."""
+    command = TEST_BLOCK.sub("true", command)
     lexer = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -701,6 +746,7 @@ def redact(text: str) -> str:
     text = _AUTHORIZATION.sub(rf"\1{REDACTED}", text)
     text = _COOKIE.sub(rf"\1{REDACTED}", text)
     text = _CLIENT_PASSWORD.sub(rf"\1{REDACTED}", text)
+    text = _QUOTED_USER_PASSWORD.sub(rf"\1{REDACTED}", text)
     text = _USER_PASSWORD.sub(rf"\1{REDACTED}", text)
     text = _URL_LOGIN.sub(rf"\1{REDACTED}@", text)
     text = _ASSIGNED.sub(rf"\1{REDACTED}", text)
@@ -991,7 +1037,7 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     try:
         folder, directory = find_project(d)
         files = transcripts(folder, d)
-        outside = outside_of(directory, d.realpath)
+        outside = outside_of(directory, d.realpath, d.samefile)
         if args.command == "scan":
             past = [item for item in files if item[0] != args.exclude_session]
             result = scan(load_sessions(past, d, outside), args.min_sessions, args.contains)
