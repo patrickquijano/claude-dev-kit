@@ -182,3 +182,20 @@ def test_the_report_step_carries_the_hook_test_stop():
     # Assert
     assert rule, "step 8 can report done after a failing hook test"
     assert "ahead of `7: fix cap`" in skill
+
+
+@pytest.mark.parametrize(
+    "bullet",
+    [
+        r"   - Smoke run: the sample file path names no existing file, so it cannot reformat one",
+        r"   - Smoke run: the sample input has permission mode `plan`, so it cannot reformat the working tree",
+    ],
+    ids=["post-tool-use", "stop"],
+)
+def test_a_nested_smoke_run_cannot_reformat_the_users_files(bullet):
+    # Arrange
+    pattern = bullet
+    # Act
+    stated = line(pattern)
+    # Assert
+    assert stated, "cdk:build-hook runs the new hook once against the real repo"

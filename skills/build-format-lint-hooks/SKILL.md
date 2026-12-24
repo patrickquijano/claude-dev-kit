@@ -56,6 +56,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
    - Skip a file that is outside the repo (symlinks resolved), gitignored, or missing.
    - Enforce, per the Failure contract below.
    - A test for the script, only when the request or the project's rules ask for hook tests.
+   - Smoke run: the sample file path names no existing file, so it cannot reformat one.
 
 5. **Stop hook.** Start only after step 4 finishes, because both edit `.claude/settings.json`. Invoke `cdk:build-hook` again with project scope and this need. Its report ends step 5 only: go on to step 6.
 
@@ -63,6 +64,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
    - Format, then lint, the whole repo: through the repo's own format and lint scripts when it has them, else the configured tools.
    - Enforce, per the Failure contract below, including the second-stop rule.
    - A test for the script, only when the request or the project's rules ask for hook tests.
+   - Smoke run: the sample input has permission mode `plan`, so it cannot reformat the working tree.
 
 6. **Tests and docs.** `cdk:build-hook` writes the tests its need asks for (steps 4 and 5) and no docs. Only when the project's rules require docs, or a test for a hook this run kept as it was, invoke the `cdk:implement-spec` skill (fallback: run the implement-spec skill) for those files.
 
