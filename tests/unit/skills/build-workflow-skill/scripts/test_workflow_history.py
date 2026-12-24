@@ -1500,3 +1500,140 @@ class TestSubcommandSteps:
         found = mod.has_step(("$git:commit", "cdk:build-skill"), asked)
         # Assert
         assert not found
+
+
+def chained(command="make build && make smoke", call_id="t1", **extra):
+    block = {"type": "tool_use", "id": call_id, "name": "Bash", "input": {"command": command}}
+    return {"type": "assistant", "message": {"content": [block]}, **extra}
+
+
+HEREDOC_COMMIT = 'git commit -m "$(cat <<\'EOF\'\nsay \\"hi\\"; hunter2\nEOF\n)"'
+
+
+class TestSplitCommands:
+    @pytest.mark.parametrize(
+        ("command", "parts"),
+        [
+            ("make build && make smoke", ["make build", "make smoke"]),
+            ("make build; make smoke", ["make build", "make smoke"]),
+            ("make build\nmake smoke\n", ["make build", "make smoke"]),
+            ("make build &&\nmake smoke", ["make build", "make smoke"]),
+            ("make build || make clean", ["make build || make clean"]),
+            ("make build |\ntee out", ["make build |\ntee out"]),
+            ("echo 'a; b && c' && make build", ["echo 'a; b && c'", "make build"]),
+            ("echo $(date; id) && make build", ["echo $(date; id)", "make build"]),
+            ("echo `date; id`; make build", ["echo `date; id`", "make build"]),
+            ("make build # then; hunter2", ["make build"]),
+            ("cat <<EOF\nhunter2; x\nEOF\nmake build", ["cat <<EOF", "make build"]),
+            ("cat <<-'END' >f\n\thunter2\n\tEND\nmake build", ["cat <<-'END' >f", "make build"]),
+            ("cat <<< hunter2; make build", ["cat <<< hunter2", "make build"]),
+            ("cat <<EOF\nmake smoke", ["cat <<EOF"]),
+            (HEREDOC_COMMIT, ["git commit -m \"$(cat <<'EOF'\n)\""]),
+        ],
+    )
+    def test_splits_top_level_parts_without_heredoc_bodies_or_comments(self, command, parts):
+        # Arrange / Act
+        result = mod.split_commands(command)
+        # Assert
+        assert result == parts
+
+    @pytest.mark.parametrize("command", ['echo "open', "echo 'open", "echo $(date", "echo `date"])
+    def test_returns_none_for_unbalanced_quoting(self, command):
+        # Arrange / Act
+        result = mod.split_commands(command)
+        # Assert
+        assert result is None
+
+    @pytest.mark.parametrize("command", ["", "  \n ; && ", "# only a comment"])
+    def test_returns_no_parts_for_nothing_to_run(self, command):
+        # Arrange / Act
+        result = mod.split_commands(command)
+        # Assert
+        assert result == []
+
+
+class TestProgramsOf:
+    @pytest.mark.parametrize(
+        ("command", "programs"),
+        [
+            ("make build && make smoke", ["$make:build", "$make:smoke"]),
+            ("cd app && make build", ["$make:build"]),
+            ("(cd app && make build) && make smoke", ["$make:build", "$make:smoke"]),
+            ("if test -f x; then make build; fi", ["$test", "$make:build"]),
+            ("VERSION=$(cat v); docker build .", ["$docker:build"]),
+            ("git commit -m 'x && y' && git push", ["$git:commit", "$git:push"]),
+            (HEREDOC_COMMIT + " && git push", ["$git:commit", "$git:push"]),
+            ("make build | tee out", ["$make:build"]),
+        ],
+    )
+    def test_names_the_program_of_each_part(self, command, programs):
+        # Arrange / Act
+        result = mod.programs_of(command)
+        # Assert
+        assert result == programs
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "",
+            "cd src",
+            '"unbalanced',
+            "case $x in a) make build;; b) deploy;; esac",
+            "make build && case x in a) deploy;; esac",
+            "for f in a; do case $f in a) deploy;; esac; done",
+        ],
+    )
+    def test_names_nothing_it_cannot_read_safely(self, command):
+        # Arrange / Act
+        result = mod.programs_of(command)
+        # Assert
+        assert result == []
+
+
+class TestChainedSteps:
+    def test_gives_one_step_per_part_with_distinct_keys(self):
+        # Arrange
+        record = chained("make build && cat x && make smoke")
+        # Act
+        result = mod.entry_calls(record)
+        # Assert
+        assert [(call.name, call.key) for call in result] == [("$make:build", "t1"), ("$make:smoke", "t1#1")]
+
+    def test_scan_finds_a_workflow_that_ran_as_one_call(self):
+        # Arrange
+        sessions = [session(sid, chained(call_id=sid)) for sid in ("a", "b", "c")]
+        # Act
+        result = mod.scan(sessions, 3, None)
+        # Assert
+        assert [(c["steps"], c["sessions"]) for c in result["candidates"]] == [(["$make:build", "$make:smoke"], 3)]
+
+    def test_show_finds_every_step_of_one_call(self):
+        # Arrange
+        command = "make build && make smoke && make build"
+        deps, out, _err, _reads = make_deps({transcript("s"): jsonl(user("go"), chained(command), say("ok"))})
+        # Act
+        code = mod.main(["show", "--steps", "$make:build,$make:smoke,$make:build"], deps)
+        # Assert
+        steps = json.loads(out[0])["sessions"][0]["steps"]
+        assert (code, [(s["line"], s["input"]) for s in steps]) == (0, [(2, command)] * 3)
+
+
+@pytest.mark.parametrize(
+    ("command", "programs"),
+    [
+        ('set -- a "" hunter2', []),
+        ('export A="" hunter2 && make build', ["$make:build"]),
+        ("files=(a/SKILL.md hunter2); make build", ["$make:build"]),
+        ("files=(\n  hunter2\n  secret\n)\nmake build", ["$make:build"]),
+        ("LANG= make build", ["$make:build"]),
+        ('commit_all(){ git commit -m "$1"; }; commit_all one; commit_all two', ["$git:commit"]),
+        ("function post { curl -s x; }\npost a && make build", ["$curl", "$make:build"]),
+        ("for f in a; do break; continue; shift; return 1; local x=$?; done; make build", ["$make:build"]),
+        ("for f in a; do make build; done 2>&1 | tail -3", ["$make:build"]),
+    ],
+)
+def test_programs_of_takes_no_argument_element_or_function_name(command, programs):
+    # Arrange / Act
+    result = mod.programs_of(command)
+    # Assert
+    assert result == programs

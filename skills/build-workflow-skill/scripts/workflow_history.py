@@ -9,8 +9,9 @@ Exit 0 = ok; 1 = no transcript folder, unrecognized format, unknown step or sess
 2 = bad arguments. Read-only, with no network and no subprocess.
 
 A step is a skill or slash command name (plugin namespace kept, leading slash dropped), a tool name, or `$` plus the
-program name of a Bash call,
-with `:<subcommand>` for a known runner such as `$git:commit` or `$npm:run:build`.
+program name of a Bash call, with `:<subcommand>` for a known runner such as `$git:commit` or `$npm:run:build`.
+Parts of one Bash call joined by `&&`, `;`, or a newline are separate steps, `||` and pipes stay one step, and a
+heredoc body is never read as a command.
 A call copied into a resumed transcript is counted once. While a skill runs, only
 another skill that its recorded instructions do not name counts as a step. `skipped_lines` counts non-blank lines
 that are not a JSON object.
@@ -51,12 +52,23 @@ BUILTIN_COMMANDS = frozenset(
         "usage", "vim",
     }
 )  # fmt: skip
-# Shell builtins that set up a command line and are not the program it runs.
-SETUP_BUILTINS = frozenset({".", "[", "[[", "cd", "export", "for", "set", "source", "unset"})
+# Shell builtins that set up or steer a command line and are not the program it runs.
+SETUP_BUILTINS = frozenset(
+    {
+        ".", ":", "[", "[[", "break", "cd", "continue", "declare", "exit", "export", "false", "for", "local", "read",
+        "readonly", "return", "set", "shift", "source", "trap", "true", "unset", "wait",
+    }
+)  # fmt: skip
 # Shell keywords after which the program, if any, comes next.
 KEYWORDS = frozenset({"!", "do", "done", "elif", "else", "fi", "if", "then", "time", "until", "while"})
-# A comment after other words; a quoted `#` is left alone.
-COMMENT = re.compile(r"(?m)(?<=[ \t])#[^\"'\n]*$")
+# A heredoc opener; the word may be quoted, and `<<-` also strips leading tabs from the closing line.
+HEREDOC = re.compile(r"<<(-?)[ \t]*(['\"]?)\\?([A-Za-z_]\w*)\2")
+# `case` in command position, whose patterns would read as programs.
+CASE = re.compile(r"(?:[\s({!]|(?:do|then|else|elif|if|while|until|time)\s)*case\s")
+# A shell function header; its name is not a program.
+FUNCTION = re.compile(r"\s*(?:function\s+([\w-]+)(?:\s*\(\s*\))?|([\w-]+)\s*\(\s*\))\s*")
+# Openers whose contents are never split into parts, each with its closer.
+BLOCKS = (("=(", ")"), ("$((", "))"), ("$(", ")"), ("<(", ")"), (">(", ")"), ("((", "))"), ("[[", "]]"))
 # Programs whose first word names the action, so their repeats can be told apart.
 RUNNERS = frozenset({"cargo", "docker", "gh", "git", "make", "npm", "pnpm", "yarn"})
 # First words that need one more word to name the action.
@@ -295,23 +307,156 @@ def subcommand_of(program: str, words: Iterator[str]) -> str:
     return f":{word}:{second}" if _safe_word(second) else f":{word}"
 
 
+def _skip_bodies(text: str, start: int, pending: list[tuple[str, bool]]) -> int:
+    """Return where the command goes on after the heredoc bodies that begin at `start`."""
+    at = start
+    while pending and at < len(text):
+        end = text.find("\n", at)
+        end = len(text) if end < 0 else end
+        line = text[at:end]
+        word, tabs = pending[0]
+        if (line.lstrip("\t") if tabs else line) == word:
+            pending.pop(0)
+        at = end + 1
+    pending.clear()
+    return at
+
+
+def split_commands(command: str) -> list[str] | None:
+    """Return the parts of a command line joined by `&&`, `;`, or a newline; None when quoting is unbalanced.
+
+    Comments and heredoc bodies are dropped, and a quoted string, substitution, or test is never split.
+    """
+    text = command.replace("\\\n", " ")
+    parts: list[str] = []
+    part: list[str] = []
+    # The closers still expected, innermost last: a quote, a substitution, or a test.
+    open_: list[str] = []
+    pending: list[tuple[str, bool]] = []
+    at = 0
+
+    def cut() -> None:
+        word = "".join(part).strip()
+        if word:
+            parts.append(word)
+        part.clear()
+
+    while at < len(text):
+        char = text[at]
+        inside = open_[-1] if open_ else ""
+        if inside == "'":
+            if char == "'":
+                open_.pop()
+        elif char == "\\":
+            part.append(text[at : at + 2])
+            at += 2
+            continue
+        elif inside and text.startswith(inside, at):
+            open_.pop()
+            part.append(inside)
+            at += len(inside)
+            continue
+        elif char == "`":
+            open_.append("`")
+        elif inside == '"':
+            if text.startswith("$(", at):
+                open_.append(")")
+                part.append("$(")
+                at += 2
+                continue
+        elif char in "\"'":
+            open_.append(char)
+        elif char == "#" and (at == 0 or text[at - 1] in " \t\n;&|("):
+            end = text.find("\n", at)
+            at = len(text) if end < 0 else end
+            continue
+        elif text.startswith("<<<", at):
+            part.append("<<<")
+            at += 3
+            continue
+        elif inside not in ("))", "]]") and (heredoc := HEREDOC.match(text, at)):
+            pending.append((heredoc.group(3), heredoc.group(1) == "-"))
+            part.append(heredoc.group(0))
+            at = heredoc.end()
+            continue
+        elif opener := next((pair for pair in BLOCKS if text.startswith(pair[0], at)), None):
+            open_.append(opener[1])
+            part.append(opener[0])
+            at += len(opener[0])
+            continue
+        elif char == "(" and inside:
+            open_.append(")")
+        elif char == "\n" and pending:
+            if not inside and not "".join(part).rstrip().endswith(("|", "&&")):
+                cut()
+            else:
+                part.append(char)
+            at = _skip_bodies(text, at + 1, pending)
+            continue
+        elif not inside and (char == ";" or text.startswith("&&", at)):
+            cut()
+            at += 1 if char == ";" else 2
+            continue
+        elif not inside and char == "\n" and not "".join(part).rstrip().endswith("|"):
+            cut()
+            at += 1
+            continue
+        part.append(char)
+        at += 1
+    if open_:
+        return None
+    cut()
+    return parts
+
+
+def programs_of(command: str) -> list[str]:
+    """Return the step name of each part of a command line that has one.
+
+    A command with `case` or unbalanced quoting names nothing, because its words cannot be told from programs.
+    """
+    parts = split_commands(command)
+    if parts is None or any(CASE.match(part) for part in parts):
+        return []
+    functions: set[str] = set()
+    found: list[str] = []
+    for part in parts:
+        if header := FUNCTION.match(part):
+            functions.add(f"${header.group(1) or header.group(2)}")
+            part = part[header.end() :]
+        name = _program(part)
+        if name and name not in functions:
+            found.append(name)
+    return found
+
+
 def program_of(command: str) -> str | None:
-    """Return `$<program>[:<subcommand>]` for a Bash command line, else None when no safe name is found.
+    """Return `$<program>[:<subcommand>]` for the first program of a command line, else None.
 
     No other argument is kept.
 
     Leading `VAR=value` assignments and setup segments such as `cd ...` or `export ...` are skipped.
     """
-    lexer = shlex.shlex(COMMENT.sub("", command.replace("\\\n", " ")), posix=True, punctuation_chars="();<>|&\n")
+    parts = split_commands(command)
+    return _program("\n".join(parts)) if parts else None
+
+
+def _program(command: str) -> str | None:
+    """`program_of` for text that `split_commands` already cleaned."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
-    in_setup = False
+    in_setup = assigned = False
     try:
         for word in lexer:
+            # An empty quoted word is an argument, never a separator.
             if in_setup:
-                in_setup = not set(word) <= set(";&\n")
+                in_setup = not (word and set(word) <= set(";&\n"))
                 continue
-            if set(word) <= set(";\n({") or word in KEYWORDS:
+            # `name=(...)` is an array, so its elements are values.
+            if assigned and word.startswith("("):
+                return None
+            assigned = False
+            if (word and set(word) <= set(";\n({")) or word in KEYWORDS:
                 continue
             if word == "case":
                 return None
@@ -319,12 +464,14 @@ def program_of(command: str) -> str | None:
                 # An unquoted substitution splits into words that belong to the value, so give up.
                 if "`" in word or word.endswith("$"):
                     return None
+                assigned = word.endswith("=")
                 continue
             if word in SETUP_BUILTINS:
                 in_setup = True
                 continue
             base = word.replace("\\", "/").rsplit("/", 1)[-1]
-            if not (valid_step(f"${base}") and redact(base) == base):
+            # A number here is the descriptor of a redirect, as in `done 2>&1`.
+            if base.isdigit() or not (valid_step(f"${base}") and redact(base) == base):
                 return None
             named = f"${base}{subcommand_of(base, lexer)}"
             return named if valid_step(named) else f"${base}"
@@ -338,20 +485,21 @@ def valid_step(name: str) -> bool:
     return len(name) <= MAX_STEP_NAME and STEP_NAME.fullmatch(name) is not None
 
 
-def _tool_call(name: str, payload: Mapping[str, Any]) -> Call | None:
+def _tool_calls(name: str, payload: Mapping[str, Any]) -> list[Call]:
     if name == "Skill":
         skill = payload.get("skill")
         step = skill.lstrip("/") if isinstance(skill, str) else ""
-        return Call(step, True, payload) if valid_step(step) else None
+        return [Call(step, True, payload)] if valid_step(step) else []
     if name == "Bash":
         command = payload.get("command")
-        program = program_of(command) if isinstance(command, str) else None
-        if not program or program in LOOK_ONLY or program.removeprefix("$") in UBIQUITOUS_PROGRAMS:
-            return None
-        return Call(program, False, payload)
+        return [
+            Call(program, False, payload)
+            for program in (programs_of(command) if isinstance(command, str) else [])
+            if program not in LOOK_ONLY and program.removeprefix("$") not in UBIQUITOUS_PROGRAMS
+        ]
     if name in UBIQUITOUS_TOOLS or not valid_step(name):
-        return None
-    return Call(name, False, payload)
+        return []
+    return [Call(name, False, payload)]
 
 
 def entry_calls(record: Mapping[str, Any]) -> list[Call]:
@@ -373,10 +521,11 @@ def entry_calls(record: Mapping[str, Any]) -> list[Call]:
         if not isinstance(block, dict) or block.get("type") != "tool_use" or not isinstance(block.get("name"), str):
             continue
         payload = block.get("input")
-        call = _tool_call(block["name"], payload if isinstance(payload, dict) else {})
-        if call:
-            key = block.get("id")
-            calls.append(call._replace(key=key if isinstance(key, str) else None))
+        key = block.get("id")
+        for number, call in enumerate(_tool_calls(block["name"], payload if isinstance(payload, dict) else {})):
+            # The later steps of one call need their own key, or two windows of that call would look like copies.
+            own = f"{key}#{number}" if number else key
+            calls.append(call._replace(key=own if isinstance(key, str) else None))
     return calls
 
 
@@ -623,7 +772,12 @@ def oldest_first(sessions: Sequence[Session]) -> list[Session]:
     return sorted(sessions, key=lambda session: (session.last or "", session.sid))
 
 
-def show_session(sid: str, lines: Iterable[str], window: Sequence[Step], home: str) -> dict[str, Any]:
+def show_session(
+    sid: str,
+    lines: Iterable[str],
+    window: Sequence[Step],
+    home: str,
+) -> dict[str, Any]:
     """Build the redacted trigger, step inputs, and output of one occurrence."""
     start, end = window[0].first, window[-1].last
     trigger = ""
@@ -751,7 +905,11 @@ def scan(sessions: Sequence[Session], min_sessions: int, contains: str | None) -
 
 
 def show(
-    files: Sequence[tuple[str, str]], wanted: Sequence[str], chosen: Sequence[str], limit: int, deps: Deps
+    files: Sequence[tuple[str, str]],
+    wanted: Sequence[str],
+    chosen: Sequence[str],
+    limit: int,
+    deps: Deps,
 ) -> dict[str, Any]:
     """Build the `show` result for at most 3 sessions, newest first."""
     paths = dict(files)
