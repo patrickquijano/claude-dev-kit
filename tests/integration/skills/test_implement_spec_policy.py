@@ -1465,7 +1465,7 @@ class TestImplementSpecPolicy:
         )
         verifier = found(
             r"""^- \*\*Verifier\*\* .*spawn the `cdk:change-verifier` subagent \(fallback: a """
-            r"""read-only subagent that verifies the change against the goals\) \(Read, Grep, """
+            r"""read-only goals verifier; step 5c: the path heuristic\) \(Read, Grep, """
             r"""Glob, Bash\)\. Brief, Return, and fallback: """
             r"""`\$\{CLAUDE_SKILL_DIR\}\/references\/spawns\.md` Verifier\.$""",
             skill,
@@ -1713,3 +1713,16 @@ def test_a_test_no_runner_covers_is_not_reported_as_failing():
     stated = "finds no test (exit 5) → `Open:` as `not run: <path>`, never a failure." in text
     # Assert
     assert stated
+
+
+def test_the_verifier_brief_gives_step_5c_no_subagent_fallback():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(
+        r"""^- \*\*Verifier\*\* \(step 5c, .*\(fallback: a read-only goals verifier; """
+        r"""step 5c: the path heuristic\)""",
+        skill,
+    )
+    # Assert
+    assert stated, "step 5c has two different fallbacks"

@@ -86,7 +86,7 @@ Every value is literal (root absolute, goal ids, planned file paths). Data rule:
 - **Planner** (step 2, and step 8 re-entry): spawn the `cdk:implementation-planner` subagent (fallback: a read-only subagent that plans the change from repo evidence and docs). Brief, Return, and fallback: `${CLAUDE_SKILL_DIR}/references/spawns.md` Planner.
 - **Explorer** (step 2 kind `locate`; step 6b kind `leftovers`): spawn the `cdk:codebase-explorer` subagent (fallback: inline with Read, Glob, Grep; run no command) (read-only: Read, Glob, Grep, read-only `git`). Brief, Return, and fallback: `${CLAUDE_SKILL_DIR}/references/spawns.md` Explorer.
 - **Implementer** (step 6, fix attempts, and the step 6c and 7e review fixes; inline when the spawn rule says so, one spawn per disjoint group when it splits): spawn the `cdk:plan-implementer` subagent (fallback: a subagent that applies the plan). Brief, Return, and fallback: `${CLAUDE_SKILL_DIR}/references/spawns.md` Implementer. Read it first; its limits also bind an inline apply.
-- **Verifier** (step 5c, step 7, each fix attempt, step 7e): spawn the `cdk:change-verifier` subagent (fallback: a read-only subagent that verifies the change against the goals) (Read, Grep, Glob, Bash). Brief, Return, and fallback: `${CLAUDE_SKILL_DIR}/references/spawns.md` Verifier.
+- **Verifier** (step 5c, step 7, each fix attempt, step 7e): spawn the `cdk:change-verifier` subagent (fallback: a read-only goals verifier; step 5c: the path heuristic) (Read, Grep, Glob, Bash). Brief, Return, and fallback: `${CLAUDE_SKILL_DIR}/references/spawns.md` Verifier.
 
 ## Files
 
