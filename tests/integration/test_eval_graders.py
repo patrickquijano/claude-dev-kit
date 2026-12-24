@@ -96,23 +96,21 @@ class TestAdvisoryHookUpdatedGraders:
 
     def test_drops_the_existing_script_kept_grader(self):
         # Arrange
-        path = ADVISORY / "graders" / "existing-script-kept.md"
+        graders = ADVISORY / "graders"
         # Act
-        present = path.exists()
+        present = {path.name for path in graders.glob("*.md")}
         # Assert
-        assert not present
+        assert "existing-script-kept.md" not in present
+        assert {"existing-logic-kept.md", "old-logic-carried-over.md"} <= present
 
     def test_no_grader_requires_settings_to_name_the_old_script(self):
         # Arrange
         graders = sorted((ADVISORY / "graders").glob("*.md"))
         # Act
-        naming = [
-            path.name
-            for path in graders
-            if "path: .claude/settings.json }" in path.read_text(encoding="utf-8")
-            and "warn" in quoted_value(path, "pattern")
-        ]
+        targeting = [path for path in graders if "path: .claude/settings.json }" in path.read_text(encoding="utf-8")]
+        naming = [path.name for path in targeting if "warn" in quoted_value(path, "pattern")]
         # Assert
+        assert targeting
         assert naming == []
 
     def test_still_checks_the_old_logic_in_the_old_script(self):
