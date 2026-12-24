@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 
 import pytest
 from support import load_script
@@ -1875,3 +1876,38 @@ def test_program_of_skips_options_before_either_subcommand_word(command, step):
     result = mod.program_of(command)
     # Assert
     assert result == step
+
+
+@pytest.mark.parametrize(
+    ("command", "programs"),
+    [
+        ("[[ -n $(cat <<EOF\na) first ]] x\nhunter2 text\nEOF\n) ]]\nnpm test", ["$npm:test"]),
+        ("[[ $(grep -c x <<EOF\ndon't\nEOF\n) -gt 0 ]] && npm test", ["$npm:test"]),
+        ("(( $(wc -l <<EOF\nhunter2\nEOF\n) > 0 )) && make build", ["$make:build"]),
+        ('echo "$((git log | head -1); echo x)" && npm test', ["$echo", "$npm:test"]),
+        ('echo "$(( (1<<20) ))"\nnpm test', ["$echo", "$npm:test"]),
+    ],
+)
+def test_programs_of_reads_a_heredoc_inside_a_substitution_inside_a_test(command, programs):
+    # Arrange / Act
+    result = mod.programs_of(command)
+    # Assert
+    assert result == programs
+
+
+@pytest.mark.parametrize("command", ["npm run -w | hunter2 foo", "git -C | hunter2", "make -f && hunter2"])
+def test_program_of_never_takes_an_option_value_from_past_a_separator(command):
+    # Arrange / Act
+    result = mod.program_of(command)
+    # Assert
+    assert "hunter2" not in result
+
+
+def test_split_commands_stays_linear_on_many_unclosed_openers():
+    # Arrange
+    command = "[[ " * 40_000
+    start = time.perf_counter()
+    # Act
+    mod.split_commands(command)
+    # Assert
+    assert time.perf_counter() - start < 2

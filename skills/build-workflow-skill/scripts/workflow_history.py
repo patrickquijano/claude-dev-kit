@@ -375,8 +375,10 @@ def _next_word(program: str, words: Iterator[str]) -> str:
     while word.startswith("-"):
         name, separator, _ = word.partition("=")
         if name in VALUE_OPTIONS.get(program, ()):
-            if not separator:
-                next(words, "")
+            value = "" if separator else next(words, "")
+            # A separator ends the command, so nothing past it is a value or a subcommand.
+            if value and set(value) <= set(";&|()<>\n"):
+                return ""
         elif name not in FLAG_OPTIONS and not (program == "make" and name.startswith("-j")):
             break
         word = next(words, "")
@@ -425,7 +427,22 @@ def split_commands(command: str) -> list[str] | None:
     pending: list[tuple[str, bool]] = []
     # The outermost test block: how deep `open_` was when it opened, and where its text starts in `part`.
     test: tuple[int, int] | None = None
+    # What a depth of `open_` is when it matters: a substitution, where shell text resumes, or arithmetic.
+    marks: dict[int, str] = {}
     at = 0
+
+    def push(closer: str, mark: str = "") -> None:
+        marks[len(open_)] = mark
+        open_.append(closer)
+
+    def heredoc_here() -> bool:
+        """Tell whether `<<` opens a heredoc here, rather than shifting inside a test or arithmetic."""
+        for depth in range(len(open_) - 1, -1, -1):
+            if open_[depth] in ("))", "]]") or marks[depth] == "math":
+                return False
+            if open_[depth] == "`" or marks[depth] == "sub":
+                return True
+        return True
 
     def cut() -> None:
         word = "".join(part).strip()
@@ -452,20 +469,22 @@ def split_commands(command: str) -> list[str] | None:
                 test = None
             continue
         elif char == "`":
-            open_.append("`")
+            push("`")
         elif inside == '"':
             if text.startswith("$((", at):
-                open_.append("))")
+                # Two plain levels, so `$((cmd) | x)` still closes; the inner one blocks heredocs.
+                push(")", "sub")
+                push(")", "math")
                 part.append("$((")
                 at += 3
                 continue
             if text.startswith("$(", at):
-                open_.append(")")
+                push(")", "sub")
                 part.append("$(")
                 at += 2
                 continue
         elif char in "\"'":
-            open_.append(char)
+            push(char)
         elif char == "#" and (at == 0 or text[at - 1] in " \t\n;&|("):
             end = text.find("\n", at)
             at = len(text) if end < 0 else end
@@ -474,7 +493,7 @@ def split_commands(command: str) -> list[str] | None:
             part.append("<<<")
             at += 3
             continue
-        elif not {"))", "]]"}.intersection(open_) and (heredoc := HEREDOC.match(text, at)):
+        elif text.startswith("<<", at) and heredoc_here() and (heredoc := HEREDOC.match(text, at)):
             word = next(group for group in heredoc.groups()[1:] if group is not None)
             pending.append((word, heredoc.group(1) == "-"))
             part.append(heredoc.group(0))
@@ -483,12 +502,12 @@ def split_commands(command: str) -> list[str] | None:
         elif opener := next((pair for pair in BLOCKS if text.startswith(pair[0], at)), None):
             if test is None and opener[0] in ("((", "[["):
                 test = (len(open_), len(part))
-            open_.append(opener[1])
+            push(opener[1], "sub" if opener[0] in ("$(", "<(", ">(") else "")
             part.append(opener[0])
             at += len(opener[0])
             continue
         elif char == "(" and inside:
-            open_.append(")")
+            push(")")
         elif char == "\n" and pending:
             if not inside and not "".join(part).rstrip().endswith(("|", "&&")):
                 cut()
