@@ -4,6 +4,15 @@ import pytest
 from support import ROOT
 
 SKILLS = ["build-skill", "build-subagent"]
+NEXT_STEP = (
+    r"^- Called by another skill: this Output is a return value, so go on with that skill's next step "
+    r"in the same turn"
+)
+AUDIT_REPORT = (
+    r"^8\. \*\*Report\.\*\* Print the Output block\. Called by another skill, it is a return value: "
+    r"go on with that skill's next step in the same turn\."
+)
+ONE_LINE_FIELDS = r"^11\. \*\*Output\.\*\* .*Each field stays on one line, with several items separated by semicolons\."
 
 
 def _read(skill: str, rel: str) -> str:
@@ -728,3 +737,21 @@ def test_build_skill_never_applies_a_finding_with_its_own_edit():
     rule = _m(r"^- Every write except .*A finding is never fixed with a direct Edit or Write, however small", text)
     # Assert
     assert rule
+
+
+@pytest.mark.parametrize(
+    ("skill", "pattern"),
+    [
+        ("implement-spec", NEXT_STEP),
+        ("audit-skill", AUDIT_REPORT),
+        ("build-skill", r"^ {3}b\. .*Its report ends step 8b only: go on to step 8c\."),
+        ("build-hook", ONE_LINE_FIELDS),
+    ],
+)
+def test_a_nested_report_never_ends_the_callers_run(skill, pattern):
+    # Arrange
+    text = _read(skill, "SKILL.md")
+    # Act
+    rule = _m(pattern, text)
+    # Assert
+    assert rule, f"{skill} can leave a nested Output block as the last word"

@@ -53,7 +53,7 @@ Input: $ARGUMENTS (strip `--yes` and `--report-only` first)
    - Build the Spec brief and invoke per the Rules; do not ask to approve its plan. Record its `Open:` items.
 7. **Re-audit once.** Run steps 2–3 in report-only mode on each fixed skill, with no loop.
    - An approved check that is still Fail → `Result: stopped`, `Stopped: 7: still failing`.
-8. **Report.** Print the Output block.
+8. **Report.** Print the Output block. Called by another skill, it is a return value: go on with that skill's next step in the same turn.
 
 A plugin run audits each skill on its own: one combined report, a score table per skill, one approval question per skill.
 

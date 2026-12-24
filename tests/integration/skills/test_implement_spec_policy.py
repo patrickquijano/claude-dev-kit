@@ -1634,8 +1634,7 @@ def test_a_calling_skill_lists_this_runs_open_items_as_its_own():
     skill = skill_md()
     # Act
     carried = found(
-        r"""^- Called by another skill: that skill lists every `Open:` item of this run under its """
-        r"""own `Open:`, on `done` too""",
+        r"""^- Called by another skill: .*its `Open:` lists every item here, on `done` too\.""",
         skill,
     )
     # Assert

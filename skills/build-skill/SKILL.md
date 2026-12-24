@@ -91,7 +91,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    a. Read `MEMORY.md` (Rules, fix memory).
 
-   b. ``Invoke the `cdk:audit-skill` skill`` as `cdk:audit-skill --report-only <absolute target path>`. Report-only audits inline in this skill's own context and never edits. It returns the `Skills:` line and one `Open:` item per Fail row (`<skill> <check ID> <file>:<line>: <proposed fix>`), at most 200 lines.
+   b. ``Invoke the `cdk:audit-skill` skill`` as `cdk:audit-skill --report-only <absolute target path>`. Report-only audits inline in this skill's own context and never edits. It returns the `Skills:` line and one `Open:` item per Fail row (`<skill> <check ID> <file>:<line>: <proposed fix>`), at most 200 lines. Its report ends step 8b only: go on to step 8c.
 
    c. At least one Fail row with a fix outside `scripts/` remains → invoke cdk:implement-spec with a spec whose goals are only those rows (check ID, `file:line`, proposed fix, with a matching remembered fix as an unverified hint) and whose acceptance criterion is "the check passes on re-audit"; no such row → skip to 8i with no fix round; a `scripts/` Fail goes straight to `Open:`. Its `Open:` joins the open list; an input stop ends the run per Rules, and after a cap stop the re-audit still runs.
 

@@ -43,7 +43,7 @@ Input: $ARGUMENTS (strip `--yes` first)
     - **Config check**, with or without a script: re-read the config. It parses as JSON, holds the new handler, and keeps every prior entry in order, except the handler step 8 replaces. In Plugin and Project scope, every handler path inside the plugin or repo root is written with the variable `${CLAUDE_SKILL_DIR}/references/scopes.md` shows for the scope, never an absolute path, because an absolute path breaks in every other clone; a resolved one is a config miss.
     - **Test check**, only when a test was asked for and a script was written: run the project's documented test command when it covers the test file, else `python3 -m unittest discover -s <test dir> -p <test file>`. A missing test file, a run that finds no test, or a failing one is a finding.
     - **Fix round.** A crash, a config miss, or a test finding becomes one finding (the smoke-run stderr line, or the missing config entry): fix it with one implement-spec call using the Fix-round variant in `${CLAUDE_SKILL_DIR}/references/briefs.md` (same Write scope and Target directory as step 9), then re-run step 10. At most 3 rounds, then list what is left under `Open:`; then `Result: stopped`, `Stopped: 10: hook test failing` when the test is what is left, else `Stopped: 10: fix cap`.
-11. **Output.** Print the block below, nothing else. `Result: done` only when the smoke run passed or was skipped, the config check passed, and a requested test passed; otherwise `stopped`.
+11. **Output.** Print the block below, nothing else. `Result: done` only when the smoke run passed or was skipped, the config check passed, and a requested test passed; otherwise `stopped`. Each field stays on one line, with several items separated by semicolons.
 
 ## Files
 
