@@ -1841,3 +1841,16 @@ def test_the_verify_budget_scenario_can_reach_the_budget():
     reachable = found(r"""^\| verify-budget \|.*blocking count falls after every fix attempt""", evals)
     # Assert
     assert reachable, "the no-progress stop fires first"
+
+
+def test_an_unplanned_path_finding_never_reaches_the_fix_list():
+    # Arrange
+    validate = Path(ROOT, "skills/implement-spec/references/validate.md").read_text(encoding="utf-8")
+    # Act
+    stated = found(
+        r"""^- A newly changed path that is not planned.*"""
+        r"""A verifier finding that only calls it unplanned goes to `Open:` too, never to a fix list or step 8\.""",
+        validate,
+    )
+    # Assert
+    assert stated, "the finding is major, so it would be fixed by changing a kept path"
