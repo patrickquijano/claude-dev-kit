@@ -8,7 +8,7 @@
 
 ## Headless cases
 
-A case tagged `headless` cannot run under `claude plugin eval`: the sandbox refuses writes under `.claude/` and blocks session transcripts. Run it by hand, on a model at a time:
+A case tagged `headless` cannot run under `claude plugin eval`: the sandbox refuses writes under `.claude/` and blocks session transcripts. Run it by hand, one model at a time:
 
 1. Make an empty work folder and an empty `HOME`, and run the case's `scaffold.sh` in the work folder. A scaffold that plants transcripts also needs `CLAUDE_CONFIG_DIR` set to the config folder the run reads; delete the planted folder under `projects/` afterwards.
 2. In the work folder, run `claude -p "<prompt.md body>" --model <model> --plugin-dir <this repo> --setting-sources project --permission-mode auto --output-format stream-json --verbose --forward-subagent-text`.
