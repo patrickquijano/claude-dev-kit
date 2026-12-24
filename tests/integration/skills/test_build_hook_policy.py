@@ -265,3 +265,42 @@ class TestStep10ChecksTheConfigWithoutAScript:
         row = re.search(r"(?m)^\| ordered-steps \|.*$", evals).group(0)
         # Assert
         assert "never `shell=True`" in row
+
+
+class TestARequestedHookTestMustPass:
+    def test_step_10_runs_it(self):
+        # Arrange
+        smoke = step(10)
+        # Act
+        bullet = re.search(
+            r"(?m)^ {4}- \*\*Test check\*\*, only when a test was asked for and a script was written: ", smoke
+        )
+        # Assert
+        assert bullet, "step 10 never runs the requested test"
+
+    def test_a_missing_empty_or_failing_test_is_a_finding(self):
+        # Arrange
+        smoke = step(10)
+        # Act
+        stated = "A missing test file, a run that finds no test, or a failing one is a finding." in smoke
+        # Assert
+        assert stated
+
+    def test_it_stops_the_run_when_the_fix_rounds_run_out(self):
+        # Arrange
+        smoke = step(10)
+        # Act
+        stated = "`Stopped: 10: hook test failing`" in smoke
+        # Assert
+        assert stated, "a failing hook test can still end `done`"
+
+    def test_done_is_defined(self):
+        # Arrange
+        report = step(11)
+        # Act
+        stated = (
+            "`Result: done` only when the smoke run passed or was skipped, the config check passed, "
+            "and a requested test passed"
+        ) in report
+        # Assert
+        assert stated
