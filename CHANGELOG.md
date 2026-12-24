@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `/cdk:build-hook` replaces a hook handler your request asks it to update, instead of adding a second one beside it.
-- `/cdk:build-hook` ends as stopped when a hook test you asked for is missing or still fails.
+- `/cdk:build-hook` ends as stopped when a test you asked for, for a script it wrote, is missing or still fails.
 - `/cdk:build-hook` lists a script it wrote without a test under `Open:`.
 
 ### Removed
@@ -40,8 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A skill that calls another skill goes on to finish its own steps and report after that skill reports.
 - A skill that calls `/cdk:implement-spec` lists that run's open items in its own report.
 - `/cdk:build-skill` applies every audit finding through `/cdk:implement-spec`, never with its own edit.
-- `/cdk:implement-spec` writes files with Edit or Write, never the shell, so your project's hooks see each change.
-- `/cdk:build-hook --yes` stops with the reason when Python 3.12 or later is missing.
+- `/cdk:implement-spec` writes file contents with Edit or Write, never the shell, so your project's hooks see each change.
+- `/cdk:build-hook --yes` stops with the reason when it would write a script and Python 3.12 or later is missing.
 - `/cdk:implement-spec` outside a git repo no longer treats files it snapshotted as your uncommitted changes.
 
 ## [0.16.4] - 2026-12-23
