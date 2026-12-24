@@ -1638,3 +1638,16 @@ def test_a_calling_skill_lists_this_runs_open_items_as_its_own():
     )
     # Assert
     assert carried, "no rule carries Open items to the caller"
+
+
+def test_a_second_invocation_spawns_its_own_baseline_verifier():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(
+        r"""^- Verifier: .*A run is one invocation of this skill, so a second invocation in the same """
+        r"""conversation spawns its own step 5c baseline""",
+        skill,
+    )
+    # Assert
+    assert stated, "a later invocation may still reuse the earlier baseline"
