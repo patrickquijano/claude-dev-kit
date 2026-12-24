@@ -1776,3 +1776,25 @@ def test_an_applied_change_is_written_with_the_editing_tools():
     # Assert
     assert stated, "a shell write skips the project's Edit and Write hooks"
     assert "writes only with Edit or Write, never the shell," in spawns
+
+
+def test_the_report_step_says_which_result_a_run_takes():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(
+        r"""^9\. .*`Result: done` when `Stopped:` is `none`, `cancelled` on a user `Stop`, else `stopped`""", skill
+    )
+    # Assert
+    assert stated, "no line says when a run is done"
+
+
+def test_without_git_no_file_counts_as_the_users_dirty_path():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^- Dirty paths \(from Context Status at pre-flight; none without git\) are the user's""", skill)
+    # Assert
+    assert stated
+    assert "no-git snapshot) are the user's" not in skill
+    assert "Dirty set is empty beyond" not in skill

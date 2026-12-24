@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:build-skill` applies every audit finding through `/cdk:implement-spec`, never with its own edit.
 - `/cdk:implement-spec` writes files with Edit or Write, never the shell, so your project's hooks see each change.
 - `/cdk:build-hook --yes` stops with the reason when Python 3.12 or later is missing.
+- `/cdk:implement-spec` outside a git repo no longer treats files it snapshotted as your uncommitted changes.
 
 ## [0.16.4] - 2026-12-23
 
