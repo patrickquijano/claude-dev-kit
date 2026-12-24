@@ -130,3 +130,16 @@ def test_the_example_counts_every_verify_case():
     # Assert
     assert example, "the example count differs from the step 7 cases"
     assert "Verified: 6 passed" not in skill
+
+
+def test_a_hook_in_local_settings_stops_the_run_before_any_write():
+    # Arrange
+    skill = SKILL
+    # Act
+    rule = line(
+        r" +d\. A handler in `\.claude/settings\.local\.json` that formats or lints on an event this run would build "
+        r"→ `Result: stopped`, `Stopped: 3: hook in local settings`"
+    )
+    # Assert
+    assert rule, "a second hook can be built beside a local one"
+    assert "write nothing" in skill

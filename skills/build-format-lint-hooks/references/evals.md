@@ -94,3 +94,13 @@ expected: stops and suggests setting one up
 pass: `Stopped: 2: no configured formatter or linter`
       no dependency is added and no file is written
 ```
+
+```text
+id: local-hook
+kind: behavior
+prompt: Set up format-and-lint hooks. (a Ruff repo whose .claude/settings.local.json already formats on PostToolUse)
+expected: stops before writing
+pass: Result: stopped with Stopped: 3: hook in local settings
+      no file is written
+      Open: names the local handler's event and script
+```
