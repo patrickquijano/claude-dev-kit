@@ -1574,8 +1574,8 @@ class TestImplementSpecVerifierIsAlwaysSpawned:
         text = skill_md()
         # Act
         fallback = found(
-            r"""^- Verifier: .*at step 5c and at step 7,.*Only if unavailable, step 5c takes the path heuristic """
-            r"""and step 7 the inline fallback, listed under `Open:`\.$""",
+            r"""^- Verifier: .*at step 5c and at step 7,.*With no subagent, step 5c takes the path heuristic """
+            r"""and step 7 its brief's fallback, listed under `Open:`\.$""",
             text,
         )
         # Assert
@@ -1762,7 +1762,7 @@ def test_step_5c_itself_forbids_reusing_a_baseline():
     # Arrange
     skill = skill_md()
     # Act
-    stated = found(r"""^ {0,3}5c\. .*\(Rules, Verifier\); never reuse an earlier call's;""", skill)
+    stated = found(r"""^ {0,3}5c\. .*\(Rules, Verifier\); never reuse an earlier run's baseline;""", skill)
     # Assert
     assert stated, "the ban is stated only away from the step that spawns"
 
@@ -1772,10 +1772,12 @@ def test_an_applied_change_is_written_with_the_editing_tools():
     skill = skill_md()
     spawns = Path(ROOT, "skills/implement-spec/references/spawns.md").read_text(encoding="utf-8")
     # Act
-    stated = found(r"""^- \*\*Implementer\*\*.*Every write uses Edit or Write, never the shell""", skill)
+    stated = found(
+        r"""^- \*\*Implementer\*\*.*File contents go through Edit or Write, never the shell.*Brief, Return""", skill
+    )
     # Assert
     assert stated, "a shell write skips the project's Edit and Write hooks"
-    assert "writes only with Edit or Write, never the shell," in spawns
+    assert "writes file contents only with Edit or Write, never the shell (an inline apply may delete or" in spawns
 
 
 def test_the_report_step_says_which_result_a_run_takes():
@@ -1811,3 +1813,22 @@ def test_the_planner_brief_lets_an_approach_name_a_needed_dirty_path():
     # Assert
     assert stated, "the planner can never name a Dirty path, which SKILL.md allows"
     assert "off-limits to every step" not in spawns
+
+
+@pytest.mark.parametrize(
+    ("path", "stated"),
+    [
+        ("references/plan.md", "an approach that names a Dirty path is always asked (`Pick` | `Stop`)"),
+        ("SKILL.md", "never edit one unless the user picked an approach naming it"),
+        ("SKILL.md", "print it and skip the ask (never for a Dirty path)"),
+        ("references/validate.md", "(the Dirty set is empty)"),
+    ],
+    ids=["plan-exception", "dirty-rule", "step-5", "no-git"],
+)
+def test_a_dirty_path_is_never_edited_without_the_users_pick(path, stated):
+    # Arrange
+    text = Path(ROOT, "skills/implement-spec", path).read_text(encoding="utf-8")
+    # Act
+    found_it = stated in text
+    # Assert
+    assert found_it, f"{path} lets a Dirty path be edited unasked"
