@@ -120,3 +120,13 @@ def test_step_6_no_longer_says_build_hook_writes_no_tests():
     # Assert
     assert "`cdk:build-hook` writes the tests its need asks for (steps 4 and 5) and no docs" in step
     assert "writes neither" not in step
+
+
+def test_the_example_counts_every_verify_case():
+    # Arrange
+    skill = SKILL
+    # Act
+    example = line(r"Verified: 8 passed, 0 failed, 0 not run")
+    # Assert
+    assert example, "the example count differs from the step 7 cases"
+    assert "Verified: 6 passed" not in skill

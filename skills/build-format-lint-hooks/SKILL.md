@@ -110,7 +110,7 @@ Example:
 Detected: py: Ruff / Ruff; md: Prettier / markdownlint-cli2; sh: none
 Wired: py, md
 Hooks: PostToolUse created, Stop created
-Verified: 6 passed, 0 failed, 0 not run
+Verified: 8 passed, 0 failed, 0 not run
 Open: uncovered: txt (2), no extension (1); sh: ShellCheck installed only
 Next: review the new hooks when Claude Code asks
 Result: done
