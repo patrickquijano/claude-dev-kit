@@ -1,5 +1,9 @@
 # Evals
 
+## Contents
+
+- Running · Headless cases · Cases
+
 ## Running
 
 1. Run one model without the skill as a baseline and record what it does for `trigger-explicit`.

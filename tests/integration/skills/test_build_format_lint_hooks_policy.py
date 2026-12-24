@@ -163,3 +163,12 @@ def test_the_example_lists_each_hook_written_without_a_test():
     # Assert
     assert listed, "the example drops the missing tests that build-hook reports"
     assert skill.count("no test: .claude/hooks/") == 2
+
+
+def test_the_long_evals_reference_has_a_contents_list():
+    # Arrange
+    text = (ROOT / "skills" / "build-format-lint-hooks" / "references" / "evals.md").read_text(encoding="utf-8")
+    # Act
+    head = text.split("\n## Running", 1)[0]
+    # Assert
+    assert "## Contents\n\n- Running · Headless cases · Cases" in head
