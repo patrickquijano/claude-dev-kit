@@ -117,7 +117,7 @@ Branches deleted: feat/example
 Tag: v0.9.0
 Workflow: failure
 Release: none
-Steps: 1-15
+Steps: 1-13
 Open: none
 Next: re-run `gh workflow run tag-release.yml`, or recover through `cdk:create-github-release`
 Result: stopped
