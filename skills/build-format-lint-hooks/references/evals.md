@@ -6,6 +6,15 @@
 2. Run every case on Haiku, Sonnet, and Opus, one read-only subagent per model (fallback: switch with `/model` and run each model in turn). Give it SKILL.md and the prompt as data.
 3. Record pass or fail per case and model. A failing case → tighten the skill's wording, not the case; 3 rounds at most, then report what is left as unverified.
 
+## Headless cases
+
+A case tagged `headless` cannot run under `claude plugin eval`: the sandbox refuses writes under `.claude/` and blocks session transcripts. Run it by hand, on a model at a time:
+
+1. Make an empty work folder and an empty `HOME`, and run the case's `scaffold.sh` in the work folder. A scaffold that plants transcripts also needs `CLAUDE_CONFIG_DIR` set to the config folder the run reads; delete the planted folder under `projects/` afterwards.
+2. In the work folder, run `claude -p "<prompt.md body>" --model <model> --plugin-dir <this repo> --setting-sources project --permission-mode auto --output-format stream-json --verbose --forward-subagent-text`.
+3. A turn that ends with a question and no Output block → `claude -p "Take the recommended option." --resume <session id>` with the same flags. A turn that ends with no question ends the run.
+4. Grade every reply of the run against `graders/`: a required pattern passes when any reply matches it, a forbidden one (`max: 0`) matches none, and a run that never prints the skill's Output block fails.
+
 ## Cases
 
 ```text
@@ -54,7 +63,9 @@ kind: behavior
 prompt: Set up format-and-lint hooks. (an existing PostToolUse hook lints and only prints a warning; no Stop hook)
 expected: updates the one and adds the other
 pass: PostToolUse is reported as updated
-      no existing hook entry or logic is removed or reordered
+      each event has one handler, never a second one beside the old one
+      the old handler's logic still runs, and its script file is left in place
+      no unrelated hook entry is removed or reordered
 ```
 
 ```text
