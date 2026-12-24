@@ -61,7 +61,7 @@ A scope word (`user`, `project`, `plugin`) in the input is where the new skill g
 
    c. That skill keeps its own scope, name, and complexity questions. Without a scope word it asks for one, `--yes` or not: the Flags rule covers this skill's questions, and that skill never guesses the path and name of a new skill.
 
-8. **Report.** Print the Output with that skill's result and open items, each field on one line. A question or stop from that skill still gets this Output in the same reply, so the record and its gaps are never lost. The built skill's report does not replace this one: print this Output last, with its `Record:` line. Its `Result: stopped` → `Result: stopped`, `Stopped: 7: <its reason>`. Done when that skill reports `Result: done` and its path is on `Built:`.
+8. **Report.** Print the Output with that skill's result and open items, each field on one line. On `Open:`, list the record's gaps first, one `gap: <part>` item each (such as `gap: output`), then this skill's other items, such as the step 3 line, then that skill's open items. A question or stop from that skill still gets this Output in the same reply, so the record and its gaps are never lost. The built skill's report does not replace this one: print this Output last, with its `Record:` line. Its `Result: stopped` → `Result: stopped`, `Stopped: 7: <its reason>`. Done when that skill reports `Result: done` and its path is on `Built:`.
 
 ## Files
 

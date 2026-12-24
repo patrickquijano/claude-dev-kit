@@ -877,6 +877,19 @@ def test_build_skill_applies_the_audit_fail_rows_with_no_ask():
     assert rule, "step 8c can pause to ask before the fix round"
 
 
+def test_build_workflow_skill_lists_the_records_gaps_first_on_open():
+    # Arrange
+    text = _read("build-workflow-skill", "SKILL.md")
+    # Act
+    rule = _m(
+        r"^8\. \*\*Report\.\*\* .*On `Open:`, list the record's gaps first, one `gap: <part>` item each\b.*"
+        r"then this skill's other items, such as the step 3 line, then that skill's open items\.",
+        text,
+    )
+    # Assert
+    assert rule, "a record gap can be left off Open"
+
+
 @pytest.mark.parametrize(("skill", "pattern"), CALL_SITES)
 def test_each_call_site_says_the_run_goes_on(skill, pattern):
     # Arrange
