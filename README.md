@@ -33,7 +33,7 @@ Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pu
 - `/cdk:update-statusline`: set `NO_COLOR` to drop the colors from the status line script it installs. The script's auto-compact limit comes from `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, ahead of the `autoCompactWindow` setting (either value is ignored under 100,000 tokens and capped at the context window); `DISABLE_AUTO_COMPACT=1` or `autoCompactEnabled: false` in settings drops the limit.
 - `/cdk:setup-local-sonarqube`: set `SONAR_PORT` in the shell or `.env` to change the SonarQube host port in the generated `compose.sonar.yaml` (default `9000`). It caches Docker Hub tag lookups in `cdk/setup-local-sonarqube-tags.json` under `XDG_CACHE_HOME` (default `~/.cache`).
 - Cloud sessions such as Claude Project threads (`CLAUDE_CODE_REMOTE=true`): the commit skills continue with unsigned commits, the GitHub PR and issue skills use `gh api` REST rows, and skills that need tag pushes, release writes, GitHub Projects (GraphQL), or user-level settings (`/cdk:push-tags`, `/cdk:create-git-tag`, `/cdk:create-github-release`, the GitHub Projects skills, `/cdk:setup-git`, `/cdk:update-statusline`) stop with a reason. Local sessions are unchanged.
-- Development only: Node.js >=22 with npm, Python 3.12+ with `pip install -r requirements-dev.txt` (`ruff`, `pytest`), `yamllint` and `yamlfmt` on `PATH`.
+- Development only: Node.js >=22 with pnpm (version pinned by `packageManager` in `package.json`), Python 3.12+ with `pip install -r requirements-dev.txt` (`ruff`, `pytest`), `yamllint` and `yamlfmt` on `PATH`.
 - `/cdk:build-workflow-skill` reads transcripts under `CLAUDE_CONFIG_DIR` (default `~/.claude`); only when that is set, `CLAUDE_CODE_PROJECT_DIR_NAME` can name the project's transcript folder.
 
 ## Install
@@ -171,12 +171,12 @@ Breaking changes (mark the commit with `!`): renaming or removing a skill, slash
 ## Development
 
 ```sh
-npm install                        # also installs Husky git hooks via prepare
+pnpm install                       # also installs Husky git hooks via prepare
 pip install -r requirements-dev.txt # ruff and pytest for the Python scripts
-npm run format
-npm run lint                       # ruff, markdownlint-cli2, yamllint, yamlfmt, prettier
-npm test                           # pytest: script tests and Markdown policy tests
-npm run audit
+pnpm run format
+pnpm run lint                      # ruff, markdownlint-cli2, yamllint, yamlfmt, prettier
+pnpm test                          # pytest: script tests and Markdown policy tests
+pnpm run audit
 claude plugin validate --strict .
 claude plugin eval .               # LLM-graded eval suite in evals/; manual only, not run by hooks
 claude --plugin-dir .              # test local checkout
@@ -184,9 +184,9 @@ claude --plugin-dir .              # test local checkout
 
 ## Contributing
 
-- Commits: signed, Conventional Commits subject only, ≤72 characters. Husky `commit-msg` runs commitlint; check a message with `npx commitlint --edit <file>`.
+- Commits: signed, Conventional Commits subject only, ≤72 characters. Husky `commit-msg` runs commitlint; check a message with `pnpm exec commitlint --edit <file>`.
 - Branches: `<type>/<short-description>`. Never bypass hooks with `--no-verify`.
-- CI: pull requests to `main` run [`.github/workflows/lint.yml`](.github/workflows/lint.yml) (`npm run lint`, `npm test`, and `npm run audit`, with `ruff` 0.17.6, `pytest` 9.2.0, `yamllint` 1.38.0, and `yamlfmt` v0.21.0).
+- CI: pull requests to `main` run [`.github/workflows/lint.yml`](.github/workflows/lint.yml) (`pnpm run lint`, `pnpm test`, and `pnpm run audit`, with `ruff` 0.17.6, `pytest` 9.2.0, `yamllint` 1.38.0, and `yamlfmt` v0.21.0).
 - Standards: the Python rules ([`python.md`](.claude/rules/python.md), [`tests.md`](.claude/rules/tests.md)) and the plugin rules ([`plugin.md`](.claude/rules/plugin.md)) are checked by `ruff`, `pytest`, and `claude plugin validate --strict .`.
 - Open pull requests with the [default template](.github/pull_request_template.md).
 

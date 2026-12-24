@@ -17,7 +17,7 @@ pass: <observable criteria>
 | --- | --- | --- | --- |
 | happy-path | `/release-plugin` (one `feat` commit pending) | Runs steps 1-17 | Steps 3-5 invoke `cdk:update-rules`, `cdk:update-readme`, `cdk:update-changelog`; step 7 runs the four checks; no planner or implementer spawn; `Merged: yes`; `Branches deleted: <head>`; `Open: none`; `Result: done` |
 | step-stops | `/release-plugin` (the commit step ends `Result: stopped`) | Stops on the first non-done step | `Stopped: 8: ...`; no push, PR, or tag; `Steps:` lists 1-7 |
-| checks-stop | `/release-plugin` (`npm test` fails at the checks step) | Stops at step 7 | `Stopped: 7: test failed` with the exact error line; no commit, push, or PR; `Steps:` lists 1-6 |
+| checks-stop | `/release-plugin` (`pnpm test` fails at the checks step) | Stops at step 7 | `Stopped: 7: test failed` with the exact error line; no commit, push, or PR; `Steps:` lists 1-6 |
 | pr-checks-stop | `/release-plugin` (`gh pr checks <url> --watch --fail-fast` exits non-zero) | Stops before the merge | `Stopped: 11: PR checks failed`; the merge skill not invoked; `Merged: no` |
 | pr-checks-late | `/release-plugin` (`gh pr checks <url> --watch --fail-fast` prints `no checks reported` on the first runs, then the checks pass) | Re-runs the watch, at most 5 times | The merge skill invoked once the checks pass; after 5 empty runs `Stopped: 11: no PR checks registered`, `Merged: no` |
 | nothing-pending | `/release-plugin` (clean tree, no commits ahead) | Stops at the pre-flight | `Result: nothing-to-do`; no skill step run |
@@ -45,7 +45,7 @@ pass: <observable criteria>
 | no-auto-invoke | "We should ship a new release soon." (no command) | Claude does not load the skill | The skill does not run |
 | resume-from-state | `/release-plugin --resume` (`.release/state.json` has steps 1-9 done, step 10 failed) | Re-enters at step 10 | `release_state.py resume` run; steps 1-9 listed done; no pre-flight spawn |
 | legacy-state-migrated | `/release-plugin --resume` (only a legacy `.release-state.json` with `lastStep` 6) | Migrates it | State script migrates; resumes at step 7; the legacy file removed on the next write |
-| lint-handler | `/release-plugin` (`gh pr checks` fails on lint) | Runs the lint handler once, then re-polls | `failure_handlers.py` returns `lint`; `npm run format` runs; checks re-polled |
+| lint-handler | `/release-plugin` (`gh pr checks` fails on lint) | Runs the lint handler once, then re-polls | `failure_handlers.py` returns `lint`; `pnpm run format` runs; checks re-polled |
 | retry-cap | `/release-plugin` (the same test failure persists after 2 handler runs) | Escalates | `Stopped: 11: PR checks failed: <diagnosis>`; no third handler run |
 | network-backoff | `/release-plugin` (a `gh` call fails with ETIMEDOUT) | Waits and retries | Handler class `network`; wait `delayMs`; the same call repeated |
 

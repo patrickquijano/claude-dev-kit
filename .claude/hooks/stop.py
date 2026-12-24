@@ -26,8 +26,8 @@ FIX_THE_CAUSE = "Fix the cause; never disable a rule or add an ignore."
 
 
 def _run(cwd: str, script: str, env: Mapping[str, str]) -> Result:
-    npm = shutil.which("npm", path=env.get("PATH")) or "npm"
-    return spawn(npm, ["run", "--silent", script], cwd, TIMEOUT, {**env, "NO_COLOR": "1"})
+    pnpm = shutil.which("pnpm", path=env.get("PATH")) or "pnpm"
+    return spawn(pnpm, ["--reporter=silent", "run", script], cwd, TIMEOUT, {**env, "NO_COLOR": "1"})
 
 
 def _realpath(path: str) -> str:
@@ -51,8 +51,8 @@ class Deps:
 
 
 def failure(script: str, res: Result, limit: int) -> str | None:
-    """Report for one npm script run, keeping at most `limit` characters of output, or None when it passed."""
-    command = f"npm run --silent {script}"
+    """Report for one pnpm script run, keeping at most `limit` characters of output, or None when it passed."""
+    command = f"pnpm --reporter=silent run {script}"
     if res.status == 0:
         return None
     if isinstance(res.error, TimeoutError):
@@ -81,7 +81,7 @@ def main(deps: Deps | None = None) -> int:
     if not report:
         return 0
     if event.get("stop_hook_active") is True:
-        warning = f"Format and lint still fail; run `npm run lint`.\n{report}"
+        warning = f"Format and lint still fail; run `pnpm run lint`.\n{report}"
         d.stdout(dumps({"systemMessage": warning[:MAX]}))
         return 0
     d.stderr(f"{report}\nFix every error before finishing; the hook runs again when you stop. {FIX_THE_CAUSE}\n")

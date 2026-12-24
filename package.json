@@ -1,6 +1,7 @@
 {
   "name": "cdk",
   "private": true,
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "lint": "ruff check . && ruff format --check . && markdownlint-cli2 \"**/*.md\" && yamllint --strict . && yamlfmt -lint . && prettier --check .",
     "format": "prettier --write . && ruff format . && yamlfmt . && markdownlint-cli2 --fix \"**/*.md\"",
@@ -15,11 +16,6 @@
     "husky": "^9.1.7",
     "markdownlint-cli2": "^0.24.2",
     "prettier": "^3.10.2"
-  },
-  "overrides": {
-    "katex": "^0.18.2",
-    "minimatch": "^11.0.10",
-    "re2js": "^2.8.8"
   },
   "engines": {
     "node": ">=22"

@@ -14,4 +14,4 @@ paths:
 - No integration tests in `tests/unit/`; move existing ones with `git mv` so history follows.
 - Test pairs for intentionally mirrored modules (byte-identical except for the import path or line 1) are expected duplicates; each mirror is named where its sync rule lives (Husky: `.claude/rules/git-hooks.md`; `count.py`: `skills/audit-skill/scripts/count.py` and `skills/audit-subagent/scripts/count.py`, identical after the docstring's first line; GitHub Projects: the `skills/*github-project*/references/conventions.md` copies, byte-identical, pinned by `tests/integration/skills/test_github_project_conventions_parity.py`).
 - Changing user-facing skill or agent wording: grep `tests/` for the old phrase and update pinned assertions in the same commit.
-- Verify: `npm test` (runs `pytest`; single-file commands: `.claude/CLAUDE.md` Commands).
+- Verify: `pnpm test` (runs `pytest`; single-file commands: `.claude/CLAUDE.md` Commands).

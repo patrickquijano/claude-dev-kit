@@ -2,7 +2,7 @@
 README.md
 CHANGELOG.md
 node_modules/
-package-lock.json
+pnpm-lock.yaml
 .husky/_/
 .remember/
 .claude/prompts/

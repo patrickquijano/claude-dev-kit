@@ -12,6 +12,6 @@
 
 ## Checklist
 
-- [ ] `npm run lint` passes
+- [ ] `pnpm run lint` passes
 - [ ] Commits are conventional, imperative, ≤72 chars, and signed
 - [ ] `claude plugin validate --strict .` passes (if plugin files changed)

@@ -16,8 +16,8 @@ Claude Code plugin (`name: cdk`): skills and subagents for any framework or lang
 
 ## Commands
 
-- Lint: `npm run lint` (needs `ruff`, `yamllint`, and `yamlfmt` on PATH; CI pins their versions in `lint.yml`); format: `npm run format`. Python dev tools: `pip install -r requirements-dev.txt`.
-- Test: `npm test` (runs `pytest`); audit: `npm run audit`.
+- Lint: `pnpm run lint` (needs `ruff`, `yamllint`, and `yamlfmt` on PATH; CI pins their versions in `lint.yml`); format: `pnpm run format`. Python dev tools: `pip install -r requirements-dev.txt`.
+- Test: `pnpm test` (runs `pytest`); audit: `pnpm run audit` (bare `pnpm audit` is pnpm's built-in, not this script). Node tools: `pnpm install`.
 - Validate plugin: `claude plugin validate --strict .`
 - Test local: `claude --plugin-dir .`
 - Commit-gate hook smoke test: `echo '{"tool_input":{"command":"git commit -m \"<73-char header>\""}}' | CLAUDE_PROJECT_DIR=$PWD python3 .claude/hooks/pre_tool_use.py` (exit 2 and one stderr line; exit 0 for a header within `.commitlintrc.json` `header-max-length`)
@@ -42,7 +42,7 @@ Claude Code plugin (`name: cdk`): skills and subagents for any framework or lang
 - Ask first before `git reset --hard`, deleting branches, or `rm` of tracked files, except where a running `cdk` skill's own step does it, and that step still obeys the skill's safety stops.
 - Never commit or push directly to a protected branch (`.claude/rules/git.md`); work on a Conventional Branch.
 - Never commit secrets or credentials, or read or print the contents of `.env*`, private key, or credential files; read secrets from env vars.
-- Edit `README.md` only through `/cdk:update-readme` and `CHANGELOG.md` only through `/cdk:update-changelog` or `release-plugin` applying their instructions; no other rule, instruction, skill, or subagent changes them. Exception: the format step of the repo hooks and `npm run format` may fix their formatting.
+- Edit `README.md` only through `/cdk:update-readme` and `CHANGELOG.md` only through `/cdk:update-changelog` or `release-plugin` applying their instructions; no other rule, instruction, skill, or subagent changes them. Exception: the format step of the repo hooks and `pnpm run format` may fix their formatting.
 - Ask first before `git push` (branches or tags), publishing a release, creating or updating an issue, creating a merge request or changing its title, description, branches, or merge options, approving, or merging. A running `cdk` skill's own step covers its push, merge, issue, and release actions with no ask, but never past that skill's safety stops (moved head, protected target, foreign-owned file); the ask applies to actions Claude takes outside a skill. A version tag push publishes its release via `release.yml`, so one confirmation covers both. Commit only when the user explicitly asks. Review comments, thread replies and resolves, and reviewer requests need no ask; the permission prompt stays the second guard.
 
 ## Changes
@@ -53,9 +53,9 @@ Claude Code plugin (`name: cdk`): skills and subagents for any framework or lang
 
 ## Definition of done
 
-- [ ] `npm run lint` passes.
-- [ ] `npm test` passes; new or changed behavior has a test.
-- [ ] `npm run audit` passes.
+- [ ] `pnpm run lint` passes.
+- [ ] `pnpm test` passes; new or changed behavior has a test.
+- [ ] `pnpm run audit` passes.
 - [ ] Each changed component passes the `Verify:` check in its `.claude/rules/` file.
 - [ ] Before claiming done, run each check above once per session after the last change to the files it covers; never re-run a check when none of its files changed since it last passed, and while iterating run only the single-suite command covering the changed files (for example `pytest <file>`).
 

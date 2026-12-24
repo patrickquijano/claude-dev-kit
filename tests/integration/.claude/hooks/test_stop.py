@@ -9,17 +9,17 @@ from support import ROOT
 SCRIPT = ROOT / ".claude" / "hooks" / "stop.py"
 
 
-def stub_npm(tmp_path, lint_status=0):
-    """A fake `npm` that logs its script name and fails `lint` with `lint_status`."""
+def stub_pnpm(tmp_path, lint_status=0):
+    """A fake `pnpm` that logs its arguments and fails `lint` with `lint_status`."""
     stub = tmp_path / "bin"
     stub.mkdir()
-    npm = stub / "npm"
-    npm.write_text(
-        f'#!/bin/sh\necho "$3" >> "{tmp_path}/calls"\n'
+    pnpm = stub / "pnpm"
+    pnpm.write_text(
+        f'#!/bin/sh\necho "$*" >> "{tmp_path}/calls"\n'
         f'[ "$3" = lint ] && {{ echo "lint problem"; exit {lint_status}; }}\nexit 0\n',
         encoding="utf-8",
     )
-    npm.chmod(0o755)
+    pnpm.chmod(0o755)
     return stub
 
 
@@ -38,16 +38,17 @@ def run(tmp_path, stub, stdin):
 class TestStop:
     def test_runs_format_then_lint_and_stays_silent_when_clean(self, tmp_path):
         # Arrange
-        stub = stub_npm(tmp_path)
+        stub = stub_pnpm(tmp_path)
         # Act
         result = run(tmp_path, stub, "{}")
         # Assert
         assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
-        assert (tmp_path / "calls").read_text(encoding="utf-8") == "format\nlint\n"
+        calls = (tmp_path / "calls").read_text(encoding="utf-8")
+        assert calls == "--reporter=silent run format\n--reporter=silent run lint\n"
 
     def test_a_lint_failure_exits_2_with_the_report(self, tmp_path):
         # Arrange
-        stub = stub_npm(tmp_path, lint_status=1)
+        stub = stub_pnpm(tmp_path, lint_status=1)
         # Act
         result = run(tmp_path, stub, "{}")
         # Assert
@@ -56,7 +57,7 @@ class TestStop:
 
     def test_a_second_failing_stop_warns_the_user(self, tmp_path):
         # Arrange
-        stub = stub_npm(tmp_path, lint_status=1)
+        stub = stub_pnpm(tmp_path, lint_status=1)
         # Act
         result = run(tmp_path, stub, json.dumps({"stop_hook_active": True}))
         # Assert
@@ -66,7 +67,7 @@ class TestStop:
     @pytest.mark.parametrize("stdin", ["not json", "[]"])
     def test_bad_input_exits_1_without_blocking(self, tmp_path, stdin):
         # Arrange
-        stub = stub_npm(tmp_path)
+        stub = stub_pnpm(tmp_path)
         # Act
         result = run(tmp_path, stub, stdin)
         # Assert

@@ -6,6 +6,7 @@ exclude:
   - .remember/
   - .claude/prompts/
   - evals/results/
+  - pnpm-lock.yaml
 formatter:
   include_document_start: true
   retain_line_breaks: true

@@ -39,13 +39,13 @@ class TestFailure:
         # Act
         result = mod.failure("lint", failed, 7)
         # Assert
-        assert result == "npm run --silent lint failed (exit 1):\nout\nerr"
+        assert result == "pnpm --reporter=silent run lint failed (exit 1):\nout\nerr"
 
     @pytest.mark.parametrize(
         ("error", "message"),
         [
-            (TimeoutError("t"), "npm run --silent lint timed out after 120 s"),
-            (FileNotFoundError("npm"), "npm run --silent lint could not run: npm"),
+            (TimeoutError("t"), "pnpm --reporter=silent run lint timed out after 120 s"),
+            (FileNotFoundError("pnpm"), "pnpm --reporter=silent run lint could not run: pnpm"),
         ],
     )
     def test_reports_a_script_that_did_not_finish(self, error, message):
@@ -125,7 +125,7 @@ class TestMain:
         # Assert
         assert (code, err) == (0, [])
         message = json.loads(out[0])["systemMessage"]
-        assert message.startswith("Format and lint still fail")
+        assert message.startswith("Format and lint still fail; run `pnpm run lint`.")
         assert len(message) <= mod.MAX
 
 

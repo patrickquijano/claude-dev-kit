@@ -83,6 +83,6 @@ class TestDevelopmentCommands:
         commands = [line.split("#")[0].strip() for line in block.split("\n")]
         # Act
         install = commands.index("pip install -r requirements-dev.txt")
-        first_use = min(commands.index("npm run format"), commands.index("npm run lint"), commands.index("npm test"))
+        first_use = min(commands.index("pnpm run format"), commands.index("pnpm run lint"), commands.index("pnpm test"))
         # Assert
         assert install < first_use
