@@ -120,3 +120,31 @@ class TestReplacingANamedHandler:
         silent = [text[:60] for text in texts if "step 8 replaces" not in text and "printed diff replaces" not in text]
         # Assert
         assert not silent
+
+
+PRACTICES = (SKILL_DIR / "references" / "practices.md").read_text(encoding="utf-8")
+
+
+def candidate_rows():
+    return re.findall(r"(?m)^\| (?:S|Q)\d +\| (.+?) +\| (.+?) +\|$", PRACTICES)
+
+
+class TestPracticeCandidates:
+    @pytest.mark.parametrize("practice", [row[0] for row in candidate_rows()])
+    def test_no_practice_asks_for_tests_the_brief_rules_out(self, practice):
+        # Arrange
+        demand = re.compile(r"(?i)\bwith\b.*\btests?\b")
+        # Act
+        asked = demand.search(practice)
+        # Assert
+        assert asked is None, practice
+
+    @pytest.mark.parametrize("cited", [row[1] for row in candidate_rows()])
+    def test_every_cited_source_is_listed(self, cited):
+        # Arrange
+        listed = re.findall(r"(?m)^- (.+?): <https://", section(PRACTICES, "Sources"))
+        names = [re.sub(r" (?:docs|\(.*\))$", "", part.strip()) for part in cited.split(";")]
+        # Act
+        unlisted = [name for name in names if not any(source.startswith(name) for source in listed)]
+        # Assert
+        assert unlisted == []
