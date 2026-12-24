@@ -45,10 +45,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:implement-spec` outside a git repo no longer treats files it snapshotted as your uncommitted changes.
 - `/cdk:implement-spec` asks before an approach edits a file with uncommitted changes, and never does so under `--yes`.
 - `/cdk:implement-spec` writes no test when its caller says `Tests: none`.
-- `/cdk:implement-spec` lists a goal it cannot prove under `Open:` instead of starting another round.
-- `/cdk:implement-spec` reports `Stopped: 8: round cap` when the last round leaves work unfinished.
+- `/cdk:implement-spec` lists a goal it cannot prove under `Open:` instead of starting another round, except a goal with no test.
+- `/cdk:implement-spec` reports `Stopped: 8: round cap` when the last round still has an unmet goal or a blocking finding.
 - `/cdk:implement-spec` requires a documented manifest test, type check, or build script even without a `CLAUDE.md` entry.
 - `/cdk:implement-spec` looks for git in the target folder, not only in the working directory.
+- `/cdk:implement-spec` plans another round when its rename breaks a file outside the plan.
+- `/cdk:implement-spec` asks before deleting a file git cannot restore, and keeps it under `--yes`.
+- `/cdk:implement-spec` ends with `needs input` when its clarify batches or question retries run out.
 
 ## [0.16.4] - 2026-12-23
 
