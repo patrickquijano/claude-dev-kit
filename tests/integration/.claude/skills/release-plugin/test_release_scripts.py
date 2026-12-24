@@ -130,6 +130,15 @@ class TestSkillPolicy:
         assert missing == []
         assert re.search(r"(?<!p)npm (run|test)\b", SKILL) is None
 
+    def test_allowed_tools_grants_no_direct_ruff_command(self):
+        # Arrange
+        [allowed] = [line for line in SKILL.splitlines() if line.startswith("allowed-tools: ")]
+        # Act
+        ruff = re.findall(r"Bash\(ruff[^)]*\)", allowed)
+        # Assert
+        assert "Bash(pnpm run format)" in allowed
+        assert ruff == []
+
     def test_skill_no_longer_mentions_node_scripts(self):
         # Arrange / Act
         stale = [n for n in (".mjs", "node ${CLAUDE_SKILL_DIR}") if n in SKILL]

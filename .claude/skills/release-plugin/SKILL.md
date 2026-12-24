@@ -3,7 +3,7 @@ name: release-plugin
 description: Releases the plugin, version bump to GitHub release. Use only on an explicit ask to release, cut a release, ship a new version, or publish the plugin. Not for editing a release or only tagging.
 argument-hint: '[--yes] [--resume] [version]'
 compatibility: Claude Code only. Uses argument-hint; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Read Write Edit Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/*) Bash(pnpm run format) Bash(ruff check . --fix) Bash(ruff format .) Bash(git ls-remote *) Bash(gh pr view *) Bash(git rev-parse *) Bash(git status *) Bash(date +%F) Bash(gh run list *) Bash(gh run watch *) Bash(gh release view *) Bash(git branch -D *) Bash(git switch *) Bash(git pull --ff-only) Bash(pnpm run lint) Bash(pnpm test) Bash(pnpm run audit) Bash(claude plugin validate --strict .) Bash(gh pr checks *)
+allowed-tools: Read Write Edit Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/*) Bash(pnpm run format) Bash(git ls-remote *) Bash(gh pr view *) Bash(git rev-parse *) Bash(git status *) Bash(date +%F) Bash(gh run list *) Bash(gh run watch *) Bash(gh release view *) Bash(git branch -D *) Bash(git switch *) Bash(git pull --ff-only) Bash(pnpm run lint) Bash(pnpm test) Bash(pnpm run audit) Bash(claude plugin validate --strict .) Bash(gh pr checks *)
 ---
 
 # Release Plugin
