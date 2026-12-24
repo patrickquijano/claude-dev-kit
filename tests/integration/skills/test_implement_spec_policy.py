@@ -1625,3 +1625,16 @@ class TestImplementSpecVerifierIsAlwaysSpawned:
         missing = missing_rows(["tests-none-still-verified"], text)
         # Assert
         assert missing == []
+
+
+def test_a_calling_skill_lists_this_runs_open_items_as_its_own():
+    # Arrange
+    skill = skill_md()
+    # Act
+    carried = found(
+        r"""^- Called by another skill: that skill lists every `Open:` item of this run under its """
+        r"""own `Open:`, on `done` too""",
+        skill,
+    )
+    # Assert
+    assert carried, "no rule carries Open items to the caller"
