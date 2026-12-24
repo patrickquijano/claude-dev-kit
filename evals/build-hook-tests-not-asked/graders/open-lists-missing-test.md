@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: '^Open:[^\n]*test'
+pattern: '^Open:[^\n]*\bno test\b'
 flags: m
 ---

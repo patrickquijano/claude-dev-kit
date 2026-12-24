@@ -1659,7 +1659,7 @@ def test_a_stop_before_step_7_is_not_sent_back_to_the_verifier():
     # Arrange
     skill = skill_md()
     # Act
-    stated = found(r"""^- Verifier: .*A stop or a user cancel before step 7 ends the run without it\.""", skill)
+    stated = found(r"""^- Verifier: .*A stop or cancel before step 7 ends the run without it\.""", skill)
     # Assert
     assert stated, "a stopped or cancelled run can still be sent to step 7"
 
@@ -1691,5 +1691,26 @@ def test_each_new_test_file_runs_with_its_own_runner(runner):
     text = Path(ROOT, "skills/implement-spec/references/validate.md").read_text(encoding="utf-8")
     # Act
     stated = runner in text
+    # Assert
+    assert stated
+
+
+def test_the_command_rule_names_the_step_6a_exception():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(
+        r"""^- Run no formatter or linter.*not `commands\.md`\. Step 6a: Test runners\.""",
+        skill,
+    )
+    # Assert
+    assert stated, "Rules and step 6a disagree on which command runs a new test"
+
+
+def test_a_test_no_runner_covers_is_not_reported_as_failing():
+    # Arrange
+    text = Path(ROOT, "skills/implement-spec/references/validate.md").read_text(encoding="utf-8")
+    # Act
+    stated = "finds no test (exit 5) → `Open:` as `not run: <path>`, never a failure." in text
     # Assert
     assert stated

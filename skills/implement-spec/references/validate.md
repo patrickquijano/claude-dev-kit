@@ -14,6 +14,8 @@ Step 6a runs each `Tests:` path with the first of these that applies:
 2. The project's documented test command.
 3. By language: `node --test` for a JavaScript test file only, `python3 -m unittest discover -s <its folder> -p <its name>` for a Python one.
 
+None applies, or `unittest` finds no test (exit 5) → `Open:` as `not run: <path>`, never a failure.
+
 ## Evidence
 
 Map the verifier's return:
