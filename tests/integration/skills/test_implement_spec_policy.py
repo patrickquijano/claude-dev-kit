@@ -1756,3 +1756,12 @@ def test_step_6a_sends_deviations_and_unmet_checks_to_open():
     stated = found(r"""^ +6a\. .*`Deviations:`, `Self-check: unmet` → `Open:`, then""", skill)
     # Assert
     assert stated
+
+
+def test_step_5c_itself_forbids_reusing_a_baseline():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^ {0,3}5c\. .*\(Rules, Verifier\); never reuse an earlier call's;""", skill)
+    # Assert
+    assert stated, "the ban is stated only away from the step that spawns"
