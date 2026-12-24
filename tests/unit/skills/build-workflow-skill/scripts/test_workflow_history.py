@@ -815,7 +815,7 @@ class TestShowSession:
         assert (result["trigger"], result["output"]) == ("go", "")
 
 
-class TestFindFolder:
+class TestFindProject:
     @pytest.mark.parametrize(
         ("env", "folder"),
         [
@@ -831,7 +831,7 @@ class TestFindFolder:
         # Arrange
         deps, _out, _err, _reads = make_deps(existing={folder}, env=env)
         # Act
-        result = mod.find_folder(deps)
+        result = mod.find_project(deps)[0]
         # Assert
         assert result == folder
 
@@ -840,7 +840,7 @@ class TestFindFolder:
         existing = {os.path.join(CWD, ".git"), FOLDER}
         deps, _out, _err, _reads = make_deps(existing=existing, cwd=CWD + "/src")
         # Act
-        result = mod.find_folder(deps)
+        result = mod.find_project(deps)[0]
         # Assert
         assert result == FOLDER
 
@@ -850,7 +850,7 @@ class TestFindFolder:
         deps, _out, _err, _reads = make_deps(existing=existing)
         # Act / Assert
         with pytest.raises(mod.HistoryError, match="no transcript folder"):
-            mod.find_folder(deps)
+            mod.find_project(deps)
 
     def test_an_override_with_no_folder_does_not_fall_back(self):
         # Arrange
@@ -858,7 +858,7 @@ class TestFindFolder:
         deps, _out, _err, _reads = make_deps(existing={os.path.join("/c", "projects", "-work-app")}, env=env)
         # Act / Assert
         with pytest.raises(mod.HistoryError, match="no transcript folder"):
-            mod.find_folder(deps)
+            mod.find_project(deps)
 
     def test_matches_a_cut_long_name_by_its_recorded_cwd(self):
         # Arrange
@@ -866,7 +866,7 @@ class TestFindFolder:
         folder = os.path.join(PROJECTS, mod.folder_name(cwd)[:200] + "-hash1")
         deps, _out, _err, _reads = make_deps({transcript("s", folder): jsonl({"cwd": cwd})}, cwd=cwd)
         # Act
-        result = mod.find_folder(deps)
+        result = mod.find_project(deps)[0]
         # Assert
         assert result == folder
 
@@ -877,7 +877,7 @@ class TestFindFolder:
         deps, _out, _err, _reads = make_deps({transcript("s", folder): jsonl({"cwd": cwd + "b"})}, cwd=cwd)
         # Act / Assert
         with pytest.raises(mod.HistoryError, match="no transcript folder"):
-            mod.find_folder(deps)
+            mod.find_project(deps)
 
 
 class TestTranscripts:
@@ -1616,6 +1616,85 @@ class TestChainedSteps:
         # Assert
         steps = json.loads(out[0])["sessions"][0]["steps"]
         assert (code, [(s["line"], s["input"]) for s in steps]) == (0, [(2, command)] * 3)
+
+
+class TestOutsideOf:
+    @pytest.mark.parametrize("cwd", ["/work-app", "/work/app-old", "/work", "/elsewhere"])
+    def test_is_true_for_a_record_from_another_directory(self, cwd):
+        # Arrange
+        outside = mod.outside_of(CWD, lambda path: path)
+        # Act
+        result = outside({"cwd": cwd})
+        # Assert
+        assert result is True
+
+    @pytest.mark.parametrize("record", [{"cwd": CWD}, {"cwd": CWD + "/sub"}, {}, {"cwd": 7}])
+    def test_is_false_inside_the_directory_or_without_a_cwd(self, record):
+        # Arrange
+        outside = mod.outside_of(CWD, lambda path: path)
+        # Act
+        result = outside(record)
+        # Assert
+        assert result is False
+
+    def test_compares_resolved_paths(self):
+        # Arrange
+        links = {"/link/app": CWD, CWD: CWD}
+        outside = mod.outside_of(CWD, links.__getitem__)
+        # Act
+        result = outside({"cwd": "/link/app"})
+        # Assert
+        assert result is False
+
+
+def recorded(cwd, prompt="go", answer="done"):
+    """One two-step session whose records all carry `cwd`."""
+    return jsonl(
+        user(prompt, cwd=cwd),
+        bash("pytest", cwd=cwd),
+        tool("Edit", {"file_path": "a.py"}, cwd=cwd),
+        say(answer, cwd=cwd),
+    )
+
+
+class TestRecordedDirectory:
+    def test_scan_skips_a_directory_that_shares_the_folder_name(self):
+        # Arrange
+        files = {transcript("mine"): recorded(CWD), transcript("theirs"): recorded("/work-app")}
+        deps, out, _err, _reads = make_deps(files)
+        # Act
+        code = mod.main(["scan", "--min-sessions", "1"], deps)
+        # Assert
+        result = json.loads(out[0])
+        assert (code, result["sessions_scanned"], result["candidates"][0]["session_ids"]) == (0, 1, ["mine"])
+
+    def test_show_takes_no_text_from_another_directory(self):
+        # Arrange
+        lines = jsonl(user("mine", cwd=CWD), bash("pytest", cwd=CWD), tool("Edit", {}, cwd=CWD))
+        lines += jsonl(say("theirs", cwd="/work-app"))
+        deps, out, _err, _reads = make_deps({transcript("s"): lines})
+        # Act
+        code = mod.main(["show", "--steps", "$pytest,Edit"], deps)
+        # Assert
+        shown = json.loads(out[0])["sessions"][0]
+        assert (code, shown["trigger"], shown["output"]) == (0, "mine", "")
+
+    def test_keeps_the_git_root_records_when_run_from_a_subfolder(self):
+        # Arrange
+        existing = {os.path.join(CWD, ".git")}
+        deps, out, _err, _reads = make_deps({transcript("s"): recorded(CWD)}, existing=existing, cwd=CWD + "/src")
+        # Act
+        code = mod.main(["scan", "--min-sessions", "1"], deps)
+        # Assert
+        assert (code, json.loads(out[0])["sessions_scanned"]) == (0, 1)
+
+    def test_only_foreign_sessions_give_an_empty_scan(self):
+        # Arrange
+        deps, out, err, _reads = make_deps({transcript("s"): recorded("/work-app")})
+        # Act
+        code = mod.main(["scan"], deps)
+        # Assert
+        assert (code, err, json.loads(out[0])["sessions_scanned"]) == (0, [], 0)
 
 
 @pytest.mark.parametrize(

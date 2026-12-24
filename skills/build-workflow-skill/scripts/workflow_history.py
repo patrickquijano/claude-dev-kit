@@ -11,7 +11,7 @@ Exit 0 = ok; 1 = no transcript folder, unrecognized format, unknown step or sess
 A step is a skill or slash command name (plugin namespace kept, leading slash dropped), a tool name, or `$` plus the
 program name of a Bash call, with `:<subcommand>` for a known runner such as `$git:commit` or `$npm:run:build`.
 Parts of one Bash call joined by `&&`, `;`, or a newline are separate steps, `||` and pipes stay one step, and a
-heredoc body is never read as a command.
+heredoc body is never read as a command. Records whose `cwd` is outside the project directory are skipped.
 A call copied into a resumed transcript is counted once. While a skill runs, only
 another skill that its recorded instructions do not name counts as a step. `skipped_lines` counts non-blank lines
 that are not a JSON object.
@@ -178,6 +178,7 @@ class Session(NamedTuple):
     recognized: bool
     first: str | None
     last: str | None
+    foreign: bool = False
 
 
 @dataclass
@@ -251,6 +252,30 @@ def parse_line(line: str) -> dict[str, Any] | None:
     except (ValueError, RecursionError):
         return None
     return value if isinstance(value, dict) else None
+
+
+def outside_of(root: str, realpath: Callable[[str], str]) -> Callable[[Mapping[str, Any]], bool]:
+    """Return a test for a record whose `cwd` is outside `root`; a record without a `cwd` is inside.
+
+    Two directories can share one transcript folder name, such as `foo.bar` and `foo-bar`.
+    """
+    base = os.path.normcase(realpath(root))
+    seen: dict[str, bool] = {}
+
+    def outside(record: Mapping[str, Any]) -> bool:
+        cwd = record.get("cwd")
+        if not isinstance(cwd, str):
+            return False
+        if cwd not in seen:
+            path = os.path.normcase(realpath(cwd))
+            seen[cwd] = path != base and not path.startswith(base.rstrip(os.sep) + os.sep)
+        return seen[cwd]
+
+    return outside
+
+
+def _anywhere(record: Mapping[str, Any]) -> bool:
+    return False
 
 
 def _message(record: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -563,11 +588,12 @@ def collapse(calls: Iterable[tuple[int, Call]]) -> list[Step]:
     return steps
 
 
-def parse_session(sid: str, lines: Iterable[str]) -> Session:
+def parse_session(sid: str, lines: Iterable[str], outside: Callable[[Mapping[str, Any]], bool] = _anywhere) -> Session:
     """Stream one transcript into its steps, bad line count, and timestamp range."""
     calls: list[tuple[int, Call]] = []
     skipped = 0
     recognized = False
+    dropped = False
     first: str | None = None
     last: str | None = None
     # Claude Code drops `attributionSkill` when a subagent or task hand-back restarts the turn, so it is
@@ -581,6 +607,9 @@ def parse_session(sid: str, lines: Iterable[str]) -> Session:
         record = parse_line(line)
         if record is None:
             skipped += 1
+            continue
+        if outside(record):
+            dropped = True
             continue
         recognized = recognized or is_recognized(record)
         stamp = record.get("timestamp")
@@ -604,7 +633,7 @@ def parse_session(sid: str, lines: Iterable[str]) -> Session:
             inside = command[0] not in BUILTIN_COMMANDS
         elif record.get("type") == "assistant" and record.get("attributionSkill") and not record.get("isSidechain"):
             inside = True
-    return Session(sid, collapse(calls), skipped, recognized, first, last)
+    return Session(sid, collapse(calls), skipped, recognized, first, last, dropped and not recognized)
 
 
 def occurrence_key(keys: Sequence[str | None]) -> tuple[str, ...] | None:
@@ -777,6 +806,7 @@ def show_session(
     lines: Iterable[str],
     window: Sequence[Step],
     home: str,
+    outside: Callable[[Mapping[str, Any]], bool] = _anywhere,
 ) -> dict[str, Any]:
     """Build the redacted trigger, step inputs, and output of one occurrence."""
     start, end = window[0].first, window[-1].last
@@ -786,7 +816,7 @@ def show_session(
     output_line: int | None = None
     for number, line in enumerate(lines, 1):
         record = parse_line(line)
-        if record is None or record.get("isSidechain"):
+        if record is None or record.get("isSidechain") or outside(record):
             continue
         prompt = prompt_of(record) or handoff_of(record)
         if prompt is not None:
@@ -823,8 +853,8 @@ def _records_cwd(folder: str, cwd: str, deps: Deps) -> bool:
     return False
 
 
-def find_folder(deps: Deps) -> str:
-    """Return the transcript folder of the working directory; raise HistoryError when there is none."""
+def find_project(deps: Deps) -> tuple[str, str]:
+    """Return `(transcript folder, project directory)` of the working directory; raise HistoryError when none."""
     base = deps.env.get("CLAUDE_CONFIG_DIR") or os.path.join(deps.home(), ".claude")
     projects = os.path.join(base, "projects")
     missing = "no transcript folder for this directory"
@@ -832,20 +862,20 @@ def find_folder(deps: Deps) -> str:
     if override:
         folder = os.path.join(projects, override)
         if deps.exists(folder):
-            return folder
+            return folder, search_dirs(deps.cwd(), deps.exists)[-1]
         raise HistoryError(missing)
     for directory in search_dirs(deps.cwd(), deps.exists):
         name = folder_name(directory)
         if len(name) <= MAX_FOLDER_NAME:
             folder = os.path.join(projects, name)
             if deps.exists(folder):
-                return folder
+                return folder, directory
             continue
         prefix = name[:MAX_FOLDER_NAME] + "-"
         for entry_name in sorted(deps.list_dir(projects)) if deps.exists(projects) else []:
             folder = os.path.join(projects, entry_name)
             if entry_name.startswith(prefix) and _records_cwd(folder, directory, deps):
-                return folder
+                return folder, directory
     raise HistoryError(missing)
 
 
@@ -862,14 +892,17 @@ def transcripts(folder: str, deps: Deps) -> list[tuple[str, str]]:
     return found
 
 
-def load_sessions(files: Sequence[tuple[str, str]], deps: Deps) -> list[Session]:
+def load_sessions(
+    files: Sequence[tuple[str, str]], deps: Deps, outside: Callable[[Mapping[str, Any]], bool] = _anywhere
+) -> list[Session]:
     """Parse each file; raise HistoryError when files exist and none holds a recognized entry."""
     sessions: list[Session] = []
     for sid, path in files:
         try:
-            sessions.append(parse_session(sid, deps.read_lines(path)))
+            sessions.append(parse_session(sid, deps.read_lines(path), outside))
         except (FileNotFoundError, IsADirectoryError):
             continue
+    sessions = [session for session in sessions if not session.foreign]
     if sessions and not any(session.recognized for session in sessions):
         raise HistoryError("unrecognized transcript format")
     return sessions
@@ -910,13 +943,14 @@ def show(
     chosen: Sequence[str],
     limit: int,
     deps: Deps,
+    outside: Callable[[Mapping[str, Any]], bool] = _anywhere,
 ) -> dict[str, Any]:
     """Build the `show` result for at most 3 sessions, newest first."""
     paths = dict(files)
     unknown = next((sid for sid in chosen if sid not in paths), None)
     if unknown is not None:
         raise HistoryError(f"unknown session: {unknown}")
-    sessions = load_sessions([(sid, paths[sid]) for sid in chosen] if chosen else files, deps)
+    sessions = load_sessions([(sid, paths[sid]) for sid in chosen] if chosen else files, deps, outside)
     seen = {step.name for session in sessions for step in session.steps}
     absent = next((name for name in wanted if name not in seen), None)
     if absent is not None or not wanted:
@@ -932,7 +966,7 @@ def show(
         raise HistoryError("unknown step sequence: no session holds these steps in this order")
     count = max(1, min(limit, MAX_SHOWN))
     home = deps.home()
-    return {"sessions": [show_session(sid, deps.read_lines(paths[sid]), w, home) for sid, w in hits[:count]]}
+    return {"sessions": [show_session(sid, deps.read_lines(paths[sid]), w, home, outside) for sid, w in hits[:count]]}
 
 
 def _split(value: str) -> list[str]:
@@ -955,12 +989,14 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        files = transcripts(find_folder(d), d)
+        folder, directory = find_project(d)
+        files = transcripts(folder, d)
+        outside = outside_of(directory, d.realpath)
         if args.command == "scan":
             past = [item for item in files if item[0] != args.exclude_session]
-            result = scan(load_sessions(past, d), args.min_sessions, args.contains)
+            result = scan(load_sessions(past, d, outside), args.min_sessions, args.contains)
         else:
-            result = show(files, _split(args.steps), _split(args.sessions), args.limit, d)
+            result = show(files, _split(args.steps), _split(args.sessions), args.limit, d, outside)
     except HistoryError as err:
         d.error(f"{LABEL}: {str(err).splitlines()[0][:MAX_EXCERPT]}")
         return 1
