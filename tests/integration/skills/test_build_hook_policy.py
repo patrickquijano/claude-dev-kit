@@ -349,3 +349,12 @@ def test_yes_stops_instead_of_swapping_in_a_no_script_handler():
     stated = "`--yes`: make no offer; the same `Result: stopped` and `Stopped:` line." in check
     # Assert
     assert stated, "an unattended run has no defined outcome without Python"
+
+
+def test_a_test_findings_goal_reaches_the_script():
+    # Arrange
+    text = BRIEFS
+    # Act
+    stated = "its goal names both files, and its approach is whatever change makes that command pass" in text
+    # Assert
+    assert stated, "the fix round is pinned to the test file's line"
