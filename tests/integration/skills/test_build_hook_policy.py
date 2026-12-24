@@ -340,3 +340,12 @@ def test_a_test_finding_may_be_fixed_in_the_script():
     ) in text
     # Assert
     assert stated
+
+
+def test_yes_stops_instead_of_swapping_in_a_no_script_handler():
+    # Arrange
+    check = step(6)
+    # Act
+    stated = "`--yes`: make no offer; the same `Result: stopped` and `Stopped:` line." in check
+    # Assert
+    assert stated, "an unattended run has no defined outcome without Python"
