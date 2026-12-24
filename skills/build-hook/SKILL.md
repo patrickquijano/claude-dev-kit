@@ -18,7 +18,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Register command handlers in exec form only (`command` is the executable, plus `args`; a script handler uses `"command": "python3"`); no shell string, and no shell in spawned steps.
 - One script per event per scope. A config merge never removes or reorders an entry, except the one handler step 8 replaces at the need's request; an identical handler is skipped. Invalid JSON in a config → stop and ask (`--yes`: `Result: stopped`, `Stopped: 8: invalid config`).
 - No secrets in any file; read them from env vars.
-- Hook tests: written only when asked: the need asks for a test, or the project's rules require one for this change. No flag and no question decides it. Asked → one test file for the script, at the test path in `${CLAUDE_SKILL_DIR}/references/scopes.md`, written by the same step 9 call; asked with no script → no test, listed under `Open:`. Not asked → no test file.
+- Hook tests: written only when asked: the need asks for a test, or the project's rules require one for this change. No flag and no question decides it. Asked → one test file for the script, at the test path in `${CLAUDE_SKILL_DIR}/references/scopes.md`, written by the same step 9 call; asked with no script → no test, listed under `Open:`. Not asked → no test file, and a script written without one is listed under `Open:` as `no test: <script>`.
 - Re-check every path against `${CLAUDE_SKILL_DIR}/references/scopes.md` before the step 9 implement-spec call, because that call writes it.
 - Every write in step 9 goes through ``Invoke the `cdk:implement-spec` skill (fallback: run the implement-spec skill)`` with the Spec brief in `${CLAUDE_SKILL_DIR}/references/briefs.md`, only to the script path, config path, and (tests asked) test path for the recorded scope. The step 10 scratch smoke-input file stays in this skill, because implement-spec's writer has no shell. Print the files (a diff when existing) first and do not wait, because a question that only approves the next step is a gate. Pass `--yes` only when the user passed it. A `Stopped:` whose reason is `needs input`, `no input`, `cannot interact`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped` with the same reason, and a cancel keeps implement-spec's reason, `Stopped: <step>: user cancelled` (no inline write fallback). Any other `Stopped:` is a cap stop: its `Open:` items go to `Open:`, and the run continues to step 10.
 - `cdk:implement-spec`'s `Output` is a return value, not the end of this run: go on with step 10 in the same turn, because the smoke run and this skill's report still follow.
@@ -82,7 +82,7 @@ Python: 3.12.4, supported
 Practices: argument-list spawn, no shell; named steps with fail-fast
 Enforces: advises: BLOCK_ON_FAILURE is false
 Smoke run: exit 0, stdout {"systemMessage":"PostToolUse: 2 steps ok"}
-Open: none
+Open: no test: .claude/hooks/post_tool_use.py (not asked)
 Next: none
 Result: done
 Stopped: none

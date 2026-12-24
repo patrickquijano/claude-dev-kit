@@ -229,3 +229,21 @@ class TestHookTestsAreWrittenOnlyWhenAsked:
         row = re.search(rf"(?m)^\| {case} +\|", evals)
         # Assert
         assert row, f"no {case} row"
+
+
+class TestAMissingHookTestIsReported:
+    def test_the_rule_lists_a_script_written_without_a_test(self):
+        # Arrange
+        rules = section(SKILL, "Rules")
+        # Act
+        rule = re.search(r"(?m)^- Hook tests: .*$", rules).group(0)
+        # Assert
+        assert "a script written without one is listed under `Open:`" in rule
+
+    def test_the_filled_example_shows_it(self):
+        # Arrange
+        output = section(SKILL, "Output")
+        # Act
+        line = re.search(r"(?m)^Open: no test: \.claude/hooks/post_tool_use\.py \(not asked\)$", output)
+        # Assert
+        assert line, "the example still shows a script with no test and nothing open"
