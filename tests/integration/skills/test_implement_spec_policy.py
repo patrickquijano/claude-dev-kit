@@ -1765,3 +1765,14 @@ def test_step_5c_itself_forbids_reusing_a_baseline():
     stated = found(r"""^ {0,3}5c\. .*\(Rules, Verifier\); never reuse an earlier call's;""", skill)
     # Assert
     assert stated, "the ban is stated only away from the step that spawns"
+
+
+def test_an_applied_change_is_written_with_the_editing_tools():
+    # Arrange
+    skill = skill_md()
+    spawns = Path(ROOT, "skills/implement-spec/references/spawns.md").read_text(encoding="utf-8")
+    # Act
+    stated = found(r"""^- \*\*Implementer\*\*.*Every write uses Edit or Write, never the shell""", skill)
+    # Assert
+    assert stated, "a shell write skips the project's Edit and Write hooks"
+    assert "writes only with Edit or Write, never the shell," in spawns
