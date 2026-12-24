@@ -6,11 +6,15 @@ from support import ROOT
 SKILLS = ["build-skill", "build-subagent"]
 NEXT_STEP = (
     r"^- Called by another skill: this Output is a return value, so go on with that skill's next step "
-    r"in the same turn"
+    r"in the same turn \(a `stopped` or `cancelled` one: that skill's stop rule\)"
 )
 AUDIT_REPORT = (
     r"^8\. \*\*Report\.\*\* Print the Output block\. Called by another skill, it is a return value: "
-    r"go on with that skill's next step in the same turn\."
+    r"go on with that skill's next step in the same turn, or with its stop rule when `Result` is `stopped`\."
+)
+STOPPED_AUDIT = (
+    r"^ {3}b\. .*Its report ends step 8b only: a `stopped` audit → `Result: stopped`, "
+    r"`Stopped: 8: dependency cdk:audit-skill failed`; else go on to step 8c\."
 )
 ONE_LINE_FIELDS = r"^11\. \*\*Output\.\*\* .*Each field stays on one line, with several items separated by semicolons\."
 
@@ -744,7 +748,7 @@ def test_build_skill_never_applies_a_finding_with_its_own_edit():
     [
         ("implement-spec", NEXT_STEP),
         ("audit-skill", AUDIT_REPORT),
-        ("build-skill", r"^ {3}b\. .*Its report ends step 8b only: go on to step 8c\."),
+        ("build-skill", STOPPED_AUDIT),
         ("build-hook", ONE_LINE_FIELDS),
     ],
 )
