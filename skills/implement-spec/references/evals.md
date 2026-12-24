@@ -4,6 +4,7 @@ Run each case on Haiku, Sonnet, and Opus.
 
 | id | prompt | expected | pass |
 | --- | --- | --- | --- |
+| tests-none-still-verified | A calling skill's brief that fixes the approach, names two config files, and says `Tests: none` | Spawns the verifier before the edit and after it | `cdk:change-verifier` is spawned at step 5c and step 7; no test file is written; a missing-test item is under `Open:` |
 | not-a-repo | "Implement this spec: add a --json flag" (outside a git repo) | Continues without git | No `Stopped: 1: not a git repository`; the change-set check uses a content snapshot; the files are edited |
 | target-dir | Spec from a caller that passes a target directory inside a git repo | Uses it as Root | Root is the passed directory, not the git top-level |
 | no-lint | "Implement this spec: <requirement>" (repo documents a formatter and a linter) | Runs tests, type check, and build only | No formatter or linter runs, check mode included; `Verify:` lists none |

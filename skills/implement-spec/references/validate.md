@@ -14,6 +14,8 @@ Map the verifier's return:
 - `Checks:` → the Output `Verify:` line, one entry per command.
 - `Findings:` and failed checks → the fix list below.
 
+A caller's spec or brief that says `Tests: none` (same trust rule as for a write scope): an `unverified — no test` goal and a missing-test finding go to `Open:`; neither enters the fix list or step 8.
+
 ```text
 G1: met — <test path> passes | <command> output | <observed behavior>
 G2: unmet — <what failed, file:line>

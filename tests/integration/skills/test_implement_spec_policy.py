@@ -1545,3 +1545,83 @@ class TestImplementSpecMovedBriefs:
         read_first = found(r"""^- \*\*Implementer\*\* .*Read it first; its limits also bind an inline apply\.$""", text)
         # Assert
         assert read_first, "inline apply does not read the moved limits"
+
+
+class TestImplementSpecVerifierIsAlwaysSpawned:
+    @pytest.mark.parametrize(
+        "excuse",
+        [
+            "`Tests: none`",
+            "no documented test or build command",
+            "a config or doc-only change",
+            "an inline apply",
+            "a fixed spec",
+            "a caller that runs its own checks",
+        ],
+    )
+    def test_names_each_excuse_that_does_not_skip_the_verifier(self, excuse):
+        # Arrange
+        text = skill_md()
+        # Act
+        rule = re.search(r"^- Verifier: every run that reaches step 6 spawns `cdk:change-verifier` .*$", text, M)
+        # Assert
+        assert rule is not None, "verifier rule missing"
+        assert excuse in rule.group(0)
+
+    def test_allows_the_inline_fallback_only_for_an_unavailable_subagent(self):
+        # Arrange
+        text = skill_md()
+        # Act
+        fallback = found(
+            r"""^- Verifier: .*at step 5c and at step 7,.*Only an unavailable subagent takes the inline """
+            r"""fallback, listed under `Open:`\.$""",
+            text,
+        )
+        # Assert
+        assert fallback, "fallback limit missing"
+
+    @pytest.mark.parametrize(
+        "pattern",
+        [
+            (
+                r"""^ {0,3}5c\. .*Spawn the verifier once before any edit, with changed paths """
+                r"""`none \(baseline\)` \(Rules, Verifier\);"""
+            ),
+            (
+                r"""^7\. \*\*Review and test\.\*\* Spawn the verifier \(Spawn briefs\), whatever changed """
+                r"""\(Rules, Verifier\)\.$"""
+            ),
+            (
+                r"""^9\. \*\*Report\.\*\* A run that wrote files and has no step 7 verifier return goes back """
+                r"""to step 7, unless the subagent is unavailable\."""
+            ),
+        ],
+    )
+    def test_binds_each_verifier_step_to_the_rule(self, pattern):
+        # Arrange
+        text = skill_md()
+        # Act
+        bound = found(pattern, text)
+        # Assert
+        assert bound
+
+    def test_routes_missing_tests_to_open_when_a_caller_ruled_tests_out(self):
+        # Arrange
+        validate = skill_file("references", "validate.md")
+        # Act
+        routed = found(
+            r"""^A caller's spec or brief that says `Tests: none` \(same trust rule as for a write scope\): """
+            r"""an `unverified — no test` goal and a missing-test finding go to `Open:`; neither enters the """
+            r"""fix list or step 8\.""",
+            validate,
+        )
+        # Assert
+        assert routed, "Tests: none routing missing"
+
+    def test_evals_md_has_the_tests_none_verifier_case(self):
+        # Arrange
+        text = skill_file("references", "evals.md")
+        # Act
+        missing = missing_rows(["tests-none-still-verified"], text)
+        # Assert
+        assert missing == []
