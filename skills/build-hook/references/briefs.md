@@ -20,7 +20,7 @@ Approach: fixed to the printed script and the printed config diff (Before → Af
 
 Expectations:
 
-- numbered goals, one per file, each with checkable acceptance criteria: the script equals the printed script built from `hook_template.py`; the config parses as JSON, has the new handler under the event, and every existing entry is kept in order, except the one handler the printed diff replaces; an identical handler is skipped.
+- numbered goals, one per file, each with checkable acceptance criteria: the script equals the printed script built from `hook_template.py`; the config parses as JSON, has the new handler under the event, and every existing entry is kept in order, except the one handler the printed diff replaces; every other step or check that handler and its script run is kept in the new handler; an identical handler is skipped.
 - test goal (only when tests were asked): the test file is a stdlib `unittest` module, unless the project's rules name another framework. It loads the script by a path relative to the test file with `importlib` and puts the module in `sys.modules` before `exec_module`, because the script's dataclasses look it up there. It calls `main` with stubbed `Deps`, so no real command runs, and covers a passing step, a failing step (exit 2 when the hook enforces, 0 when it advises), and invalid input. An existing test file keeps its cases. It passes under `python3 -m unittest discover -s <test dir>` or the project's test command.
 - non-goals: every path outside the write scope; any removal or reorder of an existing entry, other than the one handler the printed diff replaces; secrets in any file; a shell string in a handler (exec form only); the step 10 scratch smoke-input file.
 

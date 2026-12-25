@@ -30,14 +30,13 @@ Candidates for the two practice questions (security, code quality) in step 7. Re
 
 ## Code-quality candidates
 
-| ID  | Practice                                                                | Source                          |
-| --- | ----------------------------------------------------------------------- | ------------------------------- |
-| Q1  | One error boundary: one capped stderr line, exit 1                      | OWASP Error Handling            |
-| Q2  | Side effects passed in as `deps` so the script is unit-testable         | Python subprocess docs          |
-| Q3  | `__main__` guard so an import never runs the script                     | Python `__main__` docs          |
-| Q4  | One merged JSON object on stdout, nothing else                          | Hooks reference (output)        |
-| Q5  | Steps run in order, stop at the first failure, name the step            | Hooks reference (parallel runs) |
-| Q6  | Pure helpers (`parse_input`, `require_field`) kept free of side effects | OWASP Input                     |
+| ID  | Practice                                                        | Source                          |
+| --- | --------------------------------------------------------------- | ------------------------------- |
+| Q1  | One error boundary: one capped stderr line, exit 1              | OWASP Error Handling            |
+| Q2  | Side effects passed in as `deps` so the script is unit-testable | Python subprocess docs          |
+| Q3  | `__main__` guard so an import never runs the script             | Python `__main__` docs          |
+| Q4  | One merged JSON object on stdout, nothing else                  | Hooks reference (output)        |
+| Q5  | Steps run in order, stop at the first failure, name the step    | Hooks reference (parallel runs) |
 
 ## Scoring
 

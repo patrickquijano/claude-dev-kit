@@ -48,6 +48,15 @@ class TestTheBriefPassesThePathByReference:
         # Assert
         assert check, "step 10 does not check the handler path is still the scopes.md line"
 
+    def test_step_10_checks_only_the_paths_of_the_handler_this_run_wrote(self):
+        # Arrange
+        smoke = step(10)
+        # Act
+        scoped = "every path in the new or replaced handler that lies inside the plugin or repo root" in smoke
+        # Assert
+        assert scoped, "step 10 reports an older handler's path as a config miss"
+        assert "every handler path" not in smoke
+
     @pytest.mark.parametrize("text", [SKILL, BRIEFS], ids=["SKILL.md", "briefs.md"])
     def test_no_variable_that_must_stay_literal_is_written_braced(self, text):
         # Arrange / Act
@@ -108,6 +117,21 @@ class TestReplacingANamedHandler:
         assert "none or more than one match" in rule
         assert "`Stopped: 8: handler to update not found`" in rule
 
+    @pytest.mark.parametrize(
+        ("text", "phrase"),
+        [
+            (step(8), "keep every other step or check they run in the new handler, shown in the step 9 printout"),
+            (step(8), "`Stopped: 8: cannot keep the replaced handler's checks`"),
+            (section(BRIEFS, "Spec brief"), "every other step or check that handler and its script run is kept"),
+        ],
+        ids=["carried", "stop", "brief"],
+    )
+    def test_the_replaced_handlers_other_checks_are_carried_over(self, text, phrase):
+        # Arrange / Act
+        stated = phrase in text
+        # Assert
+        assert stated
+
     def test_no_other_text_still_forbids_the_replacement(self):
         # Arrange
         texts = (
@@ -126,10 +150,27 @@ PRACTICES = (SKILL_DIR / "references" / "practices.md").read_text(encoding="utf-
 
 
 def candidate_rows():
-    return re.findall(r"(?m)^\| (?:S|Q)\d +\| (.+?) +\| (.+?) +\|$", PRACTICES)
+    return re.findall(r"(?m)^\| (?:S|Q)\d+ +\| (.+?) +\| (.+?) +\|$", PRACTICES)
 
 
 class TestPracticeCandidates:
+    def test_every_candidate_row_is_read(self):
+        # Arrange
+        numbered = re.findall(r"(?m)^\| (?:S|Q)\d+\b", PRACTICES)
+        # Act
+        rows = candidate_rows()
+        # Assert
+        assert rows
+        assert len(rows) == len(numbered)
+
+    def test_no_row_keeps_the_unsupported_pure_helper_practice(self):
+        # Arrange
+        text = PRACTICES
+        # Act
+        kept = re.search(r"\bQ6\b|Pure helpers", text)
+        # Assert
+        assert kept is None, "no listed source supports the practice"
+
     @pytest.mark.parametrize("practice", [row[0] for row in candidate_rows()])
     def test_no_practice_asks_for_tests_the_brief_rules_out(self, practice):
         # Arrange
