@@ -1,4 +1,5 @@
 ---
 type: regex
-pattern: 'Open:[\s\S]*no transcript folder for this directory'
+pattern: '^Open:[^\n]*no transcript folder for this directory'
+flags: m
 ---

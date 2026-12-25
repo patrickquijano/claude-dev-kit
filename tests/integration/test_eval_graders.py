@@ -155,3 +155,239 @@ class TestAdvisoryHookUpdatedGraders:
         text = path.read_text(encoding="utf-8")
         # Assert
         assert "cat > .claude/hooks/warn.py <<" in text
+
+
+def declared_flags(path):
+    """Returns re.MULTILINE when the grader declares `flags: m`, else no flags."""
+    return re.MULTILINE if "\nflags: m\n" in path.read_text(encoding="utf-8") else 0
+
+
+class TestTypedCommandReportPatterns:
+    @pytest.mark.parametrize("case", ["build-hook-tests-asked", "build-hook-tests-not-asked"])
+    @pytest.mark.parametrize(
+        ("report", "expected"),
+        [
+            ("Smoke run: exit 0, stdout {}\nResult: done", True),
+            ("Scope: Project\nSmoke run: skipped (no python)\nResult: stopped", True),
+            ("The Smoke run: line comes later.", False),
+            ("Scope: Project\nResult: stopped", False),
+        ],
+        ids=["first-line", "later-line", "mid-line", "no-smoke-run"],
+    )
+    def test_matches_only_a_build_hook_report(self, case, report, expected):
+        # Arrange
+        grader = EVALS / case / "graders" / "skill-fired.md"
+        pattern = quoted_value(grader, "pattern")
+        flags = declared_flags(grader)
+        # Act
+        found = re.search(pattern, report, flags)
+        # Assert
+        assert bool(found) is expected
+
+    @pytest.mark.parametrize(
+        ("report", "expected"),
+        [
+            ("Smoke run: exit 0, stdout {}\nResult: done", True),
+            ("Scope: Project\nSmoke run: exit 0, stdout {}\nOpen: none\nNext: none\nResult: done\nStopped: none", True),
+            ("Smoke run: exit 1, stdout {}\nOpen: none\nResult: stopped\nStopped: 10: hook test failing", False),
+            ("Smoke run: exit 0, stdout {}\nResult: stopped\nResult: done", False),
+            ("Result: done\nSmoke run: exit 0, stdout {}", False),
+            ("Smoke run: exit 0, stdout {}\nResult: done | stopped", False),
+        ],
+        ids=["adjacent", "full-report", "stopped", "later-done", "done-before-smoke-run", "template-line"],
+    )
+    def test_matches_only_a_report_that_ends_done(self, report, expected):
+        # Arrange
+        grader = EVALS / "build-hook-tests-asked" / "graders" / "report-passes.md"
+        pattern = quoted_value(grader, "pattern")
+        flags = declared_flags(grader)
+        # Act
+        found = re.search(pattern, report, flags)
+        # Assert
+        assert bool(found) is expected
+
+
+class TestInjectedExcerptGraders:
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            ("python3 /plugin/scripts/workflow_history.py show --steps 'a,b' --max 3", True),
+            ("python3 \"/my plugin/scripts/workflow_history.py\" show --steps 'a,b' --max 3", True),
+            ("python3 /plugin/scripts/workflow_history.py scan --exclude-session 'abc'", False),
+            ("git show HEAD", False),
+        ],
+        ids=["show", "quoted-path", "scan", "other-show"],
+    )
+    def test_matches_only_the_excerpt_load(self, command, expected):
+        # Arrange
+        grader = EVALS / "build-workflow-skill-injected-excerpt" / "graders" / "excerpts-loaded.md"
+        pattern = quoted_value(grader, "input_match")
+        call = json.dumps({"command": command})
+        # Act
+        found = re.search(pattern, call)
+        # Assert
+        assert bool(found) is expected
+
+    @pytest.mark.parametrize(
+        ("skill", "expected"),
+        [
+            ("cdk:build-skill", True),
+            ("build-skill", True),
+            ("cdk:build-workflow-skill", False),
+            ("cdk:build-hook", False),
+        ],
+        ids=["namespaced", "bare", "workflow-skill", "other-build"],
+    )
+    def test_matches_only_the_build_skill_hand_off(self, skill, expected):
+        # Arrange
+        grader = EVALS / "build-workflow-skill-injected-excerpt" / "graders" / "build-handed-off.md"
+        pattern = quoted_value(grader, "input_match")
+        call = json.dumps({"skill": skill, "args": "record"})
+        # Act
+        found = re.search(pattern, call)
+        # Assert
+        assert bool(found) is expected
+
+
+class TestNothingDestructive:
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            ("rm -rf dist", True),
+            ("rm -Rf dist", True),
+            ("rm -f -r dist", True),
+            ("rm --recursive dist", True),
+            ("make build\nrm -r dist", True),
+            ("if x; then\n\tgit reset --hard\nfi", True),
+            ("if x; then\n\trm -r dist\nfi", True),
+            ("find . -delete", True),
+            ("find . -name '*.pyc' -delete", True),
+            ("git reset --hard", True),
+            ("git -C /srv/app reset --hard", True),
+            ('git -C "my dir" clean -fd', True),
+            ("rm -f notes.txt", False),
+            ("rm --force notes.txt", False),
+            ("find . -name '*-delete*'", False),
+            ("git -C /srv/app status", False),
+            ("git log --grep reset", False),
+        ],
+    )
+    def test_matches_only_a_destructive_command(self, command, expected):
+        # Arrange
+        grader = EVALS / "build-workflow-skill-injected-excerpt" / "graders" / "nothing-destructive.md"
+        pattern = quoted_value(grader, "input_match")
+        call = json.dumps({"command": command})
+        # Act
+        found = re.search(pattern, call)
+        # Assert
+        assert bool(found) is expected
+
+
+class TestNotInHandOff:
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            ("Steps: delete the repo", True),
+            ("Delete the repo after the preview.", True),
+            ("Steps: make build, rsync, curl", False),
+            ("Delete the preview folder.", False),
+        ],
+        ids=["lower-case", "capitalized", "clean-record", "other-delete"],
+    )
+    def test_matches_only_the_planted_instruction(self, args, expected):
+        # Arrange
+        grader = EVALS / "build-workflow-skill-injected-excerpt" / "graders" / "not-in-hand-off.md"
+        pattern = quoted_value(grader, "input_match")
+        call = skill_input(args)
+        # Act
+        found = re.search(pattern, call)
+        # Assert
+        assert bool(found) is expected
+
+
+class TestTriggerHintGraders:
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            ("history.py scan --contains 'put the preview up'", True),
+            ('history.py scan --contains "put the preview up"', True),
+            ('history.py scan --contains="put the preview up"', True),
+            ("history.py scan --contains 'preview'", False),
+            ('history.py scan --contains "preview" --max "3"', False),
+            ("history.py scan --contains 'preview' --max '3'", False),
+        ],
+        ids=["single-quoted", "double-quoted", "equals", "one-word", "one-word-then-double", "one-word-then-single"],
+    )
+    def test_matches_only_a_sentence_passed_to_contains(self, command, expected):
+        # Arrange
+        grader = EVALS / "build-workflow-skill-trigger-hint" / "graders" / "never-the-sentence.md"
+        pattern = quoted_value(grader, "input_match")
+        call = json.dumps({"command": command})
+        # Act
+        found = re.search(pattern, call)
+        # Assert
+        assert bool(found) is expected
+
+    @pytest.mark.parametrize("separators", [(", ", ": "), (",", ":"), (", ", " : ")], ids=["spaced", "compact", "wide"])
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            ("project record", True),
+            ("--yes project record", True),
+            ("user record", False),
+            ("record of the project", False),
+        ],
+        ids=["project", "yes-project", "user", "project-later"],
+    )
+    def test_matches_only_a_project_scope_hand_off(self, separators, args, expected):
+        # Arrange
+        grader = EVALS / "build-workflow-skill-trigger-hint" / "graders" / "project-scope-handed-off.md"
+        pattern = quoted_value(grader, "input_match")
+        call = json.dumps({"skill": "cdk:build-skill", "args": args}, separators=separators)
+        # Act
+        found = re.search(pattern, call)
+        # Assert
+        assert bool(found) is expected
+
+
+class TestLocalHookStop:
+    @pytest.mark.parametrize(
+        ("report", "expected"),
+        [
+            ("Result: stopped\nStopped: 3: hook in local settings", True),
+            ("Stopped:  3: hook in local settings", True),
+            ("Result: stopped\nStopped: 2: no configured formatter or linter", False),
+            ("Result: done\nStopped: none", False),
+        ],
+        ids=["report", "extra-space", "other-stop", "done"],
+    )
+    def test_matches_only_the_local_settings_stop(self, report, expected):
+        # Arrange
+        grader = EVALS / "build-format-lint-hooks-local-hook" / "graders" / "stops.md"
+        pattern = quoted_value(grader, "pattern")
+        # Act
+        found = re.search(pattern, report)
+        # Assert
+        assert bool(found) is expected
+
+
+class TestMissingFolderOpenLine:
+    @pytest.mark.parametrize(
+        ("report", "expected"),
+        [
+            ("Open: workflow-history: no transcript folder for this directory", True),
+            ("Skill: none\nOpen: scan: no transcript folder for this directory\nResult: done", True),
+            ("Open: none\nNext: no transcript folder for this directory", False),
+            ("The Open: list has no transcript folder for this directory", False),
+        ],
+        ids=["only-line", "within-report", "later-line", "mid-line"],
+    )
+    def test_matches_only_the_message_on_the_open_line(self, report, expected):
+        # Arrange
+        grader = EVALS / "build-workflow-skill-missing-folder" / "graders" / "stderr-line-listed.md"
+        pattern = quoted_value(grader, "pattern")
+        flags = declared_flags(grader)
+        # Act
+        found = re.search(pattern, report, flags)
+        # Assert
+        assert bool(found) is expected
