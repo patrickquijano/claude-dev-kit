@@ -69,6 +69,7 @@ def make_deps(files=None, existing=(), env=None, cwd=CWD, links=None):
         exists=exists,
         list_dir=list_dir,
         realpath=lambda path: links.get(path, path),
+        samefile=lambda first, second: first == second,
         read_lines=read_lines,
         log=out.append,
         error=err.append,
@@ -260,6 +261,10 @@ class TestCommandOf:
         assert result is None
 
 
+def first_program(command):
+    return next(iter(mod.programs_of(command)), None)
+
+
 class TestProgramOf:
     @pytest.mark.parametrize(
         ("command", "program"),
@@ -274,7 +279,7 @@ class TestProgramOf:
     )
     def test_names_the_program_past_assignments_and_setup(self, command, program):
         # Arrange / Act
-        result = mod.program_of(command)
+        result = first_program(command)
         # Assert
         assert result == program
 
@@ -292,7 +297,7 @@ class TestProgramOf:
     )
     def test_returns_none_when_no_safe_name_is_found(self, command):
         # Arrange / Act
-        result = mod.program_of(command)
+        result = first_program(command)
         # Assert
         assert result is None
 
@@ -580,6 +585,13 @@ class TestRedact:
             ("mysql -u root -p" + "hunter2value app", "hunter2value"),
             ("PASSPHRASE=" + "hunter2value", "hunter2value"),
             ("aws_credentials=" + "hunter2value", "hunter2value"),
+            ("-----BEGIN " + "RSA PRIVATE KEY-----\nMIIabc\nMIIdef", "MIIabc"),
+            ("PASS=" + "hunter2value", "hunter2value"),
+            ("Server=db;Pwd=" + "hunter2value;", "hunter2value"),
+            ("sshpass -p " + "hunter2value ssh host", "hunter2value"),
+            ("redis-cli -h db -a " + "hunter2value ping", "hunter2value"),
+            ("curl -uadmin:" + "hunter2value https://a.test", "hunter2value"),
+            ('curl -u"bob:my ' + 'hunter2value" x', "hunter2value"),
         ],
     )
     def test_replaces_a_secret_shaped_value(self, text, secret):
@@ -602,6 +614,12 @@ class TestRedact:
             "mysql -h db -P 3306 app",
             "npm_config_registry is unset",
             "call hf_hub_download on the model",
+            "bypass=true",
+            "compass: north",
+            "cpio --pass-through -v",
+            "pwd: ~/src",
+            "docker run -u1000:1000 img",
+            "sort -u names.txt",
         ],
     )
     def test_leaves_ordinary_text_alone(self, text):
@@ -618,6 +636,7 @@ class TestExcerpt:
             ("cat /home/dev/notes.txt", "/home/dev", "cat ~/notes.txt"),
             ("open C:/Users/dev/a", "C:\\Users\\dev", "open ~/a"),
             ("open C:\\Users\\dev\\a", "C:\\Users\\dev", "open ~\\a"),
+            ("open C:\\\\Users\\\\dev\\\\a", "C:\\Users\\dev", "open ~\\\\a"),
             ("a\n\n  b", "/home/dev", "a b"),
         ],
     )
@@ -736,6 +755,31 @@ class TestCallSummary:
         # Assert
         assert result == text
 
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"content": "x\n" + "AK" + "IA" + "ABCD1234" * 2},
+            {"edits": [{"new_string": "x\t" + "AK" + "IA" + "ABCD1234" * 2}]},
+        ],
+    )
+    def test_redacts_each_string_value_before_it_is_escaped(self, payload):
+        # Arrange
+        call = mod.Call("x", False, payload)
+        # Act
+        result = mod.call_summary(call)
+        # Assert
+        assert "ABCD1234" not in result
+        assert "<redacted>" in result
+
+    def test_hides_a_long_home_path_before_the_long_run_rule(self):
+        # Arrange
+        home = "/Users/Dev1abcdefghijklmnop"
+        call = mod.Call("x", False, {"file_path": home + "/notes/dailylog"})
+        # Act
+        result = mod.call_summary(call, home)
+        # Assert
+        assert result == '{"file_path": "~/notes/dailylog"}'
+
 
 STEPS = [mod.Step(name, False, line, line) for line, name in enumerate(["a", "b", "a", "b"], 1)]
 
@@ -783,6 +827,18 @@ class TestShowSession:
             "output": "All pass",
             "output_line": 4,
         }
+
+    def test_takes_an_auto_continuation_as_the_trigger(self):
+        # Arrange
+        lines = jsonl(
+            user("Implement the plan", origin={"kind": "auto-continuation"}),
+            bash("pytest"),
+            tool("Edit", {}),
+        )
+        # Act
+        result = mod.show_session("s", lines, WINDOW, HOME)
+        # Assert
+        assert result["trigger"] == "Implement the plan"
 
     def test_redacts_the_trigger_and_output(self):
         # Arrange
@@ -994,6 +1050,23 @@ class TestScan:
         # Assert
         assert result["candidates"] == []
 
+    def test_keeps_a_candidate_that_holds_the_named_step(self):
+        # Arrange
+        sessions = two_parsed()
+        # Act
+        result = mod.scan(sessions, 2, "pytest")
+        # Assert
+        assert [item["steps"] for item in result["candidates"]] == [["$pytest", "Edit"]]
+
+    def test_keeps_only_the_ten_newest_session_ids(self):
+        # Arrange: the ids sort opposite to the timestamps
+        sessions = [session(f"s{20 - day}", *two_step_records(f"2026-01-{day:02}T00:00:00Z")) for day in range(1, 12)]
+        # Act
+        result = mod.scan(sessions, 2, None)
+        # Assert
+        candidate = result["candidates"][0]
+        assert (candidate["sessions"], candidate["session_ids"]) == (11, [f"s{n}" for n in range(9, 19)])
+
     def test_has_an_empty_date_range_without_sessions(self):
         # Arrange / Act
         result = mod.scan([], 1, None)
@@ -1021,8 +1094,8 @@ class TestShow:
         ("wanted", "chosen", "message"),
         [
             (["$pytest"], ["nope"], "unknown session: nope"),
-            (["$ruff"], [], "unknown step"),
-            ([], [], "unknown step"),
+            (["$ruff"], [], r"unknown step: \$ruff"),
+            ([], [], r"unknown step: \(none given\)"),
             (["Edit", "$pytest"], [], "unknown step sequence"),
         ],
     )
@@ -1033,8 +1106,31 @@ class TestShow:
         with pytest.raises(mod.HistoryError, match=message):
             mod.show(FILES, wanted, chosen, 3, deps)
 
+    def test_shows_no_more_than_the_three_newest_sessions(self):
+        # Arrange
+        sids = ["d", "c", "b", "a"]
+        files = {
+            transcript(sid): jsonl(*two_step_records(f"2026-0{month}-01T00:00:00Z"))
+            for month, sid in enumerate(sids, 1)
+        }
+        deps, _out, _err, _reads = make_deps(files)
+        pairs = [(sid, transcript(sid)) for sid in sids]
+        # Act
+        result = mod.show(pairs, ["$pytest", "Edit"], [], 10, deps)
+        # Assert
+        assert [item["session"] for item in result["sessions"]] == ["a", "b", "c"]
+
 
 class TestMain:
+    @pytest.mark.parametrize(("contains", "steps"), [("pytest", [["$pytest", "Edit"]]), ("ruff", [])])
+    def test_scan_filters_by_the_contains_step(self, contains, steps):
+        # Arrange
+        deps, out, _err, _reads = make_deps(two_sessions())
+        # Act
+        code = mod.main(["scan", "--min-sessions", "2", "--contains", contains], deps)
+        # Assert
+        assert (code, [item["steps"] for item in json.loads(out[0])["candidates"]]) == (0, steps)
+
     def test_scan_prints_json(self):
         # Arrange
         deps, out, _err, _reads = make_deps(two_sessions())
@@ -1158,6 +1254,38 @@ def test_a_running_skill_absorbs_only_what_it_names_and_plain_tools(following, e
     result = mod.parse_session("s", lines)
     # Assert
     assert [step.name for step in result.steps] == expected
+
+
+def test_a_running_skill_keeps_its_instructions_after_an_absorbed_skill_loads():
+    # Arrange
+    lines = jsonl(
+        tool("Skill", {"skill": "cdk:commit"}),
+        body("Base directory for this skill: /x\n\nRun `cdk:review`, then `cdk:push`."),
+        bash("ruff check", attributionSkill="cdk:commit"),
+        tool("Skill", {"skill": "cdk:review"}),
+        body("Base directory for this skill: /y\n\nReview it."),
+        tool("Skill", {"skill": "cdk:push"}),
+    )
+    # Act
+    result = mod.parse_session("s", lines)
+    # Assert
+    assert [step.name for step in result.steps] == ["cdk:commit"]
+
+
+def test_a_counted_skill_drops_the_earlier_instructions():
+    # Arrange
+    lines = jsonl(
+        tool("Skill", {"skill": "cdk:commit"}),
+        body(),
+        bash("ruff check", attributionSkill="cdk:commit"),
+        tool("Skill", {"skill": "cdk:push"}),
+        body("Base directory for this skill: /y\n\nPush it."),
+        tool("Skill", {"skill": "cdk:review"}),
+    )
+    # Act
+    result = mod.parse_session("s", lines)
+    # Assert
+    assert [step.name for step in result.steps] == ["cdk:commit", "cdk:push", "cdk:review"]
 
 
 def test_a_skill_with_no_recorded_instructions_absorbs_later_skills():
@@ -1394,7 +1522,7 @@ def test_has_step_does_not_match_part_of_a_namespaced_name(step):
 )
 def test_program_of_skips_keywords_dot_and_comments(command, program):
     # Arrange / Act
-    result = mod.program_of(command)
+    result = first_program(command)
     # Assert
     assert result == program
 
@@ -1402,7 +1530,7 @@ def test_program_of_skips_keywords_dot_and_comments(command, program):
 @pytest.mark.parametrize("command", ["case $x in a) ls;; esac", "for f in a b"])
 def test_program_of_finds_no_program_in_keywords_alone(command):
     # Arrange / Act
-    result = mod.program_of(command)
+    result = first_program(command)
     # Assert
     assert result is None
 
@@ -1422,6 +1550,7 @@ def test_redact_hides_password_variables_basic_auth_and_user_flags(text):
     result = mod.redact(text)
     # Assert
     assert [secret for secret in ("hunter2value", "aHVudGVyMnZhbHVl") if secret in result] == []
+    assert "<redacted>" in result
 
 
 @pytest.mark.parametrize("text", ["PWD=/work/app", "OLDPWD=/work", "docker run -u 1000:1000 img"])
@@ -1457,7 +1586,7 @@ class TestSubcommandSteps:
     )
     def test_names_the_subcommand_of_a_known_runner(self, command, step):
         # Arrange / Act
-        result = mod.program_of(command)
+        result = first_program(command)
         # Assert
         assert result == step
 
@@ -1477,7 +1606,7 @@ class TestSubcommandSteps:
     )
     def test_takes_no_other_argument(self, command, step):
         # Arrange / Act
-        result = mod.program_of(command)
+        result = first_program(command)
         # Assert
         assert result == step
 
@@ -1501,11 +1630,6 @@ class TestSubcommandSteps:
         found = mod.has_step(("$git:commit", "cdk:build-skill"), asked)
         # Assert
         assert not found
-
-
-def chained(command="make build && make smoke", call_id="t1", **extra):
-    block = {"type": "tool_use", "id": call_id, "name": "Bash", "input": {"command": command}}
-    return {"type": "assistant", "message": {"content": [block]}, **extra}
 
 
 HEREDOC_COMMIT = 'git commit -m "$(cat <<\'EOF\'\nsay \\"hi\\"; hunter2\nEOF\n)"'
@@ -1594,7 +1718,7 @@ class TestProgramsOf:
 class TestChainedSteps:
     def test_gives_one_step_per_part_with_distinct_keys(self):
         # Arrange
-        record = chained("make build && cat x && make smoke")
+        record = used("t1", "Bash", {"command": "make build && cat x && make smoke"})
         # Act
         result = mod.entry_calls(record)
         # Assert
@@ -1602,7 +1726,8 @@ class TestChainedSteps:
 
     def test_scan_finds_a_workflow_that_ran_as_one_call(self):
         # Arrange
-        sessions = [session(sid, chained(call_id=sid)) for sid in ("a", "b", "c")]
+        command = "make build && make smoke"
+        sessions = [session(sid, used(sid, "Bash", {"command": command})) for sid in ("a", "b", "c")]
         # Act
         result = mod.scan(sessions, 3, None)
         # Assert
@@ -1611,7 +1736,8 @@ class TestChainedSteps:
     def test_show_finds_every_step_of_one_call(self):
         # Arrange
         command = "make build && make smoke && make build"
-        deps, out, _err, _reads = make_deps({transcript("s"): jsonl(user("go"), chained(command), say("ok"))})
+        call = used("t1", "Bash", {"command": command})
+        deps, out, _err, _reads = make_deps({transcript("s"): jsonl(user("go"), call, say("ok"))})
         # Act
         code = mod.main(["show", "--steps", "$make:build,$make:smoke,$make:build"], deps)
         # Assert
@@ -1782,7 +1908,7 @@ def test_redact_keeps_a_quoted_numeric_user_and_group():
 )
 def test_program_of_reads_the_subcommand_past_global_options(command, step):
     # Arrange / Act
-    result = mod.program_of(command)
+    result = first_program(command)
     # Assert
     assert result == step
 
@@ -1873,7 +1999,7 @@ def test_redact_hides_the_whole_password_after_a_shell_character(text):
 )
 def test_program_of_skips_options_before_either_subcommand_word(command, step):
     # Arrange / Act
-    result = mod.program_of(command)
+    result = first_program(command)
     # Assert
     assert result == step
 
@@ -1895,12 +2021,51 @@ def test_programs_of_reads_a_heredoc_inside_a_substitution_inside_a_test(command
     assert result == programs
 
 
-@pytest.mark.parametrize("command", ["npm run -w | hunter2 foo", "git -C | hunter2", "make -f && hunter2"])
-def test_program_of_never_takes_an_option_value_from_past_a_separator(command):
+@pytest.mark.parametrize(
+    ("command", "step"),
+    [("npm run -w | hunter2 foo", "$npm:run"), ("git -C | hunter2", "$git"), ("make -f && hunter2", "$make")],
+)
+def test_program_of_never_takes_an_option_value_from_past_a_separator(command, step):
     # Arrange / Act
-    result = mod.program_of(command)
+    result = first_program(command)
     # Assert
-    assert "hunter2" not in result
+    assert result == step
+
+
+@pytest.mark.parametrize(
+    ("program", "words", "expected"),
+    [
+        ("git", ["commit"], ":commit"),
+        ("gh", ["pr", "create"], ":pr:create"),
+        ("python3", ["build"], ""),
+        ("git", ["$SUB"], ""),
+    ],
+)
+def test_subcommand_of_names_only_a_safe_word_of_a_known_runner(program, words, expected):
+    # Arrange
+    remaining = iter(words)
+    # Act
+    result = mod.subcommand_of(program, remaining)
+    # Assert
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("activity", "ordered"),
+    [
+        ([("a", "2026-02-01T00:00:00Z"), ("b", "2026-01-01T00:00:00Z")], ["b", "a"]),
+        ([("b", "2026-01-01T00:00:00Z"), ("a", "2026-01-01T00:00:00Z")], ["a", "b"]),
+        ([("a", "2026-01-01T00:00:00Z"), ("b", None)], ["b", "a"]),
+        ([], []),
+    ],
+)
+def test_oldest_first_orders_by_last_activity_then_session_id(activity, ordered):
+    # Arrange
+    sessions = [mod.Session(sid, [], 0, True, None, last) for sid, last in activity]
+    # Act
+    result = mod.oldest_first(sessions)
+    # Assert
+    assert [item.sid for item in result] == ordered
 
 
 def test_split_commands_stays_linear_on_many_unclosed_openers():
@@ -1909,5 +2074,67 @@ def test_split_commands_stays_linear_on_many_unclosed_openers():
     start = time.perf_counter()
     # Act
     mod.split_commands(command)
+    # Assert
+    assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("DB_PASSWORD=ab&cdef", "DB_PASSWORD=<redacted>"),
+        ("export API_TOKEN=ab;cdef", "export API_TOKEN=<redacted>"),
+        ("  secret: ab,cdef", "  secret: <redacted>"),
+        ("x\nPASS=ab}cdef\ny", "x\nPASS=<redacted>\ny"),
+        ("DB_PASSWORD=&cdef", "DB_PASSWORD=<redacted>"),
+        ("DB_PASSWORD=;cdef rest", "DB_PASSWORD=<redacted> rest"),
+        ('password=ab&token="x hunter2value"', "password=<redacted>"),
+    ],
+)
+def test_redact_takes_the_whole_unquoted_value_of_a_key_that_starts_a_line(text, expected):
+    # Arrange / Act
+    result = mod.redact(text)
+    # Assert
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("GET /x?token=abc123&page=2", "GET /x?token=<redacted>&page=2"),
+        ("run with token=abc123;next", "run with token=<redacted>;next"),
+        ("{secret: abc123}", "{secret: <redacted>}"),
+        ("PWD=/work/a;b", "PWD=/work/a;b"),
+        ("name=ab&cdef", "name=ab&cdef"),
+    ],
+)
+def test_redact_keeps_delimiters_elsewhere(text, expected):
+    # Arrange / Act
+    result = mod.redact(text)
+    # Assert
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    "opener",
+    [
+        "sshpass -v ",
+        "redis-cli x ",
+        "pass= ",
+        "Pwd: str ",
+        ",-u",
+        ",-uabc",
+        "\npassword ",
+        "\nexport ",
+        "\npwd: str ",
+        " \t",
+        "token_",
+    ],
+)
+def test_redact_stays_linear_on_many_unfinished_secret_openers(opener):
+    # Arrange
+    text = opener * (120_000 // len(opener))
+    start = time.perf_counter()
+    # Act
+    mod.redact(text)
     # Assert
     assert time.perf_counter() - start < 2

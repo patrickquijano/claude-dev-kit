@@ -158,16 +158,18 @@ _QUOTED = r"""\\+"[^"\r\n]*"|"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*'"""
 _AS_WRITTEN = rf"""(?:{_QUOTED}|[^\s"';&|]+)"""
 # After `user:` the shell characters belong to the password, so the bare form runs to a space or quote.
 _AFTER_USER = rf"""(?:{_QUOTED}|[^\s"']+)"""
-# `-p` means a password only for these clients; the bounded gap keeps a long line linear.
+# `-p` or `-a` means a password only for these clients; the bounded gap keeps a long line linear.
 _CLIENT_PASSWORD = re.compile(
     r"((?<![\w-])(?:(?:docker|podman)[ \t]+login\b[^\n;&|]{0,200}?[ \t]-p(?:[ \t]+|=)?"
-    r"|(?:mysql|mysqldump|mariadb)\b[^\n;&|]{0,200}?[ \t]-p(?=[^\s=])))" + _AS_WRITTEN
+    r"|(?:mysql|mysqldump|mariadb)\b[^\n;&|]{0,200}?[ \t]-p(?=[^\s=])"
+    r"|sshpass(?:[ \t]+-v)*[ \t]+-p[ \t]*"
+    r"|redis-cli\b[^\n;&|]{0,200}?[ \t]-a[ \t]+))" + _AS_WRITTEN
 )
-# `user:password` after `-u`; a numeric `uid:gid` is not a password.
-_USER_FLAG = r"(?<![\w-])(?:-u|--user)(?:[ \t]+|=)"
+# `user:password` after `-u`, which may be attached; a numeric `uid:gid` is not a password.
+_USER_FLAG = r"(?<![\w-])(?:-u(?:[ \t]+|=)?|--user(?:[ \t]+|=))"
 # A quoted `user:password` pair, redacted up to its closing quote so a space keeps nothing.
 _QUOTED_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""(\\*["'])[^\s:"']+:)(?!\d+\2)(?:(?!\2)[^\r\n])+(?=\2)""")
-_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""[\"']?[^\s:\"']+:)(?!\d+(?![^\s\"']))""" + _AFTER_USER)
+_USER_PASSWORD = re.compile(r"(" + _USER_FLAG + r"""[\"']?[^\s:\"']{1,256}:)(?!\d+(?![^\s\"']))""" + _AFTER_USER)
 _WORDS = r"(?:key|token|secret|password|passwd|passphrase|credential|[_-](?:pass|pwd)(?![A-Za-z]))"
 _VALUE = r"(?:\\+\"[^\"\r\n]*\"|\"(?:[^\"\\\r\n]|\\.)*\"|'[^'\r\n]*'|\\*[\"'][^\r\n]*|[^\s\"',;&}]+)"
 # A type annotation and a comparison count as the separator, so the value after them is the part replaced.
@@ -177,10 +179,22 @@ _ASSIGNED = re.compile(
     r"((?<![\w.-])(?=[\w.-]*?" + _WORDS + r")[\w.-]+(?:\\*[\"'])?[ \t]*" + _SEPARATOR + r"[ \t]*)" + _VALUE,
     re.IGNORECASE,
 )
+# A key that is only `pass` or `pwd` also names a working directory, so a path value is kept.
+_BARE_PASSWORD = re.compile(
+    r"((?<![\w.-])(?:pass|pwd)(?:\\*[\"'])?[ \t]*(?>" + _SEPARATOR + r"[ \t]*))(?!\\*[\"']?[/~])" + _VALUE,
+    re.IGNORECASE,
+)
 _FLAG = re.compile(
     r"((?<![\w-])--?(?=[\w-]*?" + _WORDS + r")[\w-]+[ \t]+)(?!-)" + _VALUE,
     re.IGNORECASE,
 )
+# On a line that starts with the key (`.env` or file content), `& ; , }` belong to the value. It only extends what
+# the patterns above hid (or takes a value that opens with one of those), so nothing is ever redacted less.
+_LINE_VALUE_TAIL = re.compile(
+    r"(^[ \t]*(?:export[ \t]+)?(?=[\w.-]*?" + _WORDS + r"|(?:pass|pwd)(?![\w.-]))[\w.-]+[ \t]*"
+    + _SEPARATOR + r"[ \t]*)(?:" + REDACTED + r"|(?=[,;&}]))[^\s\"']+",
+    re.IGNORECASE | re.MULTILINE,
+)  # fmt: skip
 _HEX = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{32,}")
 _LONG_RUN = re.compile(r"(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{32,}={0,2}")
 _EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -551,19 +565,12 @@ def programs_of(command: str) -> list[str]:
     return found
 
 
-def program_of(command: str) -> str | None:
-    """Return `$<program>[:<subcommand>]` for the first program of a command line, else None.
-
-    No other argument is kept.
-
-    Leading `VAR=value` assignments and setup segments such as `cd ...` or `export ...` are skipped.
-    """
-    parts = split_commands(command)
-    return _program("\n".join(parts)) if parts else None
-
-
 def _program(command: str) -> str | None:
-    """`program_of` for text that `split_commands` already cleaned."""
+    """Return `$<program>[:<subcommand>]` for the first program of text that `split_commands` cleaned, else None.
+
+    No other argument is kept. Leading `VAR=value` assignments and setup segments such as `cd ...` or
+    `export ...` are skipped.
+    """
     lexer = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -802,7 +809,9 @@ def redact(text: str) -> str:
     text = _USER_PASSWORD.sub(rf"\1{REDACTED}", text)
     text = _URL_LOGIN.sub(rf"\1{REDACTED}@", text)
     text = _ASSIGNED.sub(rf"\1{REDACTED}", text)
+    text = _BARE_PASSWORD.sub(rf"\1{REDACTED}", text)
     text = _FLAG.sub(rf"\1{REDACTED}", text)
+    text = _LINE_VALUE_TAIL.sub(rf"\1{REDACTED}", text)
     text = _HEX.sub(REDACTED, text)
 
     def long_run(match: re.Match[str]) -> str:
@@ -814,13 +823,17 @@ def redact(text: str) -> str:
     return _EMAIL.sub(REDACTED, text)
 
 
-def excerpt(text: str, home: str) -> str:
-    """Hide the home directory and secrets in the full text, then cut to 300 characters."""
+def _hide_home(text: str, home: str) -> str:
     if len(home) > 1:
         for form in (home.replace("\\", "\\\\"), home, home.replace("\\", "/")):
             # The lookahead keeps a longer sibling name, such as `/home/devops` for `/home/dev`, intact.
             text = re.sub(re.escape(form) + r"(?![A-Za-z0-9_-])", "~", text)
-    clean = " ".join(redact(text).split())
+    return text
+
+
+def excerpt(text: str, home: str) -> str:
+    """Hide the home directory and secrets in the full text, then cut to 300 characters."""
+    clean = " ".join(redact(_hide_home(text, home)).split())
     return clean if len(clean) <= MAX_EXCERPT else clean[: MAX_EXCERPT - 3] + "..."
 
 
@@ -860,8 +873,23 @@ def handoff_of(record: Mapping[str, Any]) -> str | None:
     return (_text_of(record).strip() or None) if origin.get("kind") == "auto-continuation" else None
 
 
-def call_summary(call: Call) -> str:
-    """Return the raw text that describes a call input; `excerpt` must clean it before it is printed."""
+def _clean_values(value: Any, home: str) -> Any:
+    """Clean each string before serializing, because an escaped `\\n` or `\\t` would hide where a secret starts."""
+    if isinstance(value, str):
+        return redact(_hide_home(value, home))
+    if isinstance(value, dict):
+        return {key: _clean_values(item, home) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_clean_values(item, home) for item in value]
+    return value
+
+
+def call_summary(call: Call, home: str = "") -> str:
+    """Return the text that describes a call input; `excerpt` must clean it before it is printed.
+
+    A command or argument string is returned raw. Any other input is serialized after the home directory and
+    secrets are hidden in each of its string values.
+    """
     payload = call.payload
     if isinstance(payload, str):
         return payload
@@ -869,7 +897,7 @@ def call_summary(call: Call) -> str:
         value = payload.get(key)
         if isinstance(value, str):
             return value
-    return json.dumps(payload, ensure_ascii=False)
+    return json.dumps(_clean_values(payload, home), ensure_ascii=False)
 
 
 def find_occurrence(
@@ -925,7 +953,7 @@ def show_session(
         for step in window:
             if step.first == number:
                 call = next((c for c in entry_calls(record) if c.name == step.name), None)
-                inputs[number, step.name] = call_summary(call) if call else ""
+                inputs[number, step.name] = call_summary(call, home) if call else ""
         if number >= end and record.get("type") == "assistant":
             text = _text_of(record).strip()
             if text:
