@@ -20,10 +20,23 @@ from typing import Any, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 
-from hook_io import MAX, Result, context_output, dumps, project_dir, read_json_stdin, run_main, spawn, write_stdout
+from hook_io import (
+    MAX,
+    Result,
+    context_output,
+    dumps,
+    failure_report,
+    project_dir,
+    read_json_stdin,
+    run_main,
+    spawn,
+    strict_realpath,
+    write_stdout,
+)
 
 PATHS = ("skills", "commands", "agents", "evals", "hooks", ".claude-plugin")
-TIMEOUT = 100
+NODE_TOOLS = ("prettier", "markdownlint-cli2")
+VALIDATE_TIMEOUT = 100
 FIX_THE_CAUSE = "Fix the cause; never disable a rule or add an ignore."
 GIT_TIMEOUT = 10
 STEP_TIMEOUT = 20
@@ -58,18 +71,16 @@ def _read_bytes(path: str) -> bytes:
     return Path(path).read_bytes()
 
 
-def _realpath(path: str) -> str:
-    return str(Path(path).resolve(strict=True))
-
-
 def _spawn(cwd: str, env: Mapping[str, str]) -> Result:
     claude = shutil.which("claude", path=env.get("PATH")) or "claude"
-    return spawn(claude, ["plugin", "validate", "--strict", "."], cwd, TIMEOUT, {**env, "NO_COLOR": "1"})
+    return spawn(claude, ["plugin", "validate", "--strict", "."], cwd, VALIDATE_TIMEOUT, {**env, "NO_COLOR": "1"})
 
 
 def _run(name: str, args: list[str], cwd: str, timeout: int, env: Mapping[str, str]) -> Result:
-    """Run a tool, taking it from the project's `node_modules/.bin` before `PATH`."""
-    search = os.pathsep.join([os.path.join(cwd, "node_modules", ".bin"), env.get("PATH", os.defpath)])
+    """Run a tool from `PATH`; a Node tool is taken from the project's `node_modules/.bin` first."""
+    search = env.get("PATH", os.defpath)
+    if name in NODE_TOOLS:
+        search = os.pathsep.join([os.path.join(cwd, "node_modules", ".bin"), search])
     tool = shutil.which(name, path=search) or name
     return spawn(tool, args, cwd, timeout, {**env, "NO_COLOR": "1"})
 
@@ -87,7 +98,7 @@ class Deps:
     exists: Callable[[str], bool] = os.path.isfile
     read_bytes: Callable[[str], bytes] = _read_bytes
     env: Mapping[str, str] = field(default_factory=lambda: os.environ)
-    realpath: Callable[[str], str] = _realpath
+    realpath: Callable[[str], str] = strict_realpath
     readdir: Callable[[str], list[Entry]] = _readdir
     read_text: Callable[[str], str] = _read_text
     read_json_stdin: Callable[[], dict[str, Any]] = read_json_stdin
@@ -112,7 +123,7 @@ def pin_name(parts: list[str]) -> str | None:
     return None
 
 
-def plan(file: object, cwd: str, realpath: Callable[[str], str] = _realpath) -> Plan | None:
+def plan(file: object, cwd: str, realpath: Callable[[str], str] = strict_realpath) -> Plan | None:
     """Plan the work for one edited file, or None when it is empty or outside the project.
 
     `cwd` must already be a real path (`project_dir`).
@@ -168,16 +179,9 @@ def format_and_lint(rel: str, cwd: str, deps: Deps | None = None) -> list[str]:
     reports = []
     for name, args in steps(rel):
         res = d.run(name, args, cwd, STEP_TIMEOUT, d.env)
-        if res.status == 0:
-            continue
-        command = " ".join([name, *args])
-        if isinstance(res.error, TimeoutError):
-            reports.append(f"{command} timed out after {STEP_TIMEOUT} s")
-        elif res.error:
-            reports.append(f"{name} could not run: {res.error}")
-        else:
-            out = "\n".join(p for p in (res.out, res.err) if p).strip()
-            reports.append(f"{command} failed (exit {res.status}):\n{out}")
+        report = failure_report(" ".join([name, *args]), res, STEP_TIMEOUT, runner=name)
+        if report:
+            reports.append(report)
     return reports
 
 
@@ -235,17 +239,11 @@ def validate(cwd: str, deps: Deps | None = None) -> str | None:
     """Run the strict plugin validation; return the report when it exits nonzero, else None."""
     d = deps or Deps()
     res = d.spawn(cwd, d.env)
-    if res.status == 0:
-        return None
-    if isinstance(res.error, TimeoutError):
-        return f"claude plugin validate --strict . timed out after {TIMEOUT} s"
-    if res.error:
-        return f"claude CLI could not run: {res.error}"
-    out = "\n".join(p for p in (res.out, res.err) if p).strip()
-    return (
-        f"claude plugin validate --strict . failed (exit {res.status}):\n{out[-MAX:]}\n"
-        "Fix every error and warning; validation re-runs after the next plugin file edit."
-    )
+    command = "claude plugin validate --strict ."
+    report = failure_report(command, res, VALIDATE_TIMEOUT, runner="claude CLI", limit=MAX)
+    if report is None or res.error:
+        return report
+    return f"{report}\nFix every error and warning; validation re-runs after the next plugin file edit."
 
 
 def main(deps: Deps | None = None) -> int:
@@ -286,7 +284,7 @@ def main(deps: Deps | None = None) -> int:
 
 def entry() -> int:
     """Error boundary: an unexpected error prints one stderr line and also exits 2 (fails closed)."""
-    return run_main(main, label="post-tool-use (validate)", fail_code=2)
+    return run_main(main, label="post-tool-use", fail_code=2)
 
 
 if __name__ == "__main__":

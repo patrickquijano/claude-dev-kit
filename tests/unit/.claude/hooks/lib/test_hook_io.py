@@ -178,6 +178,79 @@ class TestProjectDir:
             mod.project_dir({"cwd": "/x"}, env={}, realpath=missing)
 
 
+class FakePath:
+    """`Path` stub: every path resolves under `/real` except `/gone`."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def resolve(self, strict=False):
+        if strict and self.path.startswith("/gone"):
+            raise FileNotFoundError(self.path)
+        return f"/real{self.path}"
+
+
+class TestStrictRealpath:
+    @pytest.mark.parametrize("path", ["/a", "/b/c.txt"])
+    def test_returns_the_resolved_path_as_a_string(self, path, monkeypatch):
+        # Arrange
+        monkeypatch.setattr(mod, "Path", FakePath)
+        # Act
+        result = mod.strict_realpath(path)
+        # Assert
+        assert result == f"/real{path}"
+
+    @pytest.mark.parametrize("path", ["/gone", "/gone/child"])
+    def test_raises_for_a_path_that_does_not_exist(self, path, monkeypatch):
+        # Arrange
+        monkeypatch.setattr(mod, "Path", FakePath)
+        # Act / Assert
+        with pytest.raises(FileNotFoundError):
+            mod.strict_realpath(path)
+
+
+class TestFailureReport:
+    def test_reports_the_exit_code_and_both_streams(self):
+        # Arrange
+        failed = mod.Result(3, b"out\n", b"err\n")
+        # Act
+        result = mod.failure_report("tool -x", failed, 20)
+        # Assert
+        assert result == "tool -x failed (exit 3):\nout\n\nerr"
+
+    def test_keeps_only_the_tail_within_the_limit(self):
+        # Arrange
+        failed = mod.Result(1, b"abcdef")
+        # Act
+        result = mod.failure_report("tool", failed, 20, limit=3)
+        # Assert
+        assert result == "tool failed (exit 1):\ndef"
+
+    def test_reports_a_timeout(self):
+        # Arrange
+        failed = mod.Result(None, error=TimeoutError("t"))
+        # Act
+        result = mod.failure_report("tool -x", failed, 20, runner="tool")
+        # Assert
+        assert result == "tool -x timed out after 20 s"
+
+    @pytest.mark.parametrize(("runner", "named"), [(None, "tool -x"), ("tool", "tool")])
+    def test_names_what_could_not_run(self, runner, named):
+        # Arrange
+        failed = mod.Result(None, error=FileNotFoundError("gone"))
+        # Act
+        result = mod.failure_report("tool -x", failed, 20, runner=runner)
+        # Assert
+        assert result == f"{named} could not run: gone"
+
+    @pytest.mark.parametrize("passed", [mod.Result(0), mod.Result(0, b"noise", b"warn")])
+    def test_is_none_when_the_step_passed(self, passed):
+        # Arrange / Act
+        result = mod.failure_report("tool", passed, 20)
+        # Assert
+        assert result is None
+
+
 class TestContextOutput:
     def test_wraps_the_text_for_the_event(self):
         # Arrange / Act

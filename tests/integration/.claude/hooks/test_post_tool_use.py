@@ -28,7 +28,7 @@ class TestPostToolUse:
         result = run(None, stdin="not json")
         # Assert
         assert result.returncode == 2
-        assert result.stderr.startswith("cdk post-tool-use (validate): ")
+        assert result.stderr.startswith("cdk post-tool-use: ")
 
     def test_a_file_outside_the_project_exits_0_silently(self, tmp_path):
         # Arrange
@@ -153,6 +153,18 @@ class TestFormatAndLint:
         (project / "a.txt").write_text("raw\n", encoding="utf-8")
         # Act
         result = edit(project, stub, "a.txt")
+        # Assert
+        assert (result.returncode, result.stderr) == (0, "")
+
+    def test_takes_other_tools_from_path_not_node_modules(self, tmp_path):
+        # Arrange
+        project, stub = git_project(tmp_path)
+        make_tool(stub, "ruff", "exit 0")
+        for name in ("git", "ruff"):
+            make_tool(project / "node_modules" / ".bin", name, "exit 1")
+        (project / "a.py").write_text("x = 1\n", encoding="utf-8")
+        # Act
+        result = edit(project, stub, "a.py")
         # Assert
         assert (result.returncode, result.stderr) == (0, "")
 

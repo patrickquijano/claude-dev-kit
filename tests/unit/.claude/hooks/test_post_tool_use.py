@@ -151,6 +151,52 @@ class TestFindPinTests:
         assert result == []
 
 
+class TestRunToolLookup:
+    def searched(self, name, monkeypatch):
+        paths = []
+        monkeypatch.setattr(mod.shutil, "which", lambda _name, path=None: paths.append(path))
+        monkeypatch.setattr(mod, "spawn", lambda *_args: Result(0))
+        mod._run(name, [], "/p", 1, {"PATH": "/usr/bin"})
+        return paths[0].split(os.pathsep)
+
+    @pytest.mark.parametrize("name", ["prettier", "markdownlint-cli2"])
+    def test_searches_node_modules_first_for_a_node_tool(self, name, monkeypatch):
+        # Arrange / Act
+        result = self.searched(name, monkeypatch)
+        # Assert
+        assert result == [os.path.join("/p", "node_modules", ".bin"), "/usr/bin"]
+
+    @pytest.mark.parametrize("name", ["git", "ruff", "yamlfmt", "yamllint", "claude"])
+    def test_searches_only_path_for_every_other_tool(self, name, monkeypatch):
+        # Arrange / Act
+        result = self.searched(name, monkeypatch)
+        # Assert
+        assert result == ["/usr/bin"]
+
+
+class TestDefaults:
+    def test_resolves_paths_with_the_shared_strict_realpath(self):
+        # Arrange / Act
+        result = mod.Deps().realpath
+        # Assert
+        assert result is mod.strict_realpath
+
+
+class TestEntry:
+    @pytest.mark.parametrize("error", [ValueError("boom"), OSError("boom")])
+    def test_fails_closed_under_the_hook_label(self, error, monkeypatch, capfd):
+        # Arrange
+        def fail():
+            raise error
+
+        monkeypatch.setattr(mod, "main", fail)
+        # Act
+        result = mod.entry()
+        # Assert
+        assert result == 2
+        assert capfd.readouterr().err == "cdk post-tool-use: boom\n"
+
+
 def runner(results, calls=None):
     """`Deps.run` stub: results by tool name (git defaults to "not ignored"), recording each call."""
 
@@ -374,11 +420,12 @@ class TestMain:
         event = {"tool_input": {"file_path": "/p/skills/a/SKILL.md"}}
         # Act
         code, out, err = run_main(
-            event, Result(1, b"bad manifest"), results={"prettier": Result(1, b"x" * 9000)}, exists=True
+            event, Result(1, b"bad manifest"), results={"prettier": Result(1, b"x" * 9000 + b"TAIL-MARK")}, exists=True
         )
         # Assert
         assert (code, out, len(err)) == (2, [], 1)
         assert "prettier --write" in err[0]
+        assert "TAIL-MARK" in err[0]
         assert "bad manifest" in err[0]
         assert err[0].count("Fix the cause; never disable a rule or add an ignore.") == 1
         assert len(err[0]) <= mod.MAX

@@ -78,7 +78,8 @@ def read_json_stdin(read: Callable[[], str] = read_stdin) -> dict[str, Any]:
     return parsed
 
 
-def _strict_realpath(path: str) -> str:
+def strict_realpath(path: str) -> str:
+    """Path with symlinks resolved; raises FileNotFoundError when it does not exist."""
     return str(Path(path).resolve(strict=True))
 
 
@@ -87,7 +88,7 @@ def project_dir(
     *,
     env: Mapping[str, str] | None = None,
     cwd: Callable[[], str] = os.getcwd,
-    realpath: Callable[[str], str] = _strict_realpath,
+    realpath: Callable[[str], str] = strict_realpath,
 ) -> str:
     """Real project directory: CLAUDE_PROJECT_DIR, event cwd, process cwd.
 
@@ -143,3 +144,20 @@ def spawn(
     except OSError as err:
         return Result(None, error=err)
     return Result(done.returncode, done.stdout, done.stderr)
+
+
+def failure_report(
+    command: str, res: Result, timeout: int, *, runner: str | None = None, limit: int | None = None
+) -> str | None:
+    """Report for a finished step, or None when it exited 0.
+
+    `runner` names what could not run (default `command`); `limit` keeps only that many trailing characters of output.
+    """
+    if res.status == 0:
+        return None
+    if isinstance(res.error, TimeoutError):
+        return f"{command} timed out after {timeout} s"
+    if res.error:
+        return f"{runner or command} could not run: {res.error}"
+    out = "\n".join(p for p in (res.out, res.err) if p).strip()
+    return f"{command} failed (exit {res.status}):\n{out if limit is None else out[-limit:]}"

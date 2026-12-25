@@ -55,6 +55,14 @@ class TestFailure:
         assert result == message
 
 
+class TestDefaults:
+    def test_resolves_paths_with_the_shared_strict_realpath(self):
+        # Arrange / Act
+        result = mod.Deps().realpath
+        # Assert
+        assert result is mod.strict_realpath
+
+
 class TestCheck:
     @pytest.mark.parametrize("results", [{}, {"format": Result(0, b"changed")}])
     def test_is_none_when_both_scripts_pass(self, results):

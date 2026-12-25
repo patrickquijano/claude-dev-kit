@@ -18,7 +18,18 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 
-from hook_io import MAX, Result, dumps, project_dir, read_json_stdin, run_main, spawn, write_stdout
+from hook_io import (
+    MAX,
+    Result,
+    dumps,
+    failure_report,
+    project_dir,
+    read_json_stdin,
+    run_main,
+    spawn,
+    strict_realpath,
+    write_stdout,
+)
 
 SCRIPTS = ("format", "lint")
 TIMEOUT = 120
@@ -28,10 +39,6 @@ FIX_THE_CAUSE = "Fix the cause; never disable a rule or add an ignore."
 def _run(cwd: str, script: str, env: Mapping[str, str]) -> Result:
     pnpm = shutil.which("pnpm", path=env.get("PATH")) or "pnpm"
     return spawn(pnpm, ["--reporter=silent", "run", script], cwd, TIMEOUT, {**env, "NO_COLOR": "1"})
-
-
-def _realpath(path: str) -> str:
-    return str(Path(path).resolve(strict=True))
 
 
 def _stderr(text: str) -> None:
@@ -44,7 +51,7 @@ class Deps:
 
     run: Callable[[str, str, Mapping[str, str]], Result] = _run
     env: Mapping[str, str] = field(default_factory=lambda: os.environ)
-    realpath: Callable[[str], str] = _realpath
+    realpath: Callable[[str], str] = strict_realpath
     read_json_stdin: Callable[[], dict[str, Any]] = read_json_stdin
     stdout: Callable[[str], None] = write_stdout
     stderr: Callable[[str], None] = _stderr
@@ -52,15 +59,7 @@ class Deps:
 
 def failure(script: str, res: Result, limit: int) -> str | None:
     """Report for one pnpm script run, keeping at most `limit` characters of output, or None when it passed."""
-    command = f"pnpm --reporter=silent run {script}"
-    if res.status == 0:
-        return None
-    if isinstance(res.error, TimeoutError):
-        return f"{command} timed out after {TIMEOUT} s"
-    if res.error:
-        return f"{command} could not run: {res.error}"
-    out = "\n".join(p for p in (res.out, res.err) if p).strip()
-    return f"{command} failed (exit {res.status}):\n{out[-limit:]}"
+    return failure_report(f"pnpm --reporter=silent run {script}", res, TIMEOUT, limit=limit)
 
 
 def check(cwd: str, deps: Deps | None = None) -> str | None:
