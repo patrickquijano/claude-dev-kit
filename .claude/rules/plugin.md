@@ -9,7 +9,7 @@ Sources: Claude Code [plugin manifest reference](https://code.claude.com/docs/en
 
 ## Manifest and layout
 
-- Exactly one `plugin.json` in the repo, at `.claude-plugin/plugin.json`, with only `plugin.json` and `marketplace.json` inside `.claude-plugin/`. Components (`skills/`, `agents/`) sit at the plugin root; one saved inside `.claude-plugin/` does not load.
+- Exactly one `plugin.json` in the repo, at `.claude-plugin/plugin.json`, with only `plugin.json`, `marketplace.json`, and `icon.png` inside `.claude-plugin/`. Components (`skills/`, `agents/`) sit at the plugin root; one saved inside `.claude-plugin/` does not load.
 - Set `name` (kebab-case; never `claude-`, `anthropic-`, or another reserved prefix), `description`, `version`, `author`, `license`, `homepage`, and `repository`. An unknown top-level key is stripped and `--strict` fails on it.
 - `version` pins users until it changes, so bump it only through `.claude/rules/release.md`; keep the marketplace entry without its own `version` so `plugin.json` stays the one source.
 - Component paths start with `./`, stay inside the plugin root, and never contain `..`. Prefer skills over the legacy `commands` directory.
