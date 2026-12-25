@@ -7,6 +7,7 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="
 TAG_RELEASE = (ROOT / ".github" / "workflows" / "tag-release.yml").read_text(encoding="utf-8")
 LINT = (ROOT / ".github" / "workflows" / "lint.yml").read_text(encoding="utf-8")
 JOBS_TEXT = WORKFLOW[WORKFLOW.find("\njobs:\n") :]
+INSTALLS = re.compile(r"\bp?npm (ci|install|i|add|dlx|exec)\b")
 
 
 def job(name):
@@ -87,11 +88,33 @@ class TestReleaseYmlJobSplit:
         # Act
         needs = re.search(r"^ {4}needs: verify$", release, re.MULTILINE) is not None
         write = re.search(r"permissions:\n {6}contents: write\n", release) is not None
-        installs = re.search(r"\bp?npm (ci|install)\b", release) is not None
+        installs = INSTALLS.search(release) is not None
         # Assert
         assert needs, "release must need verify"
         assert write, "release must have contents: write"
         assert installs is False
+
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            ("npm ci", True),
+            ("pnpm install --frozen-lockfile", True),
+            ("npm i left-pad", True),
+            ("pnpm add left-pad", True),
+            ("pnpm dlx cowsay", True),
+            ("npm exec cowsay", True),
+            ("pnpm test", False),
+            ("pnpm run audit", False),
+            ("npm info left-pad", False),
+        ],
+    )
+    def test_the_install_pattern_matches_every_command_that_fetches_a_package(self, command, expected):
+        # Arrange
+        line = f"        run: {command}\n"
+        # Act
+        matched = INSTALLS.search(line) is not None
+        # Assert
+        assert matched is expected
 
     def test_both_jobs_check_out_the_pushed_sha_never_the_tag_ref(self):
         # Arrange

@@ -31,6 +31,13 @@ def bullets_naming(cli):
 
 
 class TestReadmeNamesEverySkillThatRunsAHostCli:
+    @pytest.mark.parametrize("cli", ["glab", "gh"])
+    def test_finds_skills_to_check(self, cli):
+        # Arrange / Act
+        skills = skills_running(cli)
+        # Assert
+        assert skills, f"no skill found running {cli}, so the README check would be skipped"
+
     @pytest.mark.parametrize("skill", skills_running("glab"))
     def test_glab(self, skill):
         # Arrange
