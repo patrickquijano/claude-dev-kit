@@ -4,7 +4,7 @@
   "description": "Claude Dev Kit: framework- and language-agnostic development kit of skills and custom agents for Claude Code.",
   "homepage": "https://github.com/patrickquijano/claude-dev-kit#readme",
   "repository": "https://github.com/patrickquijano/claude-dev-kit",
-  "version": "0.16.4",
+  "version": "0.17.0",
   "license": "MIT",
   "author": {
     "name": "Patrick Quijano",

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-25
+
 ### Added
 
 - `/cdk:build-workflow-skill` turns a workflow you repeat in the current and past sessions into a skill; it reads the project's local Claude Code transcripts.
@@ -15,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `/cdk:build-hook` replaces a hook handler your request asks it to update, instead of adding a second one beside it.
+- `/cdk:build-hook` replaces a hook handler your request asks it to update, keeping its other steps and checks, instead of adding a second one.
+- `/cdk:build-hook` ends as stopped when it cannot keep the steps and checks of a handler it was asked to replace.
 - `/cdk:build-hook` ends as stopped when a test you asked for, for a script it wrote, is missing or still fails.
 - `/cdk:build-hook` lists a script it wrote without a test under `Open:`.
 
@@ -37,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:implement-spec` quotes file text from your arguments as written, so a path variable in it is not turned into this machine's path.
 - `/cdk:implement-spec` runs its change verifier on every run that writes, including config-only runs and runs another skill started.
 - `/cdk:implement-spec` runs a new test file with a matching test command, instead of always `node --test`.
+- `/cdk:implement-spec` treats a `unittest` run that reports `Ran 0 tests` as not run, not only one that exits 5.
 - A skill that calls another skill goes on to finish its own steps and report after that skill reports.
 - A skill that calls `/cdk:implement-spec` lists that run's open items in its own report.
 - `/cdk:build-skill` applies every audit finding through `/cdk:implement-spec`, never with its own edit.
@@ -996,7 +1000,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.4...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.4...v0.17.0
 [0.16.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.3...v0.16.4
 [0.16.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.2...v0.16.3
 [0.16.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.1...v0.16.2
