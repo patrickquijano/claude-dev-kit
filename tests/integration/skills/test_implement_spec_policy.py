@@ -1692,7 +1692,7 @@ def test_step_6a_runs_new_test_files_per_the_runner_list():
 )
 def test_each_new_test_file_runs_with_its_own_runner(runner):
     # Arrange
-    text = Path(ROOT, "skills/implement-spec/references/validate.md").read_text(encoding="utf-8")
+    text = skill_file("references", "validate.md")
     # Act
     stated = runner in text
     # Assert
@@ -1713,9 +1713,9 @@ def test_the_command_rule_names_the_step_6a_exception():
 
 def test_a_test_no_runner_covers_is_not_reported_as_failing():
     # Arrange
-    text = Path(ROOT, "skills/implement-spec/references/validate.md").read_text(encoding="utf-8")
+    text = skill_file("references", "validate.md")
     # Act
-    stated = "finds no test (exit 5) → `Open:` as `not run: <path>`, never a failure." in text
+    stated = "finds no test (`Ran 0 tests` output or exit 5) → `Open:` as `not run: <path>`, never a failure." in text
     # Assert
     assert stated
 
@@ -1747,7 +1747,7 @@ def test_the_verifier_brief_gives_step_5c_no_subagent_fallback():
 )
 def test_a_spawn_brief_falls_back_to_a_subagent_before_inline(fallback):
     # Arrange
-    text = Path(ROOT, "skills/implement-spec/references/spawns.md").read_text(encoding="utf-8")
+    text = spawns_md()
     # Act
     stated = fallback in text
     # Assert
@@ -1775,7 +1775,7 @@ def test_step_5c_itself_forbids_reusing_a_baseline():
 def test_an_applied_change_is_written_with_the_editing_tools():
     # Arrange
     skill = skill_md()
-    spawns = Path(ROOT, "skills/implement-spec/references/spawns.md").read_text(encoding="utf-8")
+    spawns = spawns_md()
     # Act
     stated = found(
         r"""^- \*\*Implementer\*\*.*File contents go through Edit or Write, never the shell.*Brief, Return""", skill
@@ -1809,7 +1809,7 @@ def test_without_git_no_file_counts_as_the_users_dirty_path():
 
 def test_the_planner_brief_lets_an_approach_name_a_needed_dirty_path():
     # Arrange
-    spawns = Path(ROOT, "skills/implement-spec/references/spawns.md").read_text(encoding="utf-8")
+    spawns = spawns_md()
     # Act
     stated = (
         "the Dirty paths as off-limits, except one the requirement cannot be met without, "
@@ -1832,7 +1832,7 @@ def test_the_planner_brief_lets_an_approach_name_a_needed_dirty_path():
 )
 def test_a_dirty_path_is_never_edited_without_the_users_pick(path, stated):
     # Arrange
-    text = Path(ROOT, "skills/implement-spec", path).read_text(encoding="utf-8")
+    text = skill_file(path)
     # Act
     found_it = stated in text
     # Assert
@@ -1841,7 +1841,7 @@ def test_a_dirty_path_is_never_edited_without_the_users_pick(path, stated):
 
 def test_the_verify_budget_scenario_can_reach_the_budget():
     # Arrange
-    evals = Path(ROOT, "skills/implement-spec/references/evals.md").read_text(encoding="utf-8")
+    evals = skill_file("references", "evals.md")
     # Act
     reachable = found(r"""^\| verify-budget \|.*blocking count falls after every fix attempt""", evals)
     # Assert
@@ -1850,7 +1850,7 @@ def test_the_verify_budget_scenario_can_reach_the_budget():
 
 def test_an_unplanned_path_finding_never_reaches_the_fix_list():
     # Arrange
-    validate = Path(ROOT, "skills/implement-spec/references/validate.md").read_text(encoding="utf-8")
+    validate = skill_file("references", "validate.md")
     # Act
     stated = found(
         r"""^- A newly changed path that is not planned.*"""

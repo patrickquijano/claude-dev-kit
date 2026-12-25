@@ -14,7 +14,7 @@ Step 6a runs each `Tests:` path with the first of these that applies:
 2. The project's documented test command.
 3. By language: `node --test` for a JavaScript test file only, `python3 -m unittest discover -s <its folder> -p <its name>` for a Python one.
 
-None applies, or `unittest` finds no test (exit 5) → `Open:` as `not run: <path>`, never a failure. Run a test with `CI=true`; a command that hits the 10-minute cap is `skipped (timeout)` and is never run again. A later verifier that passes a failed test drops its `Open:` item.
+None applies, or `unittest` finds no test (`Ran 0 tests` output or exit 5) → `Open:` as `not run: <path>`, never a failure. Run a test with `CI=true`; a command that hits the 10-minute cap is `skipped (timeout)` and is never run again. A later verifier that passes a failed test drops its `Open:` item.
 
 ## Evidence
 
