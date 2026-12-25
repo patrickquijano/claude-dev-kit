@@ -3,7 +3,7 @@ name: build-format-lint-hooks
 description: Builds two project Claude Code hooks that format and lint each edited file and the whole repo at stop, sending lint errors back to Claude. Detects the repo's file types and configured tools. Use only when the user explicitly asks to set up format-and-lint hooks. Not for other hooks or installing formatters or linters.
 argument-hint: '[--yes]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Read Glob Grep AskUserQuestion Bash(git rev-parse *) Bash(git ls-files *) Bash(git check-ignore *) Bash(command -v *)
+allowed-tools: Read Glob Grep AskUserQuestion Bash(git rev-parse *) Bash(git ls-files *) Bash(command -v *)
 ---
 
 # Build format and lint hooks
@@ -45,7 +45,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
 
    b. Both covered → `Result: nothing-to-do`, with the uncovered types and counts under `Open:`. Otherwise build each one that is not covered.
 
-   c. A hook that exists for that event but is not covered is updated in place, never added beside: name its event and its script path relative to the repo root (no script: its program name) in the step 4 or 5 need, never the handler entry, because Claude Code fills in variables in skill arguments and the entry would no longer match the config; `cdk:build-hook` reads the entry itself. In that need, say to update that handler, so it is replaced. Keep its other logic, make its failures block, and report it as `updated`.
+   c. A hook that exists for that event and already formats or lints but is not covered is updated in place, never added beside (a handler that does neither is left unchanged, and the new hook is added beside it): name its event and its script path relative to the repo root (no script: its program name) in the step 4 or 5 need, never the handler entry, because Claude Code fills in variables in skill arguments and the entry would no longer match the config; `cdk:build-hook` reads the entry itself. In that need, say to update that handler, so it is replaced. Keep its other logic, make its failures block, and report it as `updated`.
 
    d. A handler in `.claude/settings.local.json` that formats or lints on an event this run would build → `Result: stopped`, `Stopped: 3: hook in local settings`: write nothing, and name its event and script under `Open:`. `cdk:build-hook` writes only the shared `.claude/settings.json`, so both hooks would run.
 

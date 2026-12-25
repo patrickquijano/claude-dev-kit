@@ -28,6 +28,20 @@ def line(pattern):
     return found.group(0) if found else ""
 
 
+class TestOnlyAFormatOrLintHandlerIsReplaced:
+    def test_the_update_applies_to_a_handler_that_already_formats_or_lints(self):
+        # Arrange / Act
+        limited = "already formats or lints but is not covered is updated in place" in UPDATE_STEP
+        # Assert
+        assert limited, "step 3c can replace a handler that neither formats nor lints"
+
+    def test_any_other_handler_is_left_and_the_hook_added_beside_it(self):
+        # Arrange / Act
+        kept = "a handler that does neither is left unchanged, and the new hook is added beside it" in UPDATE_STEP
+        # Assert
+        assert kept
+
+
 class TestEachHookGoesThroughItsOwnCall:
     def test_two_uncovered_events_take_two_build_hook_calls(self):
         # Arrange
@@ -73,17 +87,25 @@ class TestTheOldHookIsReplacedNotDoubled:
 
 def test_pre_approves_no_git_status_because_no_step_runs_it():
     # Arrange
-    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
-    front = skill.split("---\n", 2)[1]
+    front = SKILL.split("---\n", 2)[1]
     # Act
     approved = "Bash(git status" in front
     # Assert
     assert approved is False
 
 
+def test_pre_approves_no_git_check_ignore_because_no_step_runs_it():
+    # Arrange
+    front = SKILL.split("---\n", 2)[1]
+    # Act
+    approved = "Bash(git check-ignore" in front
+    # Assert
+    assert approved is False
+
+
 def test_report_step_keeps_its_output_after_a_nested_skill_reports():
     # Arrange
-    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
+    skill = SKILL
     # Act
     stated = "A nested skill's report does not replace this one" in skill
     # Assert
@@ -92,7 +114,7 @@ def test_report_step_keeps_its_output_after_a_nested_skill_reports():
 
 def test_a_build_hook_report_after_step_4_does_not_end_the_run():
     # Arrange
-    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
+    skill = SKILL
     # Act
     stated = re.search(
         r"^4\. \*\*PostToolUse hook\.\*\* .*Its report ends step 4 only: go on to step 5\.", skill, re.MULTILINE
@@ -104,8 +126,7 @@ def test_a_build_hook_report_after_step_4_does_not_end_the_run():
 @pytest.mark.parametrize("number", [4, 5])
 def test_a_hook_need_asks_for_a_test_only_when_tests_were_asked_for(number):
     # Arrange
-    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
-    need = re.search(rf"(?ms)^{number}\. \*\*.*?(?=^{number + 1}\. \*\*)", skill).group(0)
+    need = re.search(rf"(?ms)^{number}\. \*\*.*?(?=^{number + 1}\. \*\*)", SKILL).group(0)
     # Act
     stated = "A test for the script, only when the request or the project's rules ask for hook tests." in need
     # Assert
@@ -114,7 +135,7 @@ def test_a_hook_need_asks_for_a_test_only_when_tests_were_asked_for(number):
 
 def test_step_6_no_longer_says_build_hook_writes_no_tests():
     # Arrange
-    skill = (ROOT / "skills" / "build-format-lint-hooks" / "SKILL.md").read_text(encoding="utf-8")
+    skill = SKILL
     # Act
     step = re.search(r"(?m)^6\. \*\*Tests and docs\.\*\* .*$", skill).group(0)
     # Assert
