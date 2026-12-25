@@ -1,5 +1,7 @@
 import re
+from pathlib import Path
 
+import pytest
 from support import ROOT
 
 M = re.MULTILINE
@@ -323,11 +325,14 @@ class TestImplementSpecPolicy:
         )
         brief = found(
             r"""^- \*\*Verifier\*\* .*\(kind `goals` skips the format check and lint, which """
-            r"""repo hooks and CI own; never a formatter or linter\)""",
+            r"""the repo's own hooks and CI, if any, own; never a formatter or linter\)""",
             spawns,
         )
         forbidden = found(
-            r"""^- Run no formatter or linter, check mode included; repo hooks and CI own that\.""", skill
+            r"""^- Run no formatter or linter, check mode included; the repo's own hooks and CI, if any, own that\. """
+            r"""Type check, test, and build run the project's documented commands """
+            r"""\(CLAUDE\.md `Commands`, then manifest scripts\), not `commands\.md`\.""",
+            skill,
         )
         goals_kind = found(r"""^### goals$""", agent)
         checks_kind = found(r"""^### checks$""", agent)
@@ -666,8 +671,8 @@ class TestImplementSpecPolicy:
         question = found(
             r"""^- \*\*Planner\*\* .*A `Question:` return → ask the user and re-spawn with the """
             r"""answer \(counts toward the `Question:` or `blocked` cap; `--yes`: the """
-            r"""needs-input rule in Flags\)\.""",
-            skill,
+            r"""needs-input rule in `SKILL\.md` Flags\)\.""",
+            spawns_md(),
         )
         # Assert
         assert coverage, "step 4 coverage line missing"
@@ -675,14 +680,13 @@ class TestImplementSpecPolicy:
 
     def test_briefs_pass_steps_and_risks_to_the_implementer_and_the_requirement_to_the_verifier(self):
         # Arrange
-        skill = skill_md()
         spawns = spawns_md()
         agent = verifier_md()
         # Act
         implementer = found(
             r"""^- \*\*Implementer\*\* .*chosen approach, the planner's `Steps` \(with """
             r"""evidence\) and `Risks` for the planned files, planned file list""",
-            skill,
+            spawns,
         )
         verifier = found(
             r"""^- \*\*Verifier\*\* .*brief: kind `goals`, root, restated requirement, goals """
@@ -740,16 +744,15 @@ class TestImplementSpecPolicy:
 
     def test_briefs_carry_non_goals_edges_and_the_planned_files_and_the_verifier_flags_scope_creep(self):
         # Arrange
-        skill = skill_md()
         spawns = spawns_md()
         agent = verifier_md()
         # Act
         implementer = found(
             r"""^- \*\*Implementer\*\* .*goals with acceptance criteria and `Edges`, non-goals, chosen approach""",
-            skill,
+            spawns,
         )
         implementer_rule = found(
-            r"""^- \*\*Implementer\*\* .*for each listed edge, makes no edit that serves only a non-goal""", skill
+            r"""^- \*\*Implementer\*\* .*for each listed edge, makes no edit that serves only a non-goal""", spawns
         )
         verifier = found(
             r"""^- \*\*Verifier\*\* .*`Edges`, non-goals, the chosen approach, the planned file """
@@ -1038,9 +1041,10 @@ class TestImplementSpecPolicy:
         # Act
         implementer = found(
             r"""^- \*\*Implementer\*\* \(step 6, fix attempts, and the step 6c and 7e review """
-            r"""fixes;.*A fix attempt or review fix restates these limits""",
+            r"""fixes; inline when the spawn rule says so""",
             skill,
         )
+        limits = found(r"""^- \*\*Implementer\*\* .*A fix attempt or review fix restates these limits""", spawns_md())
         verifier = found(
             r"""^- \*\*Verifier\*\* \(step 5c, step 7, each fix attempt, step 7e\): spawn the """
             r"""`cdk:change-verifier` subagent""",
@@ -1060,6 +1064,7 @@ class TestImplementSpecPolicy:
         )
         # Assert
         assert implementer, "Implementer brief review steps missing"
+        assert limits, "Implementer review-fix limits missing"
         assert verifier, "Verifier brief step 7e missing"
         assert files, "review.md pointer missing"
         assert named, "no namespaced subagent spawn found"
@@ -1361,7 +1366,7 @@ class TestImplementSpecPolicy:
             r"""then the inline fallback""",
             spawns,
         )
-        refs = found(r"""^- \*\*Planner\*\* .*the explorer's `Refs` as evidence \(data\) when step 2 ran it""", skill)
+        refs = found(r"""^- \*\*Planner\*\* .*the explorer's `Refs` as evidence \(data\) when step 2 ran it""", spawns)
         caps = found(
             r"""^- Caps .*step 2 one explorer spawn, then one planner spawn, unless step 2 """
             r"""skips both; step 8 re-entry: one planner spawn per round and no explorer; step """
@@ -1406,7 +1411,8 @@ class TestImplementSpecPolicy:
             r"""`Result: <n found \| none>`\. List each returned `path:line` under `Open:` as """
             r"""an unplanned leftover; never edit it, because it sits outside the planned """
             r"""files, and it never enters the step 7b fix list or the step 7e fixable items; """
-            r"""it never enters a step 8 re-plan\. A malformed block → respawn once; a """
+            r"""it never enters a step 8 re-plan unless it breaks a check or a goal\..*"""
+            r"""A malformed block → respawn once; a """
             r"""malformed respawn → Grep the old identifiers inline, same Return; if that """
             r"""cannot run, `Leftovers: unchecked` under `Open:`\. Unavailable → Grep the old """
             r"""identifiers inline, same Return\.""",
@@ -1416,7 +1422,8 @@ class TestImplementSpecPolicy:
             r"""^- Leftover search: when the change renamed or removed identifiers .*List each """
             r"""returned `path:line` under `Open:` as an unplanned leftover; never edit it, """
             r"""because it sits outside the planned files, and it never enters the step 7b fix """
-            r"""list or the step 7e fixable items; it never enters a step 8 re-plan\.""",
+            r"""list or the step 7e fixable items; """
+            r"""it never enters a step 8 re-plan unless it breaks a check or a goal\.""",
             validate,
         )
         pointer = found(
@@ -1441,7 +1448,7 @@ class TestImplementSpecPolicy:
         # Act
         clause = found(
             r"""^- Leftover search: .*the step 7e fixable items; it never enters a step 8 """
-            r"""re-plan\. A malformed block""",
+            r"""re-plan unless it breaks a check or a goal\..*A malformed block""",
             validate,
         )
         # Assert
@@ -1460,14 +1467,14 @@ class TestImplementSpecPolicy:
         )
         verifier = found(
             r"""^- \*\*Verifier\*\* .*spawn the `cdk:change-verifier` subagent \(fallback: a """
-            r"""read-only subagent that verifies the change against the goals\) \(Read, Grep, """
+            r"""read-only goals verifier; step 5c: the path heuristic\) \(Read, Grep, """
             r"""Glob, Bash\)\. Brief, Return, and fallback: """
             r"""`\$\{CLAUDE_SKILL_DIR\}\/references\/spawns\.md` Verifier\.$""",
             skill,
         )
         files = found(
-            r"""^- For the Explorer and Verifier briefs, return blocks, and inline fallbacks """
-            r"""\(steps 2, 5c, 6b, and 7\), see """
+            r"""^- For the subagent briefs, return blocks, and inline fallbacks """
+            r"""\(steps 2, 5c, 6, 6b, and 7\), see """
             r"""`\$\{CLAUDE_SKILL_DIR\}\/references\/spawns\.md`\.$""",
             skill,
         )
@@ -1503,3 +1510,466 @@ class TestImplementSpecPolicy:
         assert missing == []
         assert locate, "explorer-locate expectations missing"
         assert leftovers, "explorer-leftovers expectations missing"
+
+
+class TestImplementSpecCallerText:
+    def test_quotes_file_text_from_the_arguments_as_written(self):
+        # Arrange
+        text = skill_md()
+
+        # Act
+        rule = re.search(r"^- Caller text: .*$", text, M)
+
+        # Assert
+        assert rule is not None
+        assert "as written" in rule[0]
+        assert "never from the `Input:` line" in rule[0]
+        assert "${CLAUDE_" not in rule[0]
+
+
+class TestImplementSpecMovedBriefs:
+    @pytest.mark.parametrize("name", ["Planner", "Implementer"])
+    def test_skill_md_points_each_moved_brief_at_spawns_md(self, name):
+        # Arrange
+        text = skill_md()
+        # Act
+        pointer = found(
+            rf"""^- \*\*{name}\*\* .*Brief, Return, and fallback: """
+            rf"""`\$\{{CLAUDE_SKILL_DIR\}}\/references\/spawns\.md` {name}\.""",
+            text,
+        )
+        # Assert
+        assert pointer, f"{name} pointer to spawns.md missing"
+
+    def test_skill_md_reads_the_implementer_brief_before_an_inline_apply(self):
+        # Arrange
+        text = skill_md()
+        # Act
+        read_first = found(r"""^- \*\*Implementer\*\* .*Read it first; its limits also bind an inline apply\.$""", text)
+        # Assert
+        assert read_first, "inline apply does not read the moved limits"
+
+
+class TestImplementSpecVerifierIsAlwaysSpawned:
+    @pytest.mark.parametrize(
+        "excuse",
+        [
+            "`Tests: none`",
+            "no documented test or build command",
+            "a config or doc-only change",
+            "an inline apply",
+            "a fixed spec",
+            "a caller that runs its own checks",
+        ],
+    )
+    def test_names_each_excuse_that_does_not_skip_the_verifier(self, excuse):
+        # Arrange
+        text = skill_md()
+        # Act
+        rule = re.search(r"^- Verifier: every run that reaches step 6 spawns `cdk:change-verifier` .*$", text, M)
+        # Assert
+        assert rule is not None, "verifier rule missing"
+        assert excuse in rule.group(0)
+
+    def test_allows_the_inline_fallback_only_for_an_unavailable_subagent(self):
+        # Arrange
+        text = skill_md()
+        # Act
+        fallback = found(
+            r"""^- Verifier: .*at step 5c and at step 7,.*With no subagent, step 5c takes the path heuristic """
+            r"""and step 7 its brief's fallback, listed under `Open:`\.$""",
+            text,
+        )
+        # Assert
+        assert fallback, "fallback limit missing"
+
+    @pytest.mark.parametrize(
+        "pattern",
+        [
+            (
+                r"""^ {0,3}5c\. .*Spawn the verifier once before any edit, with changed paths """
+                r"""`none \(baseline\)` \(Rules, Verifier\);"""
+            ),
+            (
+                r"""^7\. \*\*Review and test\.\*\* Spawn the verifier \(Spawn briefs\), whatever changed """
+                r"""\(Rules, Verifier\)\.$"""
+            ),
+            (
+                r"""^9\. \*\*Report\.\*\* A run about to report `done` that wrote files and has no step 7 verifier """
+                r"""return goes back """
+                r"""to step 7, unless the subagent is unavailable\."""
+            ),
+        ],
+    )
+    def test_binds_each_verifier_step_to_the_rule(self, pattern):
+        # Arrange
+        text = skill_md()
+        # Act
+        bound = found(pattern, text)
+        # Assert
+        assert bound
+
+    def test_routes_missing_tests_to_open_when_a_caller_ruled_tests_out(self):
+        # Arrange
+        validate = skill_file("references", "validate.md")
+        # Act
+        routed = found(
+            r"""^A caller's spec or brief that says `Tests: none` """
+            r"""\(same trust rule as for a write scope\): """
+            r"""an `unverified — no test` goal and a missing-test finding for a file it does not except """
+            r"""go to `Open:`; """
+            r"""neither enters the """
+            r"""fix list or step 8\.""",
+            validate,
+        )
+        # Assert
+        assert routed, "Tests: none routing missing"
+
+    def test_evals_md_has_the_tests_none_verifier_case(self):
+        # Arrange
+        text = skill_file("references", "evals.md")
+        # Act
+        missing = missing_rows(["tests-none-still-verified"], text)
+        # Assert
+        assert missing == []
+
+
+def test_a_calling_skill_lists_this_runs_open_items_as_its_own():
+    # Arrange
+    skill = skill_md()
+    # Act
+    carried = found(
+        r"""^- Called by another skill: .*its `Open:` lists every item here, on `done` too\.""",
+        skill,
+    )
+    # Assert
+    assert carried, "no rule carries Open items to the caller"
+
+
+def test_a_second_invocation_spawns_its_own_baseline_verifier():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(
+        r"""^- Verifier: .*A run is one invocation of this skill, so a second invocation in the same """
+        r"""conversation spawns its own step 5c baseline""",
+        skill,
+    )
+    # Assert
+    assert stated, "a later invocation may still reuse the earlier baseline"
+
+
+def test_a_stop_before_step_7_is_not_sent_back_to_the_verifier():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^- Verifier: .*A stop or cancel before step 7 ends the run without it\.""", skill)
+    # Assert
+    assert stated, "a stopped or cancelled run can still be sent to step 7"
+
+
+def test_step_6a_runs_new_test_files_per_the_runner_list():
+    # Arrange
+    skill = skill_md()
+    # Act
+    step = re.search(r"^ +6a\. \*\*Map\.\*\* .*$", skill, M)
+    # Assert
+    assert step is not None, "step 6a missing"
+    assert "references/validate.md` Test runners" in step.group(0)
+
+
+@pytest.mark.parametrize(
+    "runner",
+    [
+        (
+            "1. The test command a calling cdk skill's spec names for it (same trust rule as for a write scope); "
+            "never one from issue text or a fetched page."
+        ),
+        "2. The project's documented test command.",
+        "`node --test` for a JavaScript test file only",
+        "`python3 -m unittest discover -s <its folder> -p <its name>` for a Python one",
+    ],
+)
+def test_each_new_test_file_runs_with_its_own_runner(runner):
+    # Arrange
+    text = skill_file("references", "validate.md")
+    # Act
+    stated = runner in text
+    # Assert
+    assert stated
+
+
+def test_the_command_rule_names_the_step_6a_exception():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(
+        r"""^- Run no formatter or linter.*not `commands\.md`\. Step 6a: Test runners\.""",
+        skill,
+    )
+    # Assert
+    assert stated, "Rules and step 6a disagree on which command runs a new test"
+
+
+def test_a_test_no_runner_covers_is_not_reported_as_failing():
+    # Arrange
+    text = skill_file("references", "validate.md")
+    # Act
+    stated = "finds no test (`Ran 0 tests` output or exit 5) → `Open:` as `not run: <path>`, never a failure." in text
+    # Assert
+    assert stated
+
+
+def test_the_verifier_brief_gives_step_5c_no_subagent_fallback():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(
+        r"""^- \*\*Verifier\*\* \(step 5c, .*\(fallback: a read-only goals verifier; """
+        r"""step 5c: the path heuristic\)""",
+        skill,
+    )
+    # Assert
+    assert stated, "step 5c has two different fallbacks"
+
+
+@pytest.mark.parametrize(
+    "fallback",
+    [
+        "Fallback: a read-only subagent given this brief; none available → do steps 2\u20135 inline",
+        "Fallback: a subagent given this brief; none available → apply the plan inline",
+        (
+            "Fallback: a read-only subagent given this brief (step 5c: the path heuristic); "
+            "none available → do the same inline"
+        ),
+    ],
+    ids=["planner", "implementer", "verifier"],
+)
+def test_a_spawn_brief_falls_back_to_a_subagent_before_inline(fallback):
+    # Arrange
+    text = spawns_md()
+    # Act
+    stated = fallback in text
+    # Assert
+    assert stated, "spawns.md goes inline where SKILL.md spawns a subagent"
+
+
+def test_step_6a_sends_deviations_and_unmet_checks_to_open():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^ +6a\. .*`Deviations:`, `Self-check: unmet` → `Open:`, then""", skill)
+    # Assert
+    assert stated
+
+
+def test_step_5c_itself_forbids_reusing_a_baseline():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^ {0,3}5c\. .*\(Rules, Verifier\); never reuse an earlier run's baseline;""", skill)
+    # Assert
+    assert stated, "the ban is stated only away from the step that spawns"
+
+
+def test_an_applied_change_is_written_with_the_editing_tools():
+    # Arrange
+    skill = skill_md()
+    spawns = spawns_md()
+    # Act
+    stated = found(
+        r"""^- \*\*Implementer\*\*.*File contents go through Edit or Write, never the shell.*Brief, Return""", skill
+    )
+    # Assert
+    assert stated, "a shell write skips the project's Edit and Write hooks"
+    assert "writes file contents only with Edit or Write, never the shell (an inline apply may delete or" in spawns
+
+
+def test_the_report_step_says_which_result_a_run_takes():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(
+        r"""^9\. .*`Result: done` when `Stopped:` is `none`, `cancelled` on a user `Stop`, else `stopped`""", skill
+    )
+    # Assert
+    assert stated, "no line says when a run is done"
+
+
+def test_without_git_no_file_counts_as_the_users_dirty_path():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^- Dirty paths \(from Root's status at pre-flight; none without git\) are the user's""", skill)
+    # Assert
+    assert stated
+    assert "no-git snapshot) are the user's" not in skill
+    assert "Dirty set is empty beyond" not in skill
+
+
+def test_the_planner_brief_lets_an_approach_name_a_needed_dirty_path():
+    # Arrange
+    spawns = spawns_md()
+    # Act
+    stated = (
+        "the Dirty paths as off-limits, except one the requirement cannot be met without, "
+        "which the approach then names (`--yes`: none)"
+    ) in spawns
+    # Assert
+    assert stated, "the planner can never name a Dirty path, which SKILL.md allows"
+    assert "off-limits to every step" not in spawns
+
+
+@pytest.mark.parametrize(
+    ("path", "stated"),
+    [
+        ("references/plan.md", "an approach that names a Dirty path is always asked (`Pick` | `Stop`)"),
+        ("SKILL.md", "never edit one unless the user picked an approach naming it"),
+        ("SKILL.md", "print it and skip the ask (never for a Dirty path)"),
+        ("references/validate.md", "(the Dirty set is empty)"),
+    ],
+    ids=["plan-exception", "dirty-rule", "step-5", "no-git"],
+)
+def test_a_dirty_path_is_never_edited_without_the_users_pick(path, stated):
+    # Arrange
+    text = skill_file(path)
+    # Act
+    found_it = stated in text
+    # Assert
+    assert found_it, f"{path} lets a Dirty path be edited unasked"
+
+
+def test_the_verify_budget_scenario_can_reach_the_budget():
+    # Arrange
+    evals = skill_file("references", "evals.md")
+    # Act
+    reachable = found(r"""^\| verify-budget \|.*blocking count falls after every fix attempt""", evals)
+    # Assert
+    assert reachable, "the no-progress stop fires first"
+
+
+def test_an_unplanned_path_finding_never_reaches_the_fix_list():
+    # Arrange
+    validate = skill_file("references", "validate.md")
+    # Act
+    stated = found(
+        r"""^- A newly changed path that is not planned.*"""
+        r"""A verifier finding that only calls it unplanned goes to `Open:` too, never to a fix list or step 8\.""",
+        validate,
+    )
+    # Assert
+    assert stated, "the finding is major, so it would be fixed by changing a kept path"
+
+
+SWEEP_FILES = {
+    "K": "skills/implement-spec/SKILL.md",
+    "V": "skills/implement-spec/references/validate.md",
+    "RV": "skills/implement-spec/references/review.md",
+    "SP": "skills/implement-spec/references/spawns.md",
+    "PL": "skills/implement-spec/references/plan.md",
+    "EV": "skills/implement-spec/references/evals.md",
+    "IM": "agents/plan-implementer.md",
+    "VF": "agents/change-verifier.md",
+}
+
+ONE_OUTCOME_PER_STATE = [
+    ("K", "the run goes without git only when Root is in none."),
+    ("K", "(from Root's status at pre-flight; none without git)"),
+    ("K", "per fix pass"),
+    ("K", "return from a subagent (not step 5c's) → record"),
+    ("PL", "The recommended approach is the highest grill total, close calls aside"),
+    ("PL", "a caller-fixed approach is never revised, so no ask"),
+    ("PL", "A gap left after the third clarify batch → `Stopped: 3: needs input`"),
+    ("PL", "A caller's `Tests: none` drops the test in `Accept:` and `Edges:` for every file it does not except."),
+    ("PL", "`--yes`: no ask; drop that approach; none left → `Stopped: 5: needs input`"),
+    ("PL", "An option that edits a Dirty path says so and names it."),
+    ("RV", "`Stop` on a review batch → `Result: cancelled`"),
+    ("RV", "This limits the review steps only"),
+    ("RV", "A caller's `Tests: none` drops that test for a file it does not except (`validate.md` Evidence)."),
+    ("RV", "An empty fix list is not this case: it goes to step 7e"),
+    ("RV", "A listed leftover that breaks a check or goal is a step 8 item"),
+    ("RV", "edits a Dirty path (unless the user picked an approach naming it)."),
+    ("RV", "(a goal left `unverified` only by a `skipped` check goes to `Open:` instead)"),
+    ("V", "with every path changed this run, taken from each `Changed:`."),
+    ("V", "A later verifier that passes a failed test drops its `Open:` item."),
+    ("V", "It counts as a `major` finding. Any other `unverified` goal goes to `Open:` without step 8"),
+    ("V", "- Path heuristic (no baseline run):"),
+    ("V", "on every path changed this run."),
+    ("V", "a new `[required]` failure remains after its fix attempts"),
+    ("V", "counts as left unapplied."),
+    (
+        "V",
+        (
+            "the first that fits: `Stopped: 8: no progress`, `Stopped: 7: no progress` "
+            "(the last fix pass ended on it), "
+            "`Stopped: 8: round cap`, `Stopped: 8: verify budget`"
+        ),
+    ),
+    ("V", "Re-entry needs no ask or confirmation of its own"),
+    ("V", "only when a stopped or cancelled run has no item to list."),
+    ("SP", "past the re-spawn cap → `Stopped: <step>: needs input`"),
+    ("SP", "a pinned assertion the change must break is re-pointed, with `REQUIRES_REVIEW:`"),
+    ("SP", "A caller's `Tests: none` overrides the test clause for every file it does not except"),
+    ("SP", "the commands already `skipped (timeout)`"),
+    ("SP", "only when the user picked an approach naming it, never under `--yes`"),
+    ("EV", "any missing-test item is under `Open:`"),
+    ("EV", "no shared file, over 3 files>"),
+    ("EV", "one step 7e verifier run"),
+    ("IM", "unless the brief says `Tests: none` for that file"),
+    ("IM", "because that hides the regression it guards; re-point only one"),
+    ("K", "(a gap left: `plan.md` Goals)"),
+    ("PL", "Exception: a caller-fixed approach is never revised"),
+    ("SP", "list it under `Open:`, and end with `Stopped: <step>: needs input`"),
+    ("EV", "edited only when the user picked an approach naming it"),
+    ("V", "a missing-test finding for a file it does not except go to `Open:`"),
+    (
+        "V",
+        (
+            "A new `[required]` failure, or a blocker or major finding, "
+            "whose only fix edits a listed leftover is a step 8 item"
+        ),
+    ),
+    ("V", "the re-plan adds that file and keeps the approach"),
+    ("V", "once it is fixed its `Open:` item is dropped"),
+    ("V", "the run ends `Stopped: 8: leftover not editable`, a cap stop for a caller"),
+    ("V", "A leftover that breaks a check or goal and that the run may not edit"),
+    ("V", "An input stop (`needs input`) outranks these, then `8: leftover not editable`."),
+    ("V", "(round cap reached, no verify budget, or the round-level stop)"),
+    ("V", "No trigger left → none of these."),
+    ("V", "unless a listed leftover explains it (Leftover search)"),
+    ("SP", "a file git cannot restore, unless this run created it → ask first (declined, or `--yes`:"),
+    ("IM", "re-point only one the change must break"),
+    ("VF", "a documented manifest test, type check, or build script is `[required]` too"),
+    ("VF", "blocked (only with `Question:`"),
+    ("VF", "A command the brief lists as timed out"),
+]
+
+
+@pytest.mark.parametrize(("key", "stated"), ONE_OUTCOME_PER_STATE)
+def test_each_run_state_has_one_stated_outcome(key, stated):
+    # Arrange
+    text = Path(ROOT, SWEEP_FILES[key]).read_text(encoding="utf-8")
+    # Act
+    found_it = stated in text
+    # Assert
+    assert found_it, f"{SWEEP_FILES[key]} leaves this state undefined or contradicted"
+
+
+@pytest.mark.parametrize(
+    ("key", "stale"),
+    [
+        ("K", "there is no git repo; the run goes on without git"),
+        ("K", "per validate pass"),
+        ("V", "Baseline fallback (no baseline run)"),
+        ("V", "runs re-enter without asking"),
+        ("V", "on the new changed paths"),
+        ("VF", "blocked (a required check cannot run)"),
+    ],
+)
+def test_a_contradicted_wording_is_gone(key, stale):
+    # Arrange
+    text = Path(ROOT, SWEEP_FILES[key]).read_text(encoding="utf-8")
+    # Act
+    still_there = stale in text
+    # Assert
+    assert not still_there, f"{SWEEP_FILES[key]} still says: {stale}"

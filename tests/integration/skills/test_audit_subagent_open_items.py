@@ -73,7 +73,8 @@ CASES = {
         M,
     ),
     "runs no formatter or linter": re.compile(
-        r"^- Run no formatter or linter; repo hooks and CI own that, and the Spec brief says so\.", M
+        r"^- Run no formatter or linter; the repo's own hooks and CI, if any, own that, and the Spec brief says so\.",
+        M,
     ),
     "spawns only the scorer": re.compile(
         r"^- This skill spawns only `cdk:rubric-scorer`, never another subagent;"

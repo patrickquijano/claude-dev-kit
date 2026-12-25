@@ -538,6 +538,19 @@ STOPS = {
             re.MULTILINE,
         ),
     ],
+    "build-format-lint-hooks": [
+        re.compile(
+            r"^- Safety stops: never remove or reorder an existing hook entry or the other work its script does "
+            r"\(turning a lint warning into a block is allowed\), never add a dependency, "
+            r"and never loosen a check",
+            re.MULTILINE,
+        ),
+        re.compile(r"`Stopped: <step>: dependency <name> missing\|failed`; never write a hook inline"),
+    ],
+    "build-workflow-skill": [
+        re.compile(r"^- The built skill never holds copied transcript text, secrets, or personal names", re.MULTILINE),
+        re.compile(r"`Stopped: 7: dependency cdk:build-skill missing\|failed`; never build the skill inline"),
+    ],
     "audit-skill": [
         re.compile(r"^- non-goals: every path outside the target, any edit to a `scripts\/` executable", re.MULTILINE),
         re.compile(

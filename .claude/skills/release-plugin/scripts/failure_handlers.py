@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "hooks" / "scripts" / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hook_io import dumps, read_stdin, run_main, write_stdout
@@ -43,15 +43,15 @@ HANDLERS: dict[str, dict[str, Any]] = {
             "so the PR head changes"
         ),
         "commands": [],
-        "rerun": "npm test",
+        "rerun": "pnpm test",
     },
     "lint": {
         "steps": (
             "apply the formatter, review the diff, then commit through `cdk:commit-changes` "
             "and push through `cdk:push-commits` so the PR head changes"
         ),
-        "commands": ["npm run format"],
-        "rerun": "npm run lint",
+        "commands": ["pnpm run format"],
+        "rerun": "pnpm run lint",
     },
     "codeql": {
         "steps": "read the alerts (read-only), spawn a fix agent for each open alert on this branch, commit, re-push",

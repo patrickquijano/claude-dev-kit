@@ -8,7 +8,7 @@
     {
       "name": "cdk",
       "source": "./",
-      "description": "Skills, custom agents, and hooks for developing in any framework or language."
+      "description": "Skills and custom agents for developing in any framework or language."
     }
   ]
 }

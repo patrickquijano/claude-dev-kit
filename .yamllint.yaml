@@ -9,6 +9,7 @@ ignore: |
   .remember/
   .claude/prompts/
   evals/results/
+  pnpm-lock.yaml
 
 rules:
   # Skill evals and generated compose files carry long lines that yamlfmt does not wrap.

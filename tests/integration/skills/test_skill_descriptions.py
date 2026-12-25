@@ -7,6 +7,8 @@ CASES = [
     (("skills", "address-github-pull-request-review", "SKILL.md"), "address PR feedback"),
     (("skills", "address-gitlab-merge-request-review", "SKILL.md"), "address MR feedback"),
     ((".claude", "skills", "release-plugin", "SKILL.md"), "cut a release"),
+    (("skills", "build-workflow-skill", "SKILL.md"), "turn a repeated workflow into a skill"),
+    (("skills", "build-format-lint-hooks", "SKILL.md"), "set up format-and-lint hooks"),
 ]
 
 

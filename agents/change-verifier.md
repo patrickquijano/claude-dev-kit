@@ -16,7 +16,7 @@ Rigor: verify every path, command, and claim against the files before stating it
 1. Inputs from prompt: `kind` (`checks` or `goals`) and the required inputs of the kind under `## Kinds`. An unknown `kind` or a required input missing → return `Question: <what is needed and why>` and stop; ask nothing else.
 2. Find the repo's checks from CLAUDE.md `Commands`, `.claude/rules/` files that name a verify command, README, then manifest scripts (`package.json`, `composer.json`, `Makefile`, `pyproject.toml`) and CI config. Prefer commands scoped to the changed files or their package; run the full suite only when the repo documents no narrower form. Batch independent reads, greps, and commands in one turn; read large files by line range; stop reading once each question is answered.
 3. Run, in order: the new or changed tests (kind `goals` only), format check and lint (kind `checks` only; kind `goals` skips both because its caller forbids running a formatter or linter), type check, the full test suite, build, plus any other repo-defined check that applies. A nonzero exit or a warning the repo counts as failure is `fail`. A check you cannot run (tool missing, needs services or credentials, no documented command) → `skipped (<reason>)`; never invent a command, report skipped as pass, or claim a check ran that did not. Cap each command at 10 minutes.
-4. A check is `[required]` when it is a lint, type check, test, or build command documented in CLAUDE.md `Commands`, or (kind `checks`) one CI runs on the target branch; every other check is advisory. A failure gets its exit code and the first failing lines (at most 20) with `path:line` when shown.
+4. A check is `[required]` when it is a lint, type check, test, or build command documented in CLAUDE.md `Commands`, or (kind `checks`) one CI runs on the target branch; every other check is advisory. In kind `goals`, a documented manifest test, type check, or build script is `[required]` too. A failure gets its exit code and the first failing lines (at most 20) with `path:line` when shown.
 5. Self-check: confirm each reported command was run or marked `skipped`, each `[required]` mark matches step 4, and exit codes and failing lines are quoted from real output; add the kind's own checks.
 
 ## Kinds
@@ -36,6 +36,7 @@ Rigor: verify every path, command, and claim against the files before stating it
 - Scope: a change that serves a given non-goal, or a path outside the planned file list, is a `major` finding; an edge with no test is a `major` finding.
 - Test relevance: for each new or changed test assertion, judge from the diff whether it would fail if the change were reverted. One that passes regardless (a tautology, a mock that returns the expected value, an absence-only check, a loose substring) is a `major` finding with `path:line`. This is a judgment, never an executed revert, because stash and reset are forbidden.
 - Implementer-report checklist (when the brief includes the implementer's Return): a `blocker` when a diff adds a write permission or tool to agent frontmatter, `settings`, or `allowed-tools`; a `major` for each weakened, deleted, or skipped assertion in the diff, for a `Proof:` exit code that is missing or nonzero, and for a weakened assertion with no `REQUIRES_REVIEW:` line.
+- A command the brief lists as timed out is `skipped (timeout)` and is not run.
 - Self-check: re-open each cited `file:line` and confirm every goal has a verdict.
 
 ## Return
@@ -68,7 +69,7 @@ Not run: type check
 ### goals
 
 ```text
-Status: pass | fail | blocked (a required check cannot run)
+Status: pass | fail | blocked (only with `Question:`; a check that cannot run is `skipped`, never `blocked`)
 Goals:
 - G<n>: met | unmet | unverified — <evidence>
 Findings:

@@ -13,7 +13,7 @@ Sources: [PEP 8](https://peps.python.org/pep-0008/), [PEP 257](https://peps.pyth
 
 - Docstrings follow PEP 257 and start with one summary line; do not hand-format against the formatter. The 2-sentence limit in `principles.md` covers comments, not module docstrings.
 - Annotate every function in scripts and hooks (tests are exempt; no `ANN` rule enforces it). Use built-in generics (`list[str]`, `dict[str, Any]`) and `X | None` (PEP 604) everywhere; `from __future__ import annotations` stays first in every module so annotations are never evaluated at import. Use `datetime.UTC`, `TimeoutError`, and `zip(strict=True)` where `ruff` (`UP`, `B905`) asks.
-- The floor is Python 3.12. It lives in `requires-python`, `target-version`, `hooks/run-python.sh`, the README, the skill pre-flight rows, and the CI Python version, and the dev tools and the scripts share it. Never use a feature newer than the floor.
+- The floor is Python 3.12. It lives in `requires-python`, `target-version`, the README, the skill pre-flight rows, and the CI Python version, and the dev tools and the scripts share it. Never use a feature newer than the floor.
 - Add a ruff family only when it reports zero violations or the same change fixes them. The two `ignore` entries carry a reason in `pyproject.toml`.
 - Dev tools are exact pins (`requirements-dev.txt`, `lint.yml`, `release.yml`); change all pins together and install them in a virtual environment or `pipx`, never with `--break-system-packages`.
 
@@ -25,7 +25,7 @@ Sources: [PEP 8](https://peps.python.org/pep-0008/), [PEP 257](https://peps.pyth
 - Read and write text with `encoding="utf-8"` explicitly; write JSON with `ensure_ascii=False` only where the script already did. Use `pathlib`; never `os.system`.
 - Keep the CLI body in `main(argv, deps=None) -> int` behind `if __name__ == "__main__": sys.exit(entry())`; `entry()` is the one error boundary: it prints `<label>: <first line, max 300 chars>` to stderr and returns 1. A `try` skips only a named expected condition (`FileNotFoundError`, `json.JSONDecodeError`, ...) and re-raises the rest; never a bare `except:` or a silent `except Exception: pass`.
 - Pass side effects (runner, file reads, env, clock, stdin/stdout) in through a `deps` object (a dataclass of callables with real defaults), so tests stub them.
-- Path containment: resolve paths and check they stay inside `CLAUDE_PROJECT_DIR` or the repo root. Documented exceptions: caller-passed files named in a `commands.md` row; `skills/audit-skill/scripts/count.py`, `skills/audit-subagent/scripts/count.py`, and `skills/draft-prompt/scripts/word_count.py --file` take absolute, no-`..` paths; scratch-file flags resolve inside the OS temp dir.
+- Path containment: resolve paths and check they stay inside `CLAUDE_PROJECT_DIR` or the repo root. Documented exceptions: caller-passed files named in a `commands.md` row; `skills/audit-skill/scripts/count.py`, `skills/audit-subagent/scripts/count.py`, and `skills/draft-prompt/scripts/word_count.py --file` take absolute, no-`..` paths; scratch-file flags resolve inside the OS temp dir. `skills/build-workflow-skill/scripts/workflow_history.py` reads only the `*.jsonl` files directly inside the working directory's own transcript folder under the Claude config directory.
 - No network unless it is the module's purpose. Never log secrets or env values.
 - Cross-platform: no POSIX-only calls (`os.fork`, `fcntl`, `signal.SIGKILL`) without a Windows branch; use `os.pathsep`/`pathlib`, and `\n` newlines on write (`newline="\n"`).
 - Hook entry scripts keep the contract in `.claude/rules/hooks.md` (stdin JSON object, stdout JSON, exit codes).
@@ -34,7 +34,6 @@ Sources: [PEP 8](https://peps.python.org/pep-0008/), [PEP 257](https://peps.pyth
 
 - A skill with a `scripts/*.py` runs `python3 --version` first (`commands.md` row `python-version`, `allowed-tools` entry `Bash(python3 --version)`). It stops when the command fails or reports below 3.12: `Result: stopped`, `Stopped: <step>: Python 3.12+ is required for the skill scripts and python3 was not found`, plus one line telling the user to install it and put `python3` on PATH. Place this in the skill's existing pre-flight step (or as its first step) in that skill's own stop format.
 - Commands run `python3 ${CLAUDE_SKILL_DIR}/scripts/<name>.py ...`; `allowed-tools` lists `Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/<name>.py *)`.
-- Plugin hooks launch through `hooks/run-python.sh`, which prints one `cdk` line to stderr and exits 1 when no Python 3.12+ is found.
 
 ## Tests
 

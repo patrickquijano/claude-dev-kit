@@ -1,15 +1,14 @@
 # cdk — Claude Dev Kit
 
-Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework or language.
+Claude Code plugin (`name: cdk`): skills and subagents for any framework or language.
 
 ## Architecture
 
 - Skills: `skills/<name>/SKILL.md` — workflows invoked by the user or another skill, with `scripts/`, `references/`, and `assets/` beside it.
 - Project skills: `.claude/skills/<name>/SKILL.md` — repo tooling, not shipped; `release-plugin` runs the full release (`.claude/rules/release.md`).
 - Subagents: `agents/` — workers spawned by skills; read-only except the editing agent (`plan-implementer`).
-- Plugin hooks: `hooks/hooks.json` → one entry script per event in `hooks/scripts/`, logic in `hooks/scripts/lib/`. Event behavior and error policy: `.claude/rules/hooks.md`.
 - Tests: pytest for scripts in `tests/unit/` and `tests/integration/`; Markdown and workflow policy tests are pytest too. Rules `.claude/rules/tests.md`, `.claude/rules/python.md`.
-- Project Claude config: the `.claude/settings.json` `PostToolUse` hook runs `claude plugin validate --strict .` (via `.claude/hooks/post_tool_use.py`) after Claude edits a plugin component. `PreToolUse` (`pre_tool_use.py`, matcher `Bash`) gates `git commit`: a header over `.commitlintrc.json` `header-max-length` or a hook, signing, or amend bypass (`--no-verify`, `-n`, `HUSKY=0`, `core.hooksPath`, `commit.gpgsign=false`) exits 2.
+- Project Claude config: the `.claude/settings.json` `PostToolUse` hook (`.claude/hooks/post_tool_use.py`) formats and lints each project file Claude writes, skipping gitignored ones, and runs `claude plugin validate --strict .` after a plugin component edit. `Stop` (`stop.py`) formats and lints the whole repo when a turn ends. `PreToolUse` (`pre_tool_use.py`, matcher `Bash`) gates `git commit`: a header over `.commitlintrc.json` `header-max-length` or a hook or signing bypass (`--no-verify`, `-n`, `--no-gpg-sign`, `HUSKY=0`, `core.hooksPath`, `commit.gpgsign=false`) exits 2. Shared helpers: `.claude/hooks/lib/hook_io.py`; hook rules and error policy: `.claude/rules/hooks.md`.
 - LSP: the unshipped local marketplace `cdk-lsp-servers` (marksman, yaml-language-server) is a gitignored per-developer folder under `.claude/`, registered in the gitignored `.claude/settings.local.json` (a `directory` source pointing at that folder plus an `enabledPlugins` entry `cdk-lsp-servers@cdk-lsp`); the two servers are brew-installed system tools.
 - Git hooks (Husky): `.husky/` + `.commitlintrc.json` enforce `.claude/rules/git.md`; canonical copies in `skills/setup-husky/assets/`, sync rule in `.claude/rules/git-hooks.md`.
 - CI: `.github/workflows/`: lint, test, and audit on PRs to `main`; the tag and release on every push to `main` (`tag-release.yml` calls `release.yml`, which a `vX.Y.Z` tag push also runs); weekly Dependabot update PRs.
@@ -17,15 +16,13 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 
 ## Commands
 
-- Lint: `npm run lint` (needs `ruff`, `yamllint`, and `yamlfmt` on PATH; CI pins their versions in `lint.yml`); format: `npm run format`. Python dev tools: `pip install -r requirements-dev.txt`.
-- Test: `npm test` (runs `pytest`); audit: `npm run audit`.
+- Lint: `pnpm run lint` (needs `ruff`, `yamllint`, and `yamlfmt` on PATH; CI pins their versions in `lint.yml`); format: `pnpm run format`. Python dev tools: `pip install -r requirements-dev.txt`.
+- Test: `pnpm test` (runs `pytest`); audit: `pnpm run audit` (bare `pnpm audit` is pnpm's built-in, not this script). Node tools: `pnpm install`.
 - Validate plugin: `claude plugin validate --strict .`
 - Test local: `claude --plugin-dir .`
-- Plugin hook smoke test: `echo '{"tool_input":{"file_path":"<abs>"}}' | CLAUDE_PROJECT_DIR=$PWD sh hooks/run-python.sh hooks/scripts/post_tool_use.py`
-- SessionStart hook smoke test: `echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR=$PWD sh hooks/run-python.sh hooks/scripts/session_start.py` (JSON with a `Today is …` line)
-- Repo format-lint hook smoke test: `echo '{}' | CLAUDE_PROJECT_DIR=$PWD sh hooks/run-python.sh hooks/scripts/stop.py` (no output when no covered file changed since its last run)
 - Commit-gate hook smoke test: `echo '{"tool_input":{"command":"git commit -m \"<73-char header>\""}}' | CLAUDE_PROJECT_DIR=$PWD python3 .claude/hooks/pre_tool_use.py` (exit 2 and one stderr line; exit 0 for a header within `.commitlintrc.json` `header-max-length`)
 - Validate hook smoke test: `echo '{"tool_input":{"file_path":"'"$PWD"'/.claude-plugin/plugin.json"}}' | CLAUDE_PROJECT_DIR=$PWD python3 .claude/hooks/post_tool_use.py` (exit 0 and no output when valid)
+- Stop hook smoke test: `echo '{}' | CLAUDE_PROJECT_DIR=$PWD python3 .claude/hooks/stop.py` (formats the repo; exit 0 and no output when clean, exit 2 with the report when not)
 
 ## Precedence
 
@@ -45,7 +42,7 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 - Ask first before `git reset --hard`, deleting branches, or `rm` of tracked files, except where a running `cdk` skill's own step does it, and that step still obeys the skill's safety stops.
 - Never commit or push directly to a protected branch (`.claude/rules/git.md`); work on a Conventional Branch.
 - Never commit secrets or credentials, or read or print the contents of `.env*`, private key, or credential files; read secrets from env vars.
-- Edit `README.md` only through `/cdk:update-readme` and `CHANGELOG.md` only through `/cdk:update-changelog` or `release-plugin` applying their instructions; no other rule, instruction, skill, or subagent changes them.
+- Edit `README.md` only through `/cdk:update-readme` and `CHANGELOG.md` only through `/cdk:update-changelog` or `release-plugin` applying their instructions; no other rule, instruction, skill, or subagent changes them. Exception: the format step of the repo hooks and `pnpm run format` may fix their formatting.
 - Ask first before `git push` (branches or tags), publishing a release, creating or updating an issue, creating a merge request or changing its title, description, branches, or merge options, approving, or merging. A running `cdk` skill's own step covers its push, merge, issue, and release actions with no ask, but never past that skill's safety stops (moved head, protected target, foreign-owned file); the ask applies to actions Claude takes outside a skill. A version tag push publishes its release via `release.yml`, so one confirmation covers both. Commit only when the user explicitly asks. Review comments, thread replies and resolves, and reviewer requests need no ask; the permission prompt stays the second guard.
 
 ## Changes
@@ -56,9 +53,9 @@ Claude Code plugin (`name: cdk`): skills, subagents, and hooks for any framework
 
 ## Definition of done
 
-- [ ] `npm run lint` passes.
-- [ ] `npm test` passes; new or changed behavior has a test.
-- [ ] `npm run audit` passes.
+- [ ] `pnpm run lint` passes.
+- [ ] `pnpm test` passes; new or changed behavior has a test.
+- [ ] `pnpm run audit` passes.
 - [ ] Each changed component passes the `Verify:` check in its `.claude/rules/` file.
 - [ ] Before claiming done, run each check above once per session after the last change to the files it covers; never re-run a check when none of its files changed since it last passed, and while iterating run only the single-suite command covering the changed files (for example `pytest <file>`).
 

@@ -1,4 +1,4 @@
 {
-  "moderate": true, // Same threshold as npm audit --audit-level=moderate.
+  "moderate": true, // Same threshold as pnpm audit --audit-level=moderate.
   "report-type": "summary"
 }

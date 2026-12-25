@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""PostToolUse hook: structural plugin check after Claude edits a plugin file, plus advice on tests that may pin it.
+"""PostToolUse hook: format and lint a file Claude edits, check plugin structure, and advise on tests that may pin it.
 
-Reads the hook event JSON object on stdin. Runs `claude plugin validate --strict .` (never the LLM-graded eval) for
-a file under a plugin path; a nonzero exit goes to stderr with exit 2 so Claude fixes it. An edited skill or agent also
-prints advice listing tests that mention it. This gate fails closed: an unexpected error also exits 2.
+Reads the hook event JSON object on stdin. A file in the project that exists and is not gitignored is formatted in
+place and linted. A file under a plugin path also gets `claude plugin validate --strict .` (never the LLM-graded eval).
+Every step runs; the failures go to stderr together with exit 2 so Claude fixes them. A reformatted file and the tests
+that mention an edited skill or agent are reported as context. This gate fails closed: an unexpected error also exits 2.
 """
 
 from __future__ import annotations
@@ -17,12 +18,28 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "hooks" / "scripts" / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 
-from hook_io import MAX, Result, context_output, dumps, project_dir, read_json_stdin, run_main, spawn, write_stdout
+from hook_io import (
+    MAX,
+    Result,
+    context_output,
+    dumps,
+    failure_report,
+    project_dir,
+    read_json_stdin,
+    run_main,
+    spawn,
+    strict_realpath,
+    write_stdout,
+)
 
 PATHS = ("skills", "commands", "agents", "evals", "hooks", ".claude-plugin")
-TIMEOUT = 100
+NODE_TOOLS = ("prettier", "markdownlint-cli2")
+VALIDATE_TIMEOUT = 100
+FIX_THE_CAUSE = "Fix the cause; never disable a rule or add an ignore."
+GIT_TIMEOUT = 10
+STEP_TIMEOUT = 20
 MAX_PIN_TESTS = 8
 
 
@@ -50,13 +67,22 @@ def _read_text(path: str) -> str:
     return Path(path).read_text(encoding="utf-8", errors="replace")
 
 
-def _realpath(path: str) -> str:
-    return str(Path(path).resolve(strict=True))
+def _read_bytes(path: str) -> bytes:
+    return Path(path).read_bytes()
 
 
 def _spawn(cwd: str, env: Mapping[str, str]) -> Result:
     claude = shutil.which("claude", path=env.get("PATH")) or "claude"
-    return spawn(claude, ["plugin", "validate", "--strict", "."], cwd, TIMEOUT, {**env, "NO_COLOR": "1"})
+    return spawn(claude, ["plugin", "validate", "--strict", "."], cwd, VALIDATE_TIMEOUT, {**env, "NO_COLOR": "1"})
+
+
+def _run(name: str, args: list[str], cwd: str, timeout: int, env: Mapping[str, str]) -> Result:
+    """Run a tool from `PATH`; a Node tool is taken from the project's `node_modules/.bin` first."""
+    search = env.get("PATH", os.defpath)
+    if name in NODE_TOOLS:
+        search = os.pathsep.join([os.path.join(cwd, "node_modules", ".bin"), search])
+    tool = shutil.which(name, path=search) or name
+    return spawn(tool, args, cwd, timeout, {**env, "NO_COLOR": "1"})
 
 
 def _stderr(text: str) -> None:
@@ -68,8 +94,11 @@ class Deps:
     """Side effects, replaced by stubs in tests."""
 
     spawn: Callable[[str, Mapping[str, str]], Result] = _spawn
+    run: Callable[[str, list[str], str, int, Mapping[str, str]], Result] = _run
+    exists: Callable[[str], bool] = os.path.isfile
+    read_bytes: Callable[[str], bytes] = _read_bytes
     env: Mapping[str, str] = field(default_factory=lambda: os.environ)
-    realpath: Callable[[str], str] = _realpath
+    realpath: Callable[[str], str] = strict_realpath
     readdir: Callable[[str], list[Entry]] = _readdir
     read_text: Callable[[str], str] = _read_text
     read_json_stdin: Callable[[], dict[str, Any]] = read_json_stdin
@@ -94,7 +123,7 @@ def pin_name(parts: list[str]) -> str | None:
     return None
 
 
-def plan(file: object, cwd: str, realpath: Callable[[str], str] = _realpath) -> Plan | None:
+def plan(file: object, cwd: str, realpath: Callable[[str], str] = strict_realpath) -> Plan | None:
     """Plan the work for one edited file, or None when it is empty or outside the project.
 
     `cwd` must already be a real path (`project_dir`).
@@ -109,6 +138,59 @@ def plan(file: object, cwd: str, realpath: Callable[[str], str] = _realpath) -> 
         return None
     parts = re.split(r"[\\/]", rel)
     return Plan(rel, parts[0] in PATHS, pin_name(parts))
+
+
+def checkable(rel: str, cwd: str, deps: Deps | None = None) -> bool:
+    """Whether to format and lint a project file: it exists, is not under `.git/`, and is not gitignored.
+
+    Raises RuntimeError when git cannot answer, so the gate fails closed.
+    """
+    d = deps or Deps()
+    if ".git" in re.split(r"[\\/]", rel) or not d.exists(os.path.join(cwd, rel)):
+        return False
+    res = d.run("git", ["check-ignore", "-q", "--", rel], cwd, GIT_TIMEOUT, d.env)
+    if res.status in (0, 1):
+        return res.status == 1
+    raise RuntimeError(f"git check-ignore failed: {res.error or res.err.strip()}")
+
+
+def steps(rel: str) -> list[tuple[str, list[str]]]:
+    """Format and lint commands for one file, in the order they run."""
+    # The `./` keeps a file name that starts with `-` from being read as an option.
+    target = os.path.join(".", rel)
+    prettier = ("prettier", ["--write", "--ignore-unknown", target])
+    suffix = os.path.splitext(rel)[1].lower()
+    if suffix == ".py":
+        return [
+            ("ruff", ["format", "--force-exclude", target]),
+            ("ruff", ["check", "--force-exclude", target]),
+        ]
+    if suffix == ".md":
+        # `:` makes markdownlint-cli2 take the path literally instead of as a glob.
+        return [prettier, ("markdownlint-cli2", ["--no-globs", "--fix", f":{rel}"])]
+    if suffix in (".yaml", ".yml"):
+        return [prettier, ("yamlfmt", [target]), ("yamllint", ["--strict", target])]
+    return [prettier]
+
+
+def format_and_lint(rel: str, cwd: str, deps: Deps | None = None) -> list[str]:
+    """Run every step for one file; return one report per failed step."""
+    d = deps or Deps()
+    reports = []
+    for name, args in steps(rel):
+        res = d.run(name, args, cwd, STEP_TIMEOUT, d.env)
+        report = failure_report(" ".join([name, *args]), res, STEP_TIMEOUT, runner=name)
+        if report:
+            reports.append(report)
+    return reports
+
+
+def _clip(text: str, limit: int) -> str:
+    """Cut text to `limit` characters, keeping its first line and its tail."""
+    if len(text) <= limit:
+        return text
+    head = text.split("\n", 1)[0][: limit // 2]
+    return f"{head}\n…{text[-(limit - len(head) - 2) :]}"
 
 
 def _mentions(text: str, needles: list[str]) -> bool:
@@ -157,21 +239,15 @@ def validate(cwd: str, deps: Deps | None = None) -> str | None:
     """Run the strict plugin validation; return the report when it exits nonzero, else None."""
     d = deps or Deps()
     res = d.spawn(cwd, d.env)
-    if res.status == 0:
-        return None
-    if isinstance(res.error, TimeoutError):
-        return f"claude plugin validate --strict . timed out after {TIMEOUT} s"
-    if res.error:
-        return f"claude CLI could not run: {res.error}"
-    out = "\n".join(p for p in (res.out, res.err) if p).strip()
-    return (
-        f"claude plugin validate --strict . failed (exit {res.status}):\n{out[-MAX:]}\n"
-        "Fix every error and warning; validation re-runs after the next plugin file edit."
-    )
+    command = "claude plugin validate --strict ."
+    report = failure_report(command, res, VALIDATE_TIMEOUT, runner="claude CLI", limit=MAX)
+    if report is None or res.error:
+        return report
+    return f"{report}\nFix every error and warning; validation re-runs after the next plugin file edit."
 
 
 def main(deps: Deps | None = None) -> int:
-    """Return the exit code: 2 when validation reports a problem, else 0."""
+    """Return the exit code: 2 when a format, lint, or validation step reports a problem, else 0."""
     d = deps or Deps()
     event = d.read_json_stdin()
     cwd = project_dir(event, env=d.env, realpath=d.realpath)
@@ -179,24 +255,36 @@ def main(deps: Deps | None = None) -> int:
     work = plan(tool_input.get("file_path") if isinstance(tool_input, dict) else None, cwd, d.realpath)
     if not work:
         return 0
+    reports: list[str] = []
+    notes: list[str] = []
+    if checkable(work.rel, cwd, d):
+        path = os.path.join(cwd, work.rel)
+        before = d.read_bytes(path)
+        reports = format_and_lint(work.rel, cwd, d)
+        if d.read_bytes(path) != before:
+            notes.append(f"{work.rel} was reformatted by the hook; re-read it before editing it again.")
     if work.validate:
         report = validate(cwd, d)
         if report:
-            d.stderr(report)
-            return 2
+            reports.append(report)
+    if reports:
+        limit = (MAX - 500) // len(reports)
+        d.stderr("\n\n".join([*(_clip(r, limit) for r in reports), FIX_THE_CAUSE, *notes]))
+        return 2
     pinned = find_pin_tests(cwd, work.pin, d) if work.pin else []
     if pinned:
-        advice = (
+        notes.append(
             f"{work.rel} changed; these tests mention it and may pin its old wording: {', '.join(pinned)}. "
             "Update pinned assertions in the same change."
         )
-        d.stdout(dumps(context_output("PostToolUse", advice)))
+    if notes:
+        d.stdout(dumps(context_output("PostToolUse", "\n".join(notes))))
     return 0
 
 
 def entry() -> int:
     """Error boundary: an unexpected error prints one stderr line and also exits 2 (fails closed)."""
-    return run_main(main, label="post-tool-use (validate)", fail_code=2)
+    return run_main(main, label="post-tool-use", fail_code=2)
 
 
 if __name__ == "__main__":

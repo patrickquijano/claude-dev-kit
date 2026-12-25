@@ -14,6 +14,7 @@ Candidates for the two practice questions (security, code quality) in step 7. Re
 - OWASP OS Command Injection Defense: <https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html>
 - OWASP Error Handling: <https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html>
 - OWASP Logging: <https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html>
+- Python `__main__`: <https://docs.python.org/3/library/__main__.html>
 
 ## Security candidates
 
@@ -29,14 +30,13 @@ Candidates for the two practice questions (security, code quality) in step 7. Re
 
 ## Code-quality candidates
 
-| ID  | Practice                                                                   | Source                          |
-| --- | -------------------------------------------------------------------------- | ------------------------------- |
-| Q1  | One error boundary: one capped stderr line, exit 1                         | OWASP Error Handling            |
-| Q2  | Side effects passed in as `deps` so the script is unit-testable            | Python subprocess docs          |
-| Q3  | `__main__` guard so an import never runs the script                        | Python `__main__` docs          |
-| Q4  | One merged JSON object on stdout, nothing else                             | Hooks reference (output)        |
-| Q5  | Steps run in order, stop at the first failure, name the step               | Hooks reference (parallel runs) |
-| Q6  | Pure helpers (`parse_input`, `require_field`) with positive/negative tests | pytest docs                     |
+| ID  | Practice                                                        | Source                          |
+| --- | --------------------------------------------------------------- | ------------------------------- |
+| Q1  | One error boundary: one capped stderr line, exit 1              | OWASP Error Handling            |
+| Q2  | Side effects passed in as `deps` so the script is unit-testable | Python subprocess docs          |
+| Q3  | `__main__` guard so an import never runs the script             | Python `__main__` docs          |
+| Q4  | One merged JSON object on stdout, nothing else                  | Hooks reference (output)        |
+| Q5  | Steps run in order, stop at the first failure, name the step    | Hooks reference (parallel runs) |
 
 ## Scoring
 

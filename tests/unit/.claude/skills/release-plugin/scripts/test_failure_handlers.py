@@ -34,14 +34,14 @@ class TestClassify:
         # Assert
         assert result == "lint"
 
-    @pytest.mark.parametrize("command", ["npm run lint", "npm run format", "ruff check ."])
+    @pytest.mark.parametrize("command", ["pnpm run lint", "pnpm run format", "npm run lint", "ruff check ."])
     def test_detects_lint_from_the_command(self, command):
         # Arrange / Act
         result = mod.classify({"command": command, "output": "boom"})
         # Assert
         assert result == "lint"
 
-    @pytest.mark.parametrize("command", ["npm test", "pytest -q", "node --test x"])
+    @pytest.mark.parametrize("command", ["pnpm test", "npm test", "pytest -q", "node --test x"])
     def test_detects_a_test_failure_from_the_command(self, command):
         # Arrange / Act
         result = mod.classify({"command": command, "output": "boom"})
@@ -97,6 +97,18 @@ class TestDelayFor:
         result = mod.delay_for(cls, 1)
         # Assert
         assert result == 0
+
+
+class TestHandlers:
+    @pytest.mark.parametrize(
+        ("cls", "commands", "rerun"),
+        [("test", [], "pnpm test"), ("lint", ["pnpm run format"], "pnpm run lint")],
+    )
+    def test_names_the_repo_pnpm_scripts(self, cls, commands, rerun):
+        # Arrange / Act
+        handler = mod.HANDLERS[cls]
+        # Assert
+        assert (handler["commands"], handler["rerun"]) == (commands, rerun)
 
 
 class TestDecide:

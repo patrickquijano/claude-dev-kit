@@ -36,13 +36,16 @@ jobs:
           ref: ${{ inputs.sha || github.sha }}
           persist-credentials: false
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
 
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Check Python version
         run: python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'
@@ -51,10 +54,10 @@ jobs:
         run: pipx install pytest==9.2.0
 
       - name: Test
-        run: npm test
+        run: pnpm test
 
       - name: Audit
-        run: npm run audit
+        run: pnpm run audit
 
   release:
     name: Release

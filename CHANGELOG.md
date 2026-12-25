@@ -7,6 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-25
+
+### Added
+
+- `/cdk:build-workflow-skill` turns a workflow you repeat in the current and past sessions into a skill; it reads the project's local Claude Code transcripts.
+- `/cdk:build-format-lint-hooks` builds project `PostToolUse` and `Stop` hooks that format and lint your files and send lint errors back to Claude.
+- `/cdk:build-hook` writes a unit test for the hook when your request or the project's rules ask for one.
+
+### Changed
+
+- `/cdk:build-hook` replaces a hook handler your request asks it to update, keeping its other steps and checks, instead of adding a second one.
+- `/cdk:build-hook` ends as stopped when it cannot keep the steps and checks of a handler it was asked to replace.
+- `/cdk:build-hook` ends as stopped when a test you asked for, for a script it wrote, is missing or still fails.
+- `/cdk:build-hook` lists a script it wrote without a test under `Open:`.
+
+### Removed
+
+- Breaking: remove every plugin hook, leaving only skills and subagents; to keep a behavior below, add your own hook, for example with `/cdk:build-hook`.
+- Sessions no longer receive the date and time line or the "Project instructions found" notice.
+- Files Claude edits are no longer formatted and linted after each edit.
+- Changed file types are no longer formatted and linted across the repository when a turn ends.
+- `cdk:plan-implementer` is no longer blocked from finishing while its `Proof:` exit codes are missing or failing.
+- `/cdk:implement-spec` and skills that edit through it also run no formatter or linter, so without your own hooks or CI nothing formats or lints those edits.
+
+### Fixed
+
+- `/cdk:update-readme` scoring no longer asks you to document values a project generates and saves itself, unless its docs tell you to set them.
+- `/cdk:build-hook` writes a handler path inside the plugin or repo with `${CLAUDE_PLUGIN_ROOT}` or `${CLAUDE_PROJECT_DIR}`, never this machine's absolute path.
+- `/cdk:build-hook` no longer asks which event to use when your request already names one.
+- `/cdk:build-hook` goes on to its smoke run and report after writing the files, instead of ending at the write step.
+- `/cdk:implement-spec` quotes file text from your arguments as written, so a path variable in it is not turned into this machine's path.
+- `/cdk:implement-spec` runs its change verifier on every run that writes, including config-only runs and runs another skill started.
+- `/cdk:implement-spec` runs a new test file with a matching test command, instead of always `node --test`.
+- `/cdk:implement-spec` treats a `unittest` run that reports `Ran 0 tests` as not run, not only one that exits 5.
+- A skill that calls another skill goes on to finish its own steps and report after that skill reports.
+- A skill that calls `/cdk:implement-spec` lists that run's open items in its own report.
+- `/cdk:build-skill` applies every audit finding through `/cdk:implement-spec`, never with its own edit.
+- `/cdk:implement-spec` writes file contents with Edit or Write, never the shell, so your project's hooks see each change.
+- `/cdk:build-hook --yes` stops with the reason when it would write a script and Python 3.12 or later is missing.
+- `/cdk:implement-spec` outside a git repo no longer treats files it snapshotted as your uncommitted changes.
+- `/cdk:implement-spec` asks before an approach edits a file with uncommitted changes, and never does so under `--yes`.
+- `/cdk:implement-spec` writes no test when its caller says `Tests: none`.
+- `/cdk:implement-spec` lists a goal it cannot prove under `Open:` instead of starting another round, except a goal with no test.
+- `/cdk:implement-spec` reports `Stopped: 8: round cap` when the last round still has an unmet goal or a blocking finding.
+- `/cdk:implement-spec` requires a documented manifest test, type check, or build script even without a `CLAUDE.md` entry.
+- `/cdk:implement-spec` looks for git in the target folder, not only in the working directory.
+- `/cdk:implement-spec` plans another round when its rename breaks a file outside the plan, or ends as stopped when it may not edit that file.
+- `/cdk:implement-spec` asks before deleting a file git cannot restore, and keeps it and ends with `needs input` under `--yes`.
+- `/cdk:implement-spec` ends with `needs input` when its clarify batches or question retries run out.
+
 ## [0.16.4] - 2026-12-23
 
 ### Added
@@ -950,7 +1000,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.4...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.4...v0.17.0
 [0.16.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.3...v0.16.4
 [0.16.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.2...v0.16.3
 [0.16.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.1...v0.16.2

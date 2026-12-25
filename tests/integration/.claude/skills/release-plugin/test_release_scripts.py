@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 
@@ -119,6 +120,24 @@ class TestSkillPolicy:
         # Assert
         assert missing == []
         assert "rm .release-state.json" not in SKILL
+
+    def test_skill_allows_and_runs_the_repo_pnpm_scripts(self):
+        # Arrange
+        scripts = ["pnpm run format", "pnpm run lint", "pnpm test", "pnpm run audit"]
+        # Act
+        missing = [s for s in scripts if f"Bash({s})" not in SKILL]
+        # Assert
+        assert missing == []
+        assert re.search(r"(?<!p)npm (run|test)\b", SKILL) is None
+
+    def test_allowed_tools_grants_no_direct_ruff_command(self):
+        # Arrange
+        [allowed] = [line for line in SKILL.splitlines() if line.startswith("allowed-tools: ")]
+        # Act
+        ruff = re.findall(r"Bash\(ruff[^)]*\)", allowed)
+        # Assert
+        assert "Bash(pnpm run format)" in allowed
+        assert ruff == []
 
     def test_skill_no_longer_mentions_node_scripts(self):
         # Arrange / Act

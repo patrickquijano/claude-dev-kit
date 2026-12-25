@@ -22,15 +22,15 @@ Steps 5d, 6c, and 7e run one pass per round; step 7b runs Pass steps 2 and 3 on 
 
 1. Identify: list each item as `R<n> <kind> <path>:<line> — evidence`, so every item can be checked against the file. A `red-flag` secret item cites `path:line` and the kind of secret only, never the value or a quote of the line, and its `Open:` reason follows the same limit, because the Output is printed and logged.
 2. Ground: cite evidence for each item (`path:line`, command output, or a URL). A fix that depends on an external fact (an API, a config key, a version, a default) gets one web search per topic, official docs preferred, URL cited. No search tool or no source → mark the item `unverified`, list it under `Open:`, and do not apply it, because a guessed fix can create the very misconfiguration the review hunts for.
-3. Choose: compare the workable fixes for each item in the order correctness > security > clarity > simplicity and pick the best. A choice that changes a goal or the approach is a decision question (Rules, Decision questions; `--yes`: the highest total (Rules, Decision questions), recorded under `Open:`), because goals and the approach are the user's call.
+3. Choose: compare the workable fixes for each item in the order correctness > security > clarity > simplicity and pick the best. A choice that changes a goal or the approach is a decision question (Rules, Decision questions; `--yes`: the highest total (Rules, Decision questions), recorded under `Open:`), because goals and the approach are the user's call. `Stop` on a review batch → `Result: cancelled`, `Stopped: <step>: user cancelled`.
 4. Apply: step 5d revises the plan; steps 6c and 7e pass the items as a fix list (id, file, line, evidence, recommendation) per the spawn rule, so the implementer treats them as requested changes, not unrelated refactors; map each fix return per step 6a, so its files, tests, deviations, and unmet self-checks reach the Output.
 5. Record: an applied item shows in the plan or in `Files`; an item not applied goes under `Open:` with its reason and a recommended fix.
 
 ## Limits
 
-- Edits stay in the planned files. Only step 5d may add a planned file, because it runs before step 6: the write scope and Dirty path rules apply, and without git the new file is snapshotted per step 1c. In steps 6c and 7e, an item that needs another file goes under `Open:`.
-- Never apply an item that serves a listed non-goal, weakens, skips, or deletes a test, touches secrets or `.env` files, or edits a Dirty path the picked approach does not name.
-- An enhancement that changes behavior adds or updates a test in the same fix, because the verifier flags a behavior change without a test as `major`.
+- Edits stay in the planned files. Only step 5d may add a planned file, because it runs before step 6: the write scope and Dirty path rules apply, and without git the new file is snapshotted per step 1c. In steps 6c and 7e, an item that needs another file goes under `Open:`. This limits the review steps only: a step 8 re-plan may name new files.
+- Never apply an item that serves a listed non-goal, weakens, skips, or deletes a test, touches secrets or `.env` files, or edits a Dirty path (unless the user picked an approach naming it).
+- An enhancement that changes behavior adds or updates a test in the same fix, because the verifier flags a behavior change without a test as `major`. A caller's `Tests: none` drops that test for a file it does not except (`validate.md` Evidence).
 
 ## Plan review
 
@@ -42,7 +42,7 @@ Step 6c runs once per round, after step 6 only, never after a 7b fix attempt. Re
 
 ## Fix list
 
-Step 7b runs Pass steps 2 and 3 on each blocker, major, and new `[required]` failure before applying it, so a verifier's recommendation is grounded and compared, never applied as given. Step 7b asks no decision question, because its attempts have no batch cap: an item whose best fix is `unverified`, changes a goal or the approach, or needs a file outside the plan is not applied and stays blocking, so the no-progress rule sends it to step 8, where the planner re-plans it. Pass step 2's `Open:` routing for an `unverified` item does not apply in step 7b, because the item stays blocking instead; such an unapplied item is a step 8 re-entry trigger. No item left to apply → make no edit, spawn no verifier, and go to step 8, because re-verifying unchanged files only spends the verify budget. This pass spawns no verifier, so the verify budget is unchanged.
+Step 7b runs Pass steps 2 and 3 on each blocker, major, and new `[required]` failure before applying it, so a verifier's recommendation is grounded and compared, never applied as given. Step 7b asks no decision question, because its attempts have no batch cap: an item whose best fix is `unverified`, changes a goal or the approach, or needs a file outside the plan is not applied and stays blocking, so the no-progress rule sends it to step 8, where the planner re-plans it. Pass step 2's `Open:` routing for an `unverified` item does not apply in step 7b, because the item stays blocking instead; such an unapplied item is a step 8 re-entry trigger. No item left to apply → make no edit, spawn no verifier, and go to step 8, because re-verifying unchanged files only spends the verify budget. This pass spawns no verifier, so the verify budget is unchanged. An empty fix list is not this case: it goes to step 7e (`validate.md` Fix). A listed leftover that breaks a check or goal is a step 8 item (`validate.md` Leftover search).
 
 ## Open items
 
@@ -57,4 +57,4 @@ Flow:
 2. Run the pass on the fixable items and apply them per the spawn rule. No item applied → make no edit, spawn no verifier, go to step 8.
 3. Run step 6b.
 4. Spawn one verifier with the union of every path changed this run (the budget check runs first; the run counts toward the verify budget).
-5. A new blocker or major finding, a new failure of a `[required]` check, or a goal that was `met` and is now `unmet` or `unverified` → step 8 as an unmet item; a new minor finding → `Open:`, with no second step 7e pass in the round.
+5. A new blocker or major finding, a new failure of a `[required]` check, or a goal that was `met` and is now `unmet` or `unverified` → step 8 as an unmet item (a goal left `unverified` only by a `skipped` check goes to `Open:` instead); a new minor finding → `Open:`, with no second step 7e pass in the round.

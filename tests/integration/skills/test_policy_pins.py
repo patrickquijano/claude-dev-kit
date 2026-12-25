@@ -1,7 +1,8 @@
+import json
 import re
 
 import pytest
-from support import ROOT
+from support import ROOT, load_script
 
 
 def read(*parts):
@@ -202,3 +203,160 @@ class TestReturnCapOverflowRule:
         found = overflow(80, line)
         # Assert
         assert found, "overflow rule missing"
+
+
+class TestReadmeDocumentsUserSetVariables:
+    @pytest.mark.parametrize(
+        ("skill", "variable"),
+        [
+            ("build-gitlab-ci", "GITLAB_TOKEN"),
+            ("build-gitlab-ci", "GITLAB_HOST"),
+            ("update-statusline", "NO_COLOR"),
+            ("setup-local-sonarqube", "SONAR_PORT"),
+        ],
+    )
+    def test_compatibility_bullet_names_the_skill_and_its_variable(self, skill, variable):
+        # Arrange
+        section = read("README.md").partition("\n## Compatibility\n")[2].partition("\n## ")[0]
+        # Act
+        bullet = find_line(
+            section,
+            lambda ln: ln.startswith("- ") and f"`/cdk:{skill}`" in ln and f"`{variable}`" in ln,
+        )
+        # Assert
+        assert bullet, f"no Compatibility bullet names both /cdk:{skill} and {variable}"
+
+
+def hook_handlers():
+    settings = json.loads(read(".claude", "settings.json"))
+    return [
+        (event, handler)
+        for event, groups in settings["hooks"].items()
+        for group in groups
+        for handler in group["hooks"]
+    ]
+
+
+def step_seconds(event):
+    """Worst-case total of the step timeouts of the script registered for `event`."""
+    if event == "PreToolUse":
+        return 0  # the commit gate spawns nothing
+    if event == "Stop":
+        stop = load_script(".claude/hooks/stop.py")
+        return len(stop.SCRIPTS) * stop.TIMEOUT
+    post = load_script(".claude/hooks/post_tool_use.py")
+    most_steps = max(len(post.steps(f"a{suffix}")) for suffix in (".py", ".md", ".yaml", ".json"))
+    return post.GIT_TIMEOUT + most_steps * post.STEP_TIMEOUT + post.VALIDATE_TIMEOUT
+
+
+def timeout_covers(timeout, seconds):
+    return timeout >= seconds + 5
+
+
+class TestRepoHookRegistration:
+    def test_registers_exactly_the_three_hook_scripts(self):
+        # Arrange
+        prefix = "${CLAUDE_PROJECT_DIR}/.claude/hooks/"
+        # Act
+        registered = [(event, handler["command"], handler["args"]) for event, handler in hook_handlers()]
+        # Assert
+        assert registered == [
+            ("PreToolUse", "python3", [f"{prefix}pre_tool_use.py"]),
+            ("PostToolUse", "python3", [f"{prefix}post_tool_use.py"]),
+            ("Stop", "python3", [f"{prefix}stop.py"]),
+        ]
+
+    @pytest.mark.parametrize("event", ["PreToolUse", "PostToolUse", "Stop"])
+    def test_handler_timeout_covers_the_step_timeouts(self, event):
+        # Arrange
+        timeouts = [handler["timeout"] for name, handler in hook_handlers() if name == event]
+        # Act
+        seconds = step_seconds(event)
+        # Assert
+        assert timeouts, f"no {event} handler"
+        assert all(timeout_covers(timeout, seconds) for timeout in timeouts), f"{timeouts} < {seconds} + 5"
+
+    @pytest.mark.parametrize(("timeout", "covered"), [(245, True), (250, True), (244, False), (240, False)])
+    def test_timeout_check_needs_5_seconds_of_margin(self, timeout, covered):
+        # Arrange / Act
+        result = timeout_covers(timeout, 240)
+        # Assert
+        assert result is covered
+
+
+def shipped_files(folder):
+    """Entries under `folder` that would ship: anything but real directories and `__pycache__` content."""
+    if folder.is_file():
+        return [folder]
+    return [
+        path
+        for path in folder.rglob("*")
+        if "__pycache__" not in path.relative_to(folder).parts and (path.is_symlink() or not path.is_dir())
+    ]
+
+
+class TestPluginShipsNoHooks:
+    # Repo hooks in .claude/settings.json are not shipped, so they are not checked here.
+    def test_has_no_hooks_folder(self):
+        # Arrange
+        folder = ROOT / "hooks"
+        # Act
+        found = shipped_files(folder)
+        # Assert
+        assert not found, "hooks/ would ship plugin hooks"
+
+    @pytest.mark.parametrize("name", ["hooks.json", "lib/a.py"])
+    def test_hooks_check_flags_a_file_outside_pycache(self, tmp_path, name):
+        # Arrange
+        file = tmp_path / "hooks" / name
+        file.parent.mkdir(parents=True)
+        file.write_text("x", encoding="utf-8")
+        # Act
+        found = shipped_files(tmp_path / "hooks")
+        # Assert
+        assert found == [file]
+
+    @pytest.mark.parametrize("name", ["__pycache__/a.pyc", "lib/__pycache__/b.pyc"])
+    def test_hooks_check_ignores_leftover_pycache(self, tmp_path, name):
+        # Arrange
+        file = tmp_path / "hooks" / name
+        file.parent.mkdir(parents=True)
+        file.write_bytes(b"x")
+        # Act
+        found = shipped_files(tmp_path / "hooks")
+        # Assert
+        assert found == []
+
+    def test_plugin_json_declares_no_hooks(self):
+        # Arrange
+        text = read(".claude-plugin", "plugin.json")
+        # Act
+        manifest = json.loads(text)
+        # Assert
+        assert manifest["name"] == "cdk"
+        assert "hooks" not in manifest
+
+    def test_marketplace_plugin_entries_declare_no_hooks(self):
+        # Arrange
+        text = read(".claude-plugin", "marketplace.json")
+        # Act
+        plugins = json.loads(text)["plugins"]
+        # Assert
+        assert plugins, "no plugin entries to check"
+        assert [entry["name"] for entry in plugins if "hooks" in entry] == []
+
+    @pytest.mark.parametrize("pattern", ["skills/*/SKILL.md", "agents/*.md"])
+    def test_frontmatter_declares_no_hooks(self, pattern):
+        # Arrange
+        paths = sorted(ROOT.glob(pattern))
+        # Act
+        blocks = {
+            path.relative_to(ROOT).as_posix(): re.match(
+                r"---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.DOTALL
+            )
+            for path in paths
+        }
+        # Assert
+        assert blocks, f"nothing matches {pattern}"
+        assert [name for name, block in blocks.items() if block is None] == []
+        assert [name for name, block in blocks.items() if re.search(r"^hooks:", block.group(1), re.MULTILINE)] == []
