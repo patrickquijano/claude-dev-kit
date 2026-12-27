@@ -25,6 +25,22 @@ class TestRoutingHints:
         assert request_text in hint[1]
         assert "rather than" in hint[1]
 
+    @pytest.mark.parametrize(
+        ("skill", "scope_text"),
+        [
+            ("build-skill", "Not for turning a repeated workflow into a skill (build-workflow-skill)"),
+            ("update-rules", "CLAUDE.md or .claude/rules"),
+        ],
+    )
+    def test_hint_states_the_skill_scope(self, skill, scope_text):
+        # Arrange
+        text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+        # Act
+        hint = re.search(r"(?m)^when_to_use: '(.*)'$", text)
+        # Assert
+        assert hint
+        assert scope_text in hint[1]
+
     @pytest.mark.parametrize("skill", sorted(HINTED))
     def test_keeps_the_listing_text_within_400_characters(self, skill):
         # Arrange

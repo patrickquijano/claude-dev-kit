@@ -1,7 +1,7 @@
 ---
 name: update-rules
 description: Creates, updates, or scores CLAUDE.md and .claude/rules against a 100-point rubric, merging input guidelines. Use when asked to write, improve, or score CLAUDE.md or project rules. Not for README.md or CHANGELOG.md.
-when_to_use: 'Load it for any request to add or change a rule in CLAUDE.md, rather than editing the file yourself.'
+when_to_use: 'Load it for any request to add or change a rule in CLAUDE.md or .claude/rules, rather than editing the file yourself.'
 compatibility: Claude Code only; needs git and Python 3.12 or newer (python3) on PATH. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [guidelines text | file paths | score]'
 allowed-tools: Bash(python3 --version) Bash(git rev-parse *) Bash(git ls-files *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/count_context.py *)
