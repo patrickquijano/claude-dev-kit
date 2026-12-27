@@ -559,6 +559,32 @@ class TestMain:
         assert code == 1
         assert errors[0].startswith("usage: ")
 
+    @pytest.mark.parametrize("length", [80, 60])
+    def test_leaves_the_length_to_commitlint_when_it_rejected_header_max_length(self, length):
+        # Arrange
+        output = "⧗   input\n✖   header must not be longer than 50 characters [header-max-length]\n"
+        deps, logged, *_ = make_deps(files={self.MSG: f"feat: add {'x' * length}\n"}, lint=mod.Run(1, output))
+        # Act
+        code = mod.main(["--skip-signing", "m"], deps)
+        # Assert
+        assert code == 1
+        assert not any("Header Length" in line for line in logged)
+
+    @pytest.mark.parametrize(
+        "output",
+        [
+            "✖   type must not be empty [type-empty]",
+            "⧗   --- input ---\nfix the [header-max-length] rule\n✖   type must not be empty [type-empty]",
+        ],
+    )
+    def test_reports_the_length_itself_when_commitlint_rejected_something_else(self, output):
+        # Arrange
+        deps, logged, *_ = make_deps(files={self.MSG: f"feat: add {'x' * 80}\n"}, lint=mod.Run(1, output))
+        # Act
+        mod.main(["--skip-signing", "m"], deps)
+        # Assert
+        assert any(line.startswith("❌ Header Length") for line in logged)
+
     def test_returns_1_when_the_header_is_over_72_characters(self):
         # Arrange
         deps, *_ = make_deps(files={self.MSG: f"feat: add {'x' * 70}\n"})
