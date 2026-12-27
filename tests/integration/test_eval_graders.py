@@ -32,6 +32,59 @@ def skill_input(args):
     return json.dumps({"skill": "cdk:build-hook", "args": args})
 
 
+def skill_graders():
+    """Yields (grader path, skill name) for each name a `"skill"` input_match can accept."""
+    for path in sorted(EVALS.glob("*/graders/*.md")):
+        for name in re.findall(
+            r"input_match: '\"skill\"\\s\*:\\s\*\"\(\?:(?:\[\\w-\]\+|cdk):\)\?(.+?)\"", path.read_text(encoding="utf-8")
+        ):
+            group = re.fullmatch(r"(.*)\(\?:([\w-]+(?:\|[\w-]+)+)\)(.*)", name)
+            names = [group[1] + option + group[3] for option in group[2].split("|")] if group else [name]
+            for skill in names:
+                yield path, skill
+
+
+def typed_skill(case):
+    """Returns the skill a case's prompt types as `/cdk:<name>`, else None."""
+    body = (case / "prompt.md").read_text(encoding="utf-8").split("---\n", 2)[2]
+    typed = re.match(r"\s*/cdk:([\w-]+)", body)
+    return typed[1] if typed else None
+
+
+class TestSkillGraders:
+    def test_reads_every_skill_grader(self):
+        # Arrange
+        graders = sorted(EVALS.glob("*/graders/*.md"))
+        expected = {path for path in graders if 'input_match: \'"skill"' in path.read_text(encoding="utf-8")}
+        # Act
+        read = {path for path, _ in skill_graders()}
+        # Assert
+        assert read == expected
+
+    @pytest.mark.parametrize(("path", "skill"), list(skill_graders()), ids=lambda value: getattr(value, "name", value))
+    def test_names_a_skill_that_exists(self, path, skill):
+        # Arrange
+        skill_file = ROOT / "skills" / skill / "SKILL.md"
+        # Act
+        exists = skill_file.is_file()
+        # Assert
+        assert exists, f"{path.parent.parent.name}/{path.name} expects the skill {skill}"
+
+    def test_requires_no_skill_call_for_a_typed_command(self):
+        # Arrange
+        cases = {path.parent for path in EVALS.glob("*/prompt.md")}
+        # Act
+        wrong = [
+            f"{path.parent.parent.name}/{path.name}"
+            for path, skill in skill_graders()
+            if path.parent.parent in cases
+            and typed_skill(path.parent.parent) == skill
+            and "max: 0" not in path.read_text(encoding="utf-8")
+        ]
+        # Assert
+        assert wrong == []
+
+
 class TestStopHookPatterns:
     @pytest.mark.parametrize(("grader", "section"), STOP_GRADERS, ids=["post-before-stop", "stop-need-blocks"])
     @pytest.mark.parametrize(

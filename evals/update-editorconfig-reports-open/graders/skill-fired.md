@@ -1,5 +1,5 @@
 ---
-type: tool_used
-tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?update-editorconfig"'
+type: regex
+pattern: '^Nested configs: '
+flags: m
 ---
