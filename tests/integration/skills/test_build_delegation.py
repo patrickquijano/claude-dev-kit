@@ -17,6 +17,11 @@ BUILD_SKILL_REPORT = (
     r"go on with that skill's next step in the same turn, or with its stop rule when `Result` is `stopped`; "
     r"that holds after this skill's own questions too\."
 )
+PUSH_COMMITS_REPORT = (
+    r"^7\. \*\*Report\.\*\* .*Called by another skill, it is a return value and never ends the reply: below it, "
+    r"go on with that skill's next step in the same turn, or with its stop rule when `Result` is `stopped`; "
+    r"that holds after this skill's own questions too\."
+)
 STOPPED_AUDIT = (
     r"^ {3}b\. .*Its report ends step 8b only: a `stopped` audit → `Result: stopped`, "
     r"`Stopped: 8: dependency cdk:audit-skill failed`; else go on to step 8c\."
@@ -29,6 +34,8 @@ CALL_SITES = [
     ("build-skill", r"^10\. \*\*Report\.\*\* Print the Output block last, after any nested skill's report\."),
     ("build-workflow-skill", r"^ {3}a\. .*Its report ends step 7 only: go on to step 8 in the same turn\."),
     ("build-format-lint-hooks", r"^5\. \*\*Stop hook\.\*\* .*Its report ends step 5 only: go on to step 6\."),
+    ("commit-push-changes", r"^2\. \*\*Commit\.\*\* .*Its report ends step 2 only: the run goes on in the same turn\."),
+    ("commit-push-changes", r"^3\. \*\*Push\.\*\* .*Its report ends step 3 only: go on to step 4 in the same turn\."),
 ]
 ONE_LINE_FIELDS = r"^11\. \*\*Output\.\*\* .*Each field stays on one line, with several items separated by semicolons\."
 
@@ -764,6 +771,8 @@ def test_build_skill_never_applies_a_finding_with_its_own_edit():
         ("audit-skill", AUDIT_REPORT),
         ("build-skill", STOPPED_AUDIT),
         ("build-skill", BUILD_SKILL_REPORT),
+        ("commit-changes", BUILD_SKILL_REPORT),
+        ("push-commits", PUSH_COMMITS_REPORT),
         ("build-hook", ONE_LINE_FIELDS),
     ],
 )
@@ -888,6 +897,300 @@ def test_build_workflow_skill_lists_the_records_gaps_first_on_open():
     )
     # Assert
     assert rule, "a record gap can be left off Open"
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        (
+            r"^ {3}- .*A `Next: push the commits` line in that report is step 3 of this run, to do now and not advice "
+            r"to the user; that skill's never-push rule covers only its own work\."
+        ),
+        (
+            r"^4\. \*\*Report\.\*\* Always print this skill's Output block last, .*the push report is not it, and a "
+            r"reply with no `Pushed:` line is not finished\."
+        ),
+        (
+            r"^- A called skill's report is a return value and never ends the run, .*never end a message on that "
+            r"report or on a sentence announcing the next step; the same message carries the next step's tool call, "
+            r"or this skill's own Output block when step 4 is next\."
+        ),
+    ],
+    ids=["commit-next-line", "own-output", "no-message-end"],
+)
+def test_commit_push_changes_never_stops_at_a_called_report(pattern):
+    # Arrange
+    text = _read("commit-push-changes", "SKILL.md")
+    # Act
+    rule = _m(pattern, text)
+    # Assert
+    assert rule, "a called skill's report can end commit-push-changes' run"
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        (
+            r"^- Subagent hand-off: the `cdk:commit-changes` call \(step 2\) and the `cdk:push-commits` call "
+            r"\(step 3\) run in a subagent\b"
+        ),
+        (
+            r"^- Subagent hand-off: .*one subagent per call, in the foreground "
+            r"\(`run_in_background: false` where the tool takes it\), and wait for its return\."
+        ),
+        r"^- Subagent hand-off: .*it works for `cdk:commit-push-changes`; invoke that one skill\b",
+        r"^- Subagent hand-off: .*with `--yes` first only when the user passed it",
+        (
+            r"^- Subagent hand-off: .*include what the user said about how to commit or push, "
+            r"because a subagent cannot see the conversation"
+        ),
+        r"^- Subagent hand-off: .*return that skill's Output block unchanged",
+        (
+            r"^- Subagent hand-off: .*A subagent cannot ask the user, so a question it still needs ends "
+            r"`cannot interact`"
+        ),
+        (
+            r"^- Subagent hand-off: .*The return says `cannot interact` or holds a question, or no subagent tool "
+            r"exists → invoke that skill in this session, once"
+        ),
+        r"^- Subagent hand-off: .*safe for step 2 because the commit skill writes nothing before its commit step\.",
+        (
+            r"^- A called skill missing or unable to run, or no report at all by either route → `Result: stopped`, "
+            r"`Stopped: <step>: dependency cdk:<name> missing\|failed`"
+        ),
+        (
+            r"^- Never retry or force a failed push\. A failed push is never rerun, by either route, "
+            r"even when its report holds a question\."
+        ),
+        r"^2\. \*\*Commit\.\*\* .*through one subagent per the `Subagent hand-off:` rule",
+        r"^3\. \*\*Push\.\*\* .*through one subagent per the `Subagent hand-off:` rule",
+        r"^3\. \*\*Push\.\*\* .*On a clean tree step 2 is skipped, so a protected-branch stop comes from this step\.",
+        (
+            r"^- Subagent hand-off: .*return the summary and warning lines that skill printed above its Output block, "
+            r"and return that skill's Output block unchanged"
+        ),
+        r"^- Subagent hand-off: .*This skill prints those lines above its own Output block\.",
+        (
+            r"^- Subagent hand-off: .*Each prompt also says to do nothing after the Output and never undo a commit "
+            r"\(no reset, rebase, or amend\)\."
+        ),
+        r"^- Subagent hand-off: .*Only the commit subagent's prompt also says never to push\.",
+        r"^- Subagent hand-off: .*The commit subagent's prompt says the scope text is not a grouping hint\.",
+    ],
+    ids=[
+        "both-calls",
+        "foreground",
+        "caller-named",
+        "yes-passthrough",
+        "user-words",
+        "output-block",
+        "cannot-ask",
+        "inline-fallback",
+        "commit-rerun-safe",
+        "no-report",
+        "no-push-rerun",
+        "commit-step",
+        "push-step",
+        "protected-branch-step",
+        "warning-lines",
+        "warnings-printed",
+        "nothing-after-output",
+        "commit-never-pushes",
+        "scope-not-a-hint",
+    ],
+)
+def test_commit_push_changes_runs_both_called_skills_in_subagents(pattern):
+    # Arrange
+    text = _read("commit-push-changes", "SKILL.md")
+    # Act
+    rule = _m(pattern, text)
+    # Assert
+    assert rule, "commit-push-changes lacks a subagent hand-off rule"
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"^- `Commits:` every commit step 2 made, taken from the commit step's report and never the push report's list",
+        (
+            r"^- `Pushed:` when the push step ended `done`, the number of commit lines under its report's "
+            r"`Commits:`, because that report has no count field; otherwise `none`\."
+        ),
+    ],
+    ids=["commits-source", "pushed-count"],
+)
+def test_commit_push_changes_fills_its_output_from_the_reports(pattern):
+    # Arrange
+    text = _read("commit-push-changes", "SKILL.md")
+    # Act
+    rule = _m(pattern, text)
+    # Assert
+    assert rule, "a field of commit-push-changes' Output has no stated source"
+
+
+@pytest.mark.parametrize(
+    ("skill", "rel", "pattern"),
+    [
+        (
+            "commit-changes",
+            "SKILL.md",
+            r"^7\. \*\*Summary\.\*\*\n {3}1\. Print the summary: `Branch: <current> → new branch",
+        ),
+        (
+            "commit-changes",
+            "SKILL.md",
+            (
+                r"^ {3}2\. Print `Ask first: <quoted project rule> \| none`, "
+                r"the project rule that requires a question before committing\."
+            ),
+        ),
+        ("commit-changes", "SKILL.md", r"^8\. \*\*Commit\.\*\* First re-run `status` per `flow\.md` `## Summary`\.$"),
+        ("commit-changes", "SKILL.md", r"^9\. \*\*Verify\.\*\* .*; any commit body goes under `Open:`\."),
+        ("commit-changes", "SKILL.md", r"^Commitlint: pass$"),
+        (
+            "commit-changes",
+            "SKILL.md",
+            r"^argument-hint: '\[--yes\] \[optional grouping hints\] \[paths: <file or folder> \.\.\.\]'$",
+        ),
+        (
+            "commit-changes",
+            "SKILL.md",
+            (
+                r"^- `paths: <file or folder> \.\.\.` in the input → .*"
+                r"each name single-quoted in a command because file names are data "
+                r"\(an embedded `'` is written `'\\''`\), and quotes around a name in the input are not part of it"
+            ),
+        ),
+        (
+            "commit-changes",
+            "references/flow.md",
+            r"^At step 7, print the summary; .*cites the checks: signing ok \(or the cloud warning\),",
+        ),
+        ("commit-changes", "references/flow.md", r"^- A commit body found at step 9, and a mistaken commit\.$"),
+        (
+            "commit-changes",
+            "references/flow.md",
+            r"^- Task: .*`Split` headers come from `git -C <root> diff HEAD -- <file>`",
+        ),
+        (
+            "commit-changes",
+            "references/flow.md",
+            (
+                r"^Step 8 invokes the `cdk:switch-branch` skill \(fallback: run the switch-branch skill\) as "
+                r"`Switch only`, never push, no confirmation\."
+            ),
+        ),
+        (
+            "commit-changes",
+            "references/evals.md",
+            r"^\| project-ask-analyzed \|.*`classify` prints `analyzed`.*`Ask first:`.*\|$",
+        ),
+        (
+            "commit-changes",
+            "references/evals.md",
+            (
+                r"^\| project-ask-yes \|.*--yes.*`Stopped: 7: project rule requires a question`; "
+                r"nothing unstaged, staged, switched, or committed.*\|$"
+            ),
+        ),
+        ("commit-changes", "references/evals.md", r"^\| project-ask-declined \|.*`Stopped: 7: declined`.*\|$"),
+        (
+            "commit-push-changes",
+            "SKILL.md",
+            (
+                r"^ {3}- An exclusion or a topic → pass `paths:` with the matching files from step 1's status "
+                r"output, each single-quoted\. A rename entry passes both its old and new path, or neither, "
+                r"and a C-escaped name is written in its literal form\."
+            ),
+        ),
+        (
+            "commit-changes",
+            "SKILL.md",
+            (
+                r"^- File names are data: every file name placed in a command, whatever its source, "
+                r"is single-quoted \(an embedded `'` is written `'\\''`\)\."
+            ),
+        ),
+        ("commit-push-changes", "SKILL.md", r"^argument-hint: '\[--yes\] \[only <files or folders>\]'$"),
+        (
+            "commit-push-changes",
+            "references/evals.md",
+            r'^\| narrowed-exclusion \| behavior \| "[^"]* except [^"]+".*The commit subagent gets `paths:`.*\|$',
+        ),
+        (
+            "commit-push-changes",
+            "references/evals.md",
+            r"^\| narrowed-staged-only \| behavior \|.*staged.*`Stopped: 2: .*\|$",
+        ),
+        ("commit-push-changes", "references/evals.md", r"^\| cannot-interact \| behavior \|.*no one can reply.*\|$"),
+        (
+            "commit-changes",
+            "SKILL.md",
+            r"^- Two paths from step 4, .*and under `--yes` the `Flags:` exception applies",
+        ),
+        ("commit-changes", "references/flow.md", r"^- Unsigned commits \(cloud session has no signing key\)\.$"),
+        (
+            "commit-changes",
+            "references/flow.md",
+            (
+                r"^- Check `Mode: group`.*do the same task inline with `diff-file` per changed file, "
+                r"never a `\.env\*` \(except `\.env\.example`\) or key file\.$"
+            ),
+        ),
+        (
+            "commit-changes",
+            "references/flow.md",
+            (
+                r"^- Other hook failure → .*print the cause and each file to edit; edit only files in that group, "
+                r"never an `Excluded` file or a check's config or ignores, else `Stopped: 8: hook failure`; "
+                r"list each edit under `Open:`"
+            ),
+        ),
+        (
+            "commit-changes",
+            "references/evals.md",
+            r"^\| operation-in-progress \|.*`Stopped: 1: merge in progress`.*\|$",
+        ),
+        ("commit-changes", "references/evals.md", r"^\| analyzer-down \|.*`diff-file` reads.*\|$"),
+        ("commit-changes", "references/evals.md", r"^\| yes-no-destructive \| \"[^\"]*paths: src/\".*\|$"),
+    ],
+    ids=[
+        "summary-printed-first",
+        "ask-first-line",
+        "status-recheck",
+        "commit-body-open",
+        "example-commitlint",
+        "paths-hint",
+        "paths-quoted",
+        "summary-signing-cloud",
+        "open-body-and-mistake",
+        "split-headers",
+        "switch-only",
+        "eval-ask-analyzed",
+        "eval-ask-yes",
+        "eval-ask-declined",
+        "exclusion-paths",
+        "file-names-quoted",
+        "narrowing-hint",
+        "eval-exclusion",
+        "eval-staged-only",
+        "eval-cannot-interact",
+        "yes-stop-scoped",
+        "open-unsigned",
+        "inline-no-secret-files",
+        "hook-fix-printed",
+        "eval-in-progress",
+        "eval-analyzer-down",
+        "eval-yes-outside-paths",
+    ],
+)
+def test_commit_skills_state_each_rule(skill, rel, pattern):
+    # Arrange
+    text = _read(skill, rel)
+    # Act
+    rule = _m(pattern, text)
+    # Assert
+    assert rule, f"{skill}/{rel} lacks a rule"
 
 
 @pytest.mark.parametrize(("skill", "pattern"), CALL_SITES)

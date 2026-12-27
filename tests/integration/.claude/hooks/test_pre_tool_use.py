@@ -69,6 +69,27 @@ class TestPreToolUse:
         # Assert
         assert (result.returncode, result.stderr) == (0, "")
 
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'git -c k=v commit -n -m "fix: a"',
+            'git -C "a b" commit --no-verify -m "fix: a"',
+            'git --git-dir /x commit --no-gpg-sign -m "fix: a"',
+        ],
+    )
+    def test_a_bypass_behind_git_global_options_exits_2(self, command):
+        # Arrange / Act
+        result = run(command)
+        # Assert
+        assert result.returncode == 2
+
+    @pytest.mark.parametrize("command", ["git grep -n x skills/commit-changes", "git log --grep commit -n 5"])
+    def test_a_command_that_only_names_commit_exits_0(self, command):
+        # Arrange / Act
+        result = run(command)
+        # Assert
+        assert (result.returncode, result.stderr) == (0, "")
+
     def test_invalid_json_exits_2_with_one_stderr_line(self):
         # Arrange / Act
         result = run(stdin="not json")

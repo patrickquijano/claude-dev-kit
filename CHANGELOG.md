@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-28
+
+### Added
+
+- `/cdk:commit-push-changes` commits your uncommitted changes, or only the files or folders you name, then pushes the branch to origin.
+- `/cdk:commit-push-changes` turns an exclusion such as "except notes.md" into the remaining files, and asks or stops for a staged-only request.
+
+### Changed
+
+- `/cdk:commit-changes` stops during an unfinished merge, rebase, cherry-pick, or revert instead of unstaging it.
+- `/cdk:commit-changes` never resets, rebases, or amends a commit; it reports a mistaken one under `Open:`.
+
+### Fixed
+
+- `/cdk:commit-changes` and `/cdk:push-commits`, run by another skill, go on with that skill's next step after their report.
+- `/cdk:commit-changes` asks before committing when a project rule requires a question, and stops instead under `--yes`.
+- `/cdk:commit-changes` writes subject-only commit messages, even when the session asks for an attribution trailer.
+- `/cdk:commit-changes` in a cloud session with no signing key commits unsigned and says so, unless `commit.gpgsign` is `true`.
+- `/cdk:commit-changes` keeps a file's already staged hunks when it splits that file across commits.
+- `/cdk:commit-changes` can commit the removal of a leaked key, because its secret scan reads only added lines.
+- `/cdk:commit-changes`, grouping changes without its subagent, no longer reads `.env` or key files.
+- `/cdk:commit-changes` prints each file it edits after a hook failure, stays within that commit's files, and lists the edits under `Open:`.
+- `/cdk:commit-changes` can unstage and commit in a repository that has no commits yet.
+- `/cdk:commit-changes` single-quotes every file name it puts in a command, so a name is never run as shell code.
+- `/cdk:push-commits` also triggers on "push my commits", "push this branch", or a bare "push".
+- The commit message hook that `/cdk:setup-husky` installs no longer reports an over-long header twice when commitlint's limit is 72 or lower.
+- `/cdk:push-commits`, asked to force, declines without printing a force-push command for you to run.
+- Short requests to write a Dockerfile, a Compose file, a skill, or a project rule now load the matching skill.
+
 ## [0.17.0] - 2026-12-25
 
 ### Added
@@ -1000,7 +1029,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.0...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.4...v0.17.0
 [0.16.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.3...v0.16.4
 [0.16.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.2...v0.16.3

@@ -1,7 +1,8 @@
 ---
 name: build-docker-compose
 description: Writes, improves, or reviews a plain Docker Compose or DevContainer Compose file with exact image tags. Use when asked to write or review Compose. Not for Swarm stacks, Dockerfiles, or devcontainer.json.
-compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+when_to_use: 'Load it for any request to write or review a Compose file, even a short one, rather than writing the file yourself.'
+compatibility: Claude Code only. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] <app description | path | existing compose file>'
 allowed-tools: Bash(git rev-parse *) Bash(command -v docker) Bash(node --version) Bash(npm view dclint version) Bash(npm view dclint@* engines --json) Bash(git mv docker-compose.yml compose.yaml) Bash(git mv docker-compose.yaml compose.yaml) WebFetch(domain:hub.docker.com) WebFetch(domain:docs.docker.com) WebFetch(domain:learn.microsoft.com)
 ---

@@ -71,6 +71,15 @@ class TestClassifyChangesCli:
         # Assert
         assert json.loads(result.stdout)["path"] == "small"
 
+    def test_flags_a_secret_that_follows_a_bare_carriage_return(self, repo):
+        # Arrange
+        work, env = repo
+        (work / "a.txt").write_bytes(b"hi\nfirst\rtoken = ghp_abc\n")
+        # Act
+        result = run(CLASSIFY, [], work, env)
+        # Assert
+        assert json.loads(result.stdout)["secrets"] == ["<tracked diff>"]
+
     def test_goes_analyzed_outside_a_repository(self, tmp_path, repo):
         # Arrange
         _work, env = repo

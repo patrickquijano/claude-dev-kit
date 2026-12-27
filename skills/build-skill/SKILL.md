@@ -1,8 +1,9 @@
 ---
 name: build-skill
 description: Builds, updates, or improves a skill, then validates, audits, and adds evals. Use when asked to create a skill, fix a SKILL.md, or add evals. Not for subagents, hooks, or CLAUDE.md.
+when_to_use: 'Load it for any request to make or change a skill, even a vague one, rather than writing SKILL.md yourself. Not for turning a repeated workflow into a skill (build-workflow-skill).'
 argument-hint: '[--yes] [skill name or path] [what it should do]'
-compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+compatibility: Claude Code only. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 allowed-tools: Read Glob Grep Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/validate_skill.py *) Bash(skills-ref validate *)
 ---
 
