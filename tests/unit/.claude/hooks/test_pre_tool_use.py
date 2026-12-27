@@ -143,6 +143,49 @@ class TestViolations:
         # Assert
         assert result == [f"{name} is forbidden"]
 
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git -c k=v commit -n -m x",
+            'git -C "a b" commit --no-verify',
+            "git --git-dir /x commit --no-gpg-sign",
+            "git --git-dir=/x --work-tree /y commit -n",
+            'git -C "$(git rev-parse --show-toplevel)" commit -n',
+            "git -C $(git rev-parse --show-toplevel) commit -n",
+            "git -C `pwd` commit -n",
+            "git -C my\\ repo commit -n",
+            'git "commit" -n',
+            "git $GIT_OPTS commit -n",
+            'git "-c" "k=v" commit -n',
+            "git.exe commit -n",
+            "/usr/bin/git --no-pager commit -n",
+            "git status && git -C . commit -n",
+            "git log --grep commit && git commit -n",
+            "git \\\n  commit -n -m x",
+        ],
+    )
+    def test_flags_a_bypass_behind_git_global_options(self, command):
+        # Arrange / Act
+        result = mod.violations(command, 72)
+        # Assert
+        assert any("forbidden" in reason for reason in result)
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git grep -n x skills/commit-changes",
+            "git log --grep commit -n 5",
+            "git -C skills/commit-changes grep -n x",
+            "git log -n 5 -- skills/commit-changes",
+            "git -c k=v grep -n commit",
+        ],
+    )
+    def test_allows_a_command_whose_subcommand_is_not_commit(self, command):
+        # Arrange / Act
+        result = mod.violations(command, 72)
+        # Assert
+        assert result == []
+
     def test_ignores_a_bypass_flag_named_inside_the_message(self):
         # Arrange / Act
         result = mod.violations('git commit -m "docs: never use --no-verify or -n"', 72)

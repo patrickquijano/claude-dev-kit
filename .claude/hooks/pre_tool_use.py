@@ -21,11 +21,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 
 from hook_io import project_dir, read_json_stdin, run_main
 
-COMMIT = re.compile(r"\bgit\b[^;&|\n]*\bcommit\b")
+# One shell word: quoted text, escapes and substitutions may hold spaces.
+WORD = r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|\$\([^()\n]*\)|`[^`\n]*`|[^\s;&|"'\\`$]|\$(?!\())+"""
+GAP = r"(?:[ \t]|\\\r?\n)+"
+VALUE_OPTION = r"""["']?(?:-C|-c|--git-dir|--work-tree|--namespace|--config-env|--attr-source)["']?"""
+# Only git's global options may sit between `git` and `commit`, so `commit` must be the subcommand.
+GLOBAL_OPTION = rf"""{GAP}(?>{VALUE_OPTION}{GAP}(?!["']?-){WORD}|(?=["']?[-$]){WORD})"""
+GIT_COMMIT = rf"""\bgit(?:\.exe)?["']?(?:{GLOBAL_OPTION})*{GAP}["']?commit(?![\w-])"""
+COMMIT = re.compile(GIT_COMMIT)
 MESSAGE_FLAG = re.compile(r"(?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=)")
 HEREDOC = re.compile(r"^\$\(cat +<<-?(['\"]?)(\w+)\1 *\n", re.ASCII)
 MESSAGE_VALUE = re.compile(r"""((?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=))("(?:\\[\s\S]|[^"\\])*"|'[^']*')""")
-COMMIT_ARGS = re.compile(r"\bgit\b[^;&|\n]*\bcommit\b[^;&|\n]*")
+COMMIT_ARGS = re.compile(rf"{GIT_COMMIT}([^;&|\n]*)")
 SHORT_NO_VERIFY = re.compile(r"(?:^|\s)-[a-zA-Z]*n[a-zA-Z]*(?=\s|\Z)")
 BYPASS = (
     (re.compile(r"(?:^|\s)--no-verify(?:\s|\Z)"), "--no-verify"),
@@ -113,8 +120,7 @@ def violations(command: object, limit: int | None) -> list[str]:
     # A quoted `-m` value is prose, so a message that names `--no-verify` is not a bypass.
     scan = MESSAGE_VALUE.sub(r'\1""', command)
     reasons = [f"{name} is forbidden" for pattern, name in BYPASS if pattern.search(scan)]
-    args = COMMIT_ARGS.search(scan)
-    if SHORT_NO_VERIFY.search(args.group(0) if args else ""):
+    if any(SHORT_NO_VERIFY.search(match.group(1)) for match in COMMIT_ARGS.finditer(scan)):
         reasons.append("-n (--no-verify) is forbidden")
     header = commit_header(command) if limit else None
     if header and _utf16_length(header) > limit:
