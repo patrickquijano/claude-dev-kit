@@ -1,7 +1,8 @@
 ---
 name: build-dockerfile
 description: Writes, improves, or reviews a Dockerfile and .dockerignore per Docker best practices. Use when asked to write or review a Dockerfile. Not for compose files or devcontainer.json.
-compatibility: Claude Code only. Needs Python 3.12 or newer for `scripts/resolve_tag.py`. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
+when_to_use: 'Load it for any request to write or review a Dockerfile, even a short one, rather than writing the file yourself.'
+compatibility: Claude Code only. Needs Python 3.12 or newer for `scripts/resolve_tag.py`. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] <app description | path | existing Dockerfile>'
 allowed-tools: Bash(git rev-parse *) Bash(command -v docker) Bash(command -v hadolint) Bash(docker build --check -f * *) Bash(hadolint *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/resolve_tag.py *) Bash(docker image inspect cdk-build-test:* --format *)
 ---
