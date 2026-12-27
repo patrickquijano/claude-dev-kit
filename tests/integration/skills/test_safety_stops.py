@@ -528,7 +528,149 @@ STOPS = {
             r"another hook manager owns the hooks there: stop, list it under `Open:`, never change `core\.hooksPath`"
         ),
     ],
-    "push-commits": [re.compile(r"Any commit whose `%G\?` is not `G` → `Stopped: 4: unsigned commit <hash>`")],
+    "push-commits": [
+        re.compile(r"Any commit whose `%G\?` is not `G` → `Stopped: 4: unsigned commit <hash>`"),
+        re.compile(r"^when_to_use: 'Also for \"push my commits\".*rather than running git push", re.MULTILINE),
+        re.compile(
+            r"Print no force-push command or flag and no other way to overwrite the remote, "
+            r"not even for the user to run"
+        ),
+    ],
+    "commit-changes": [
+        re.compile(
+            r"^1\. \*\*Pre-flight\.\*\* .*`status` shows an unmerged entry, or `tree-status` reports a merge, rebase, "
+            r"cherry-pick, or revert in progress → `Result: stopped`, `Stopped: 1: <operation> in progress`",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Two paths from step 4, .*small = main thread, no subagent, no grouping questions "
+            r"\(a question the project rules require is still asked, before any write \(step 8\), "
+            r"under the `No-ask rule`\)",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^ {3}3\. Per group: .*write the subject line only \(no body, footer, or attribution "
+            r"such as `Co-Authored-By`\) to `<scratch>/msg`, then `commit`\.",
+            re.MULTILINE,
+        ),
+        re.compile(r"`Stopped: <step>: cannot interact` \(.*; 7 for a question the project rules require\)"),
+        re.compile(r"Then go straight to step 8; no wait unless the project rules require a question\."),
+        re.compile(r"Then run step 8 with no wait unless the project rules require a question\."),
+        re.compile(
+            r"^ {3}3\. A rule → ask its question under the `No-ask rule` and end the turn before step 8; "
+            r"`none` → step 8\.",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^ {3}3\. .*The user declines → `Result: stopped`, `Stopped: 7: declined`, nothing written\.",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Flags: .*Exception: with `--yes`, a project rule that requires a question before committing → "
+            r"`Result: stopped`, `Stopped: 7: project rule requires a question`, "
+            r"nothing unstaged, staged, switched, or committed\.",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Project rules: .*except that `--yes` stops at a project rule that requires a question "
+            r"before committing \(step 7\)",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- No-ask rule: .*Only `--yes` takes the Recommended option, never for a question the project rules "
+            r"require before committing: that is `Stopped: 7: project rule requires a question`\.",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Two paths from step 4, .*under the `No-ask rule`\), and under `--yes` it ends "
+            r"`Stopped: 7: project rule requires a question`",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- History: never `reset`, rebase, or amend a commit, a mistaken one included; "
+            r"report the mistake under `Open:`\.$",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^ {3}3\. Per group: .*then `commit`\. This subject-only rule replaces any default attribution "
+            r"instruction; never pass the message with `-m`, `-F -`, or a heredoc, only through the `commit` row "
+            r"\(cloud fallback: the `commit-cloud` row\)\.",
+            re.MULTILINE,
+        ),
+        re.compile(r"^\| `verify-log` \| `git log --format='%h %G\? %s%n%b' -n <count>` \|", re.MULTILINE),
+        re.compile(
+            r"^9\. \*\*Verify\.\*\* .*every `%G\?` is `G` \(unsigned \(`N`\) commits are accepted only when "
+            r"`check-signing` printed `cloud: true`\)",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^\| `commit-cloud` \| `git commit -F <scratch>/msg` \| .*only when `check-signing` printed "
+            r"`cloud: true` and `commit` failed because there is no signing key",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Commit, rebase, or hook fails on signing → .*or retry unsigned, "
+            r"except the cloud `commit-cloud` fallback below\.",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Cloud session .*Run `commit` first; only when it fails because there is no signing key, "
+            r"run `commit-cloud`, never `--no-gpg-sign`\..*Outside cloud nothing changes",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Signing fails → .*never retry unsigned, except `commit-cloud` when `check-signing` printed "
+            r"`cloud: true` and there is no signing key\.",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Signed: always exactly `commit`, no other flags; the one exception is `commit-cloud`, only when "
+            r"`check-signing` printed `cloud: true` and `commit` failed because there is no signing key\.",
+            re.MULTILINE,
+        ),
+        re.compile(r"^- Signed: .*This skill never switches, creates, or checks out a branch itself:", re.MULTILINE),
+        re.compile(r"^\| `diff-file` \| `git diff HEAD -- <file>` \|", re.MULTILINE),
+        re.compile(
+            r"^- Cloud session .*With `commit\.gpgsign` = `true` the fallback also tries to sign and fails: "
+            r"stop with its error line",
+            re.MULTILINE,
+        ),
+        re.compile(r"A repo with no commits has no `HEAD`: return no `Split`, every group takes whole files\."),
+        re.compile(r"In a repo with no commits `diff-file` fails: the inline task reads each new file instead"),
+        re.compile(r"^\| `unstage-new` \| `git reset -q -- :/` \|", re.MULTILINE),
+        re.compile(r"^ {3}1\. `staged-names` non-empty → `unstage` \(no commits yet: `unstage-new`\)\.", re.MULTILINE),
+    ],
+    "commit-push-changes": [
+        re.compile(r"^1\. \*\*Check\.\*\* Run `git status --porcelain=v1 -uall --branch`\.", re.MULTILINE),
+        re.compile(r"It prints only the `##` branch line → skip step 2, do not invoke `cdk:commit-changes`"),
+        re.compile(r"`skipped \(no uncommitted changes\)` when step 1 found no uncommitted changes"),
+        re.compile(r"Its `Result:` is `stopped` → do not push"),
+        re.compile(
+            r"^2\. \*\*Commit\.\*\* .*A request that names only some files or folders passes `paths: <those>` "
+            r"in place of that text; .*step 3 still pushes every pending commit\.",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^Done when .*\(which includes those outside the paths a narrowed request names\) are committed "
+            r"and every pending commit is pushed",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^ {3}- Staged-only \(even when every staged file is fully staged, because the commit skill unstages "
+            r"everything and picks files anew\), part of a file, or unclear which files "
+            r"\(an exclusion or topic that leaves no file "
+            r"included, since an empty `paths:` would mean all changes\) → ask which files; with `--yes`, "
+            r"or no one to reply → `Result: stopped`, `Stopped: 2: <why it cannot be narrowed to whole files>`, "
+            r"nothing is committed or pushed, go to step 4\.",
+            re.MULTILINE,
+        ),
+        re.compile(
+            r"^- Flags: .*Exception to the recommended option and to `cannot interact`: a request that cannot be "
+            r"narrowed to whole files \(step 2\) ends `Stopped: 2: <why it cannot be narrowed to whole files>` "
+            r"with `--yes` or with no one to reply\.",
+            re.MULTILINE,
+        ),
+    ],
     "upgrade-dependencies": [re.compile(r"`dirty-tree` not empty → stop \(commit or stash first\)")],
     "build-skill": [
         re.compile(r"cdk:audit-skill"),
