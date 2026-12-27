@@ -17,6 +17,11 @@ BUILD_SKILL_REPORT = (
     r"go on with that skill's next step in the same turn, or with its stop rule when `Result` is `stopped`; "
     r"that holds after this skill's own questions too\."
 )
+PUSH_COMMITS_REPORT = (
+    r"^7\. \*\*Report\.\*\* .*Called by another skill, it is a return value and never ends the reply: below it, "
+    r"go on with that skill's next step in the same turn, or with its stop rule when `Result` is `stopped`; "
+    r"that holds after this skill's own questions too\."
+)
 STOPPED_AUDIT = (
     r"^ {3}b\. .*Its report ends step 8b only: a `stopped` audit → `Result: stopped`, "
     r"`Stopped: 8: dependency cdk:audit-skill failed`; else go on to step 8c\."
@@ -764,6 +769,8 @@ def test_build_skill_never_applies_a_finding_with_its_own_edit():
         ("audit-skill", AUDIT_REPORT),
         ("build-skill", STOPPED_AUDIT),
         ("build-skill", BUILD_SKILL_REPORT),
+        ("commit-changes", BUILD_SKILL_REPORT),
+        ("push-commits", PUSH_COMMITS_REPORT),
         ("build-hook", ONE_LINE_FIELDS),
     ],
 )
