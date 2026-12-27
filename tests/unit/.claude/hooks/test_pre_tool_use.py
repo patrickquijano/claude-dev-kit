@@ -199,6 +199,81 @@ class TestViolations:
         # Assert
         assert result == []
 
+    @pytest.mark.parametrize(
+        ("command", "name"),
+        [
+            ("git -c commit.gpgsign=false rebase main", "commit.gpgsign=false"),
+            ("git -c commit.gpgsign=0 merge main", "commit.gpgsign=false"),
+            ("git -c commit.gpgsign=no cherry-pick abc", "commit.gpgsign=false"),
+            ("git -c commit.gpgsign=off revert abc", "commit.gpgsign=false"),
+            ("git -c commit.gpgsign= rebase main", "commit.gpgsign=false"),
+            ('git -c "commit.gpgsign=false" rebase main', "commit.gpgsign=false"),
+            ('git -c commit.gpgsign="false" rebase main', "commit.gpgsign=false"),
+            ("git -c core.hooksPath=/dev/null rebase main", "core.hooksPath"),
+            ("git -c 'core.hooksPath=/a b' merge main", "core.hooksPath"),
+            ('git -C . -c core.hooksPath="/a b" revert abc', "core.hooksPath"),
+            ('git -c commit.gpgsign="false" commit -m x', "commit.gpgsign=false"),
+        ],
+    )
+    def test_flags_a_config_bypass_on_any_subcommand(self, command, name):
+        # Arrange / Act
+        result = mod.violations(command, 72)
+        # Assert
+        assert result == [f"{name} is forbidden"]
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git config --get core.hooksPath",
+            "git config core.hooksPath x",
+            "git log --grep core.hooksPath",
+            "git rebase main",
+            "git -c commit.gpgsign=true rebase main",
+            "git rebase -n main",
+            "git merge --no-verify main",
+            "git merge --no-gpg-sign main",
+            "HUSKY=0 git rebase main",
+        ],
+    )
+    def test_allows_a_non_commit_without_a_config_bypass(self, command):
+        # Arrange / Act
+        result = mod.violations(command, 72)
+        # Assert
+        assert result == []
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git -C $(dirname $(pwd)) commit -n",
+            'git -C "$(dirname "/a b/x")" commit -n',
+        ],
+    )
+    def test_flags_a_bypass_behind_a_nested_or_quoted_substitution(self, command):
+        # Arrange / Act
+        result = mod.violations(command, 72)
+        # Assert
+        assert result == ["-n (--no-verify) is forbidden"]
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git commit \\\n-n -m x",
+            "git commit -m x \\\n  -n",
+            "git commit \\\r\n-n -m x",
+        ],
+    )
+    def test_flags_a_short_bypass_on_a_continued_line(self, command):
+        # Arrange / Act
+        result = mod.violations(command, 72)
+        # Assert
+        assert result == ["-n (--no-verify) is forbidden"]
+
+    def test_allows_a_short_n_flag_on_the_next_command_line(self):
+        # Arrange / Act
+        result = mod.violations("git commit -m x\nls -n", 72)
+        # Assert
+        assert result == []
+
     def test_skips_the_header_check_without_a_limit(self):
         # Arrange / Act
         result = mod.violations(f'git commit -m "{"a" * 200}"', None)
@@ -247,6 +322,25 @@ class TestMain:
     def test_exits_0_for_anything_but_a_bash_commit(self, event):
         # Arrange
         d, errors = deps(event)
+        # Act
+        code = mod.main(d)
+        # Assert
+        assert (code, errors) == (0, [])
+
+    def test_exits_2_for_a_config_bypass_on_a_non_commit(self):
+        # Arrange
+        d, errors = deps(bash("git -c commit.gpgsign=false rebase main"))
+        # Act
+        code = mod.main(d)
+        # Assert
+        assert code == 2
+        assert errors == [
+            "cdk pre-tool-use: git commit blocked: commit.gpgsign=false is forbidden (.claude/rules/git.md)\n"
+        ]
+
+    def test_exits_0_for_a_non_commit_git_command(self):
+        # Arrange
+        d, errors = deps(bash("git rebase main"))
         # Act
         code = mod.main(d)
         # Assert

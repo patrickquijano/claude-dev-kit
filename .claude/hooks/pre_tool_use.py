@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: block a Bash `git commit` before git runs when it breaks `.claude/rules/git.md`.
+"""PreToolUse hook: block a Bash git command before git runs when it breaks `.claude/rules/git.md`.
 
-Reads the hook event JSON object on stdin. A header over commitlint's limit or a hook or signing bypass exits 2
-with one stderr line; an unparseable message is allowed through (commitlint still checks it). This gate fails
-closed: an unexpected error also exits 2.
+Reads the hook event JSON object on stdin. A `git commit` header over commitlint's limit, a `git commit` hook or
+signing bypass, or a `-c` hook or signing bypass on any git subcommand exits 2 with one stderr line; an unparseable
+message is allowed through (commitlint still checks it). This gate fails closed: an unexpected error also exits 2.
 """
 
 from __future__ import annotations
@@ -21,14 +21,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 
 from hook_io import project_dir, read_json_stdin, run_main
 
+# A `$(...)` with one level of nesting, whose quoted text may hold spaces or parentheses.
+SUBSTITUTION = r"""(?>\$\((?>"(?:\\.|[^"\\\n])*+"|'[^'\n]*+'|\\.|\([^()\n]*+\)|[^()\n"'\\])*+\)|\$\([^()\n]*+\))"""
 # One shell word: quoted text, escapes and substitutions may hold spaces.
-WORD = r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|\$\([^()\n]*\)|`[^`\n]*`|[^\s;&|"'\\`$]|\$(?!\())+"""
+QUOTED = rf""""(?>\\.|{SUBSTITUTION}|[^"\\])*+"|"(?:\\.|[^"\\])*+"|'[^']*'"""
+WORD = rf"""(?>{QUOTED}|\\.|{SUBSTITUTION}|`[^`\n]*`|[^\s;&|"'\\`$]|\$(?!\())++"""
 GAP = r"(?:[ \t]|\\\r?\n)+"
 VALUE_OPTION = r"""["']?(?:-C|-c|--git-dir|--work-tree|--namespace|--config-env|--attr-source)["']?"""
 # Only git's global options may sit between `git` and `commit`, so `commit` must be the subcommand.
 GLOBAL_OPTION = rf"""{GAP}(?>{VALUE_OPTION}{GAP}(?!["']?-){WORD}|(?=["']?[-$]){WORD})"""
 GIT_COMMIT = rf"""\bgit(?:\.exe)?["']?(?:{GLOBAL_OPTION})*{GAP}["']?commit(?![\w-])"""
 COMMIT = re.compile(GIT_COMMIT)
+GIT_OPTIONS = re.compile(rf"""\bgit(?:\.exe)?["']?((?:{GLOBAL_OPTION})+)""")
+CONFIG_OPTION = re.compile(rf"""{GAP}["']?-c["']?{GAP}({WORD})""")
+CONFIG_BYPASS = (
+    (re.compile(r"core\.hookspath=", re.IGNORECASE), "core.hooksPath"),
+    (re.compile(r"commit\.gpgsign=(?:false|0|no|off)?\Z", re.IGNORECASE), "commit.gpgsign=false"),
+)
 MESSAGE_FLAG = re.compile(r"(?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=)")
 HEREDOC = re.compile(r"^\$\(cat +<<-?(['\"]?)(\w+)\1 *\n", re.ASCII)
 MESSAGE_VALUE = re.compile(r"""((?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=))("(?:\\[\s\S]|[^"\\])*"|'[^']*')""")
@@ -113,14 +122,34 @@ def _utf16_length(text: str) -> int:
     return len(text.encode("utf-16-le")) // 2
 
 
+def _config_bypasses(command: str) -> set[str]:
+    """Names of the bypasses set by a `-c` global option of any `git` subcommand."""
+    names: set[str] = set()
+    for git in GIT_OPTIONS.finditer(command):
+        for option in re.finditer(GLOBAL_OPTION, git.group(1)):
+            config = CONFIG_OPTION.fullmatch(option.group())
+            if config:
+                setting = re.sub(r"""["'\\]""", "", config.group(1))
+                names.update(name for pattern, name in CONFIG_BYPASS if pattern.match(setting))
+    return names
+
+
 def violations(command: object, limit: int | None) -> list[str]:
-    """Return the reasons a Bash command must not run (empty for anything but a `git commit` that breaks a rule)."""
-    if not isinstance(command, str) or not COMMIT.search(command):
+    """Return the reasons a Bash command must not run (empty when it breaks no rule)."""
+    if not isinstance(command, str):
         return []
     # A quoted `-m` value is prose, so a message that names `--no-verify` is not a bypass.
     scan = MESSAGE_VALUE.sub(r'\1""', command)
-    reasons = [f"{name} is forbidden" for pattern, name in BYPASS if pattern.search(scan)]
-    if any(SHORT_NO_VERIFY.search(match.group(1)) for match in COMMIT_ARGS.finditer(scan)):
+    configured = _config_bypasses(scan)
+    is_commit = COMMIT.search(command) is not None
+    reasons = [
+        f"{name} is forbidden" for pattern, name in BYPASS if name in configured or (is_commit and pattern.search(scan))
+    ]
+    if not is_commit:
+        return reasons
+    # The shell drops a backslash-newline pair, so a continued line is still part of the same command.
+    joined = re.sub(r"\\\r?\n", "", scan)
+    if any(SHORT_NO_VERIFY.search(match.group(1)) for match in COMMIT_ARGS.finditer(joined)):
         reasons.append("-n (--no-verify) is forbidden")
     header = commit_header(command) if limit else None
     if header and _utf16_length(header) > limit:
@@ -129,17 +158,19 @@ def violations(command: object, limit: int | None) -> list[str]:
 
 
 def main(deps: Deps | None = None) -> int:
-    """Return the exit code: 2 when the commit must not run, else 0."""
+    """Return the exit code: 2 when the command must not run, else 0."""
     d = deps or Deps()
     event = d.read_json_stdin()
     if "tool_name" in event and event["tool_name"] != "Bash":
         return 0
     tool_input = event.get("tool_input")
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
-    if not isinstance(command, str) or not COMMIT.search(command):
+    if not isinstance(command, str):
         return 0
-    cwd = project_dir(event, env=d.env, realpath=d.realpath)
-    reasons = violations(command, header_limit(cwd, d.read_text))
+    limit = None
+    if COMMIT.search(command):
+        limit = header_limit(project_dir(event, env=d.env, realpath=d.realpath), d.read_text)
+    reasons = violations(command, limit)
     if not reasons:
         return 0
     d.stderr(f"cdk pre-tool-use: git commit blocked: {'; '.join(reasons)} (.claude/rules/git.md)\n")
