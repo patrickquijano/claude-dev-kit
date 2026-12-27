@@ -95,6 +95,17 @@ class TestCallerAndAgentSeams:
         # Assert
         assert found == [True, True]
 
+    def test_the_change_analyzer_agent_takes_split_headers_from_one_diff_against_head(self):
+        # Arrange
+        text = read_agent("change-analyzer")
+        # Act
+        found = [
+            "`Split` headers come from `git -C <root> diff HEAD -- <file>`" in text,
+            "A repo with no commits has no `HEAD`: no `Split`" in text,
+        ]
+        # Assert
+        assert found == [True, True]
+
     def test_the_change_analyzer_agent_accepts_mode_group_and_branch_name_with_the_hints_callers_send(self):
         # Arrange
         text = read_agent("change-analyzer")
