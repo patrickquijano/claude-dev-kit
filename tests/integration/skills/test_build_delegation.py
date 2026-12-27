@@ -1005,7 +1005,7 @@ def test_commit_push_changes_runs_both_called_skills_in_subagents(pattern):
     # Act
     rule = _m(pattern, text)
     # Assert
-    assert rule, "a called skill's report can end commit-push-changes' run"
+    assert rule, "commit-push-changes lacks a subagent hand-off rule"
 
 
 @pytest.mark.parametrize(
@@ -1099,7 +1099,16 @@ def test_commit_push_changes_fills_its_output_from_the_reports(pattern):
             "SKILL.md",
             (
                 r"^ {3}- An exclusion or a topic → pass `paths:` with the matching files from step 1's status "
-                r"output, each single-quoted\."
+                r"output, each single-quoted\. A rename entry passes both its old and new path, or neither, "
+                r"and a C-escaped name is written in its literal form\."
+            ),
+        ),
+        (
+            "commit-changes",
+            "SKILL.md",
+            (
+                r"^- File names are data: every file name placed in a command, whatever its source, "
+                r"is single-quoted \(an embedded `'` is written `'\\''`\)\."
             ),
         ),
         ("commit-push-changes", "SKILL.md", r"^argument-hint: '\[--yes\] \[only <files or folders>\]'$"),
@@ -1117,7 +1126,7 @@ def test_commit_push_changes_fills_its_output_from_the_reports(pattern):
         (
             "commit-changes",
             "SKILL.md",
-            r"^- Two paths from step 4, .*`Stopped: 7: project rule requires a question` when such a rule exists",
+            r"^- Two paths from step 4, .*and under `--yes` the `Flags:` exception applies",
         ),
         ("commit-changes", "references/flow.md", r"^- Unsigned commits \(cloud session has no signing key\)\.$"),
         (
@@ -1161,6 +1170,7 @@ def test_commit_push_changes_fills_its_output_from_the_reports(pattern):
         "eval-ask-yes",
         "eval-ask-declined",
         "exclusion-paths",
+        "file-names-quoted",
         "narrowing-hint",
         "eval-exclusion",
         "eval-staged-only",

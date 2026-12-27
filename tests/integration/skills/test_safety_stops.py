@@ -554,7 +554,7 @@ STOPS = {
             re.MULTILINE,
         ),
         re.compile(r"`Stopped: <step>: cannot interact` \(.*; 7 for a question the project rules require\)"),
-        re.compile(r"Then go straight to step 8; no wait unless the project rules require a question\."),
+        re.compile(r"that question is settled\. Then go to step 8\.$", re.MULTILINE),
         re.compile(r"Then run step 8 with no wait unless the project rules require a question\."),
         re.compile(
             r"^ {3}3\. A rule → ask its question under the `No-ask rule` and end the turn before step 8; "
@@ -571,19 +571,14 @@ STOPS = {
             r"nothing unstaged, staged, switched, or committed\.",
             re.MULTILINE,
         ),
-        re.compile(
-            r"^- Project rules: .*except that `--yes` stops at a project rule that requires a question "
-            r"before committing \(step 7\)",
-            re.MULTILINE,
-        ),
+        re.compile(r"^- Project rules: .*`--yes` keeps the project side .*, except as `Flags:` states", re.MULTILINE),
         re.compile(
             r"^- No-ask rule: .*Only `--yes` takes the Recommended option, never for a question the project rules "
-            r"require before committing: that is `Stopped: 7: project rule requires a question`\.",
+            r"require before committing \(`Flags:`\)\.$",
             re.MULTILINE,
         ),
         re.compile(
-            r"^- Two paths from step 4, .*under the `No-ask rule`\), and under `--yes` it ends "
-            r"`Stopped: 7: project rule requires a question`",
+            r"^- Two paths from step 4, .*under the `No-ask rule`\), and under `--yes` the `Flags:` exception applies",
             re.MULTILINE,
         ),
         re.compile(
