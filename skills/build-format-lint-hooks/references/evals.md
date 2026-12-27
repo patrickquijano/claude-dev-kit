@@ -2,7 +2,7 @@
 
 ## Contents
 
-- Running · Headless cases · Cases
+- Running · Headless cases · Cases · Known limits
 
 ## Running
 
@@ -108,3 +108,8 @@ pass: Result: stopped with Stopped: 3: hook in local settings
       no file is written
       Open: names the local handler's event and script
 ```
+
+## Known limits
+
+- Haiku, 2026-12-27, still failing on the one re-run: `trigger-explicit` writes the `Stop` hook without a second `build-hook` call; `uncovered-counted` and `advisory-hook-updated` can end on the nested `build-hook` report before this skill's Output block.
+- Sonnet passes all three; `trigger-explicit` needed its one re-run.
