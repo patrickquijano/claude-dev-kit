@@ -585,6 +585,17 @@ class TestMain:
         # Assert
         assert any(line.startswith("❌ Header Length") for line in logged)
 
+    @pytest.mark.parametrize(("limit", "printed"), [(72, False), (73, True), (100, True)])
+    def test_reports_the_length_itself_only_when_the_commitlint_limit_is_above_72(self, limit, printed):
+        # Arrange
+        output = f"✖   header must not be longer than {limit} characters, current length is 110 [header-max-length]\n"
+        deps, logged, *_ = make_deps(files={self.MSG: f"feat: add {'x' * 100}\n"}, lint=mod.Run(1, output))
+        # Act
+        code = mod.main(["--skip-signing", "m"], deps)
+        # Assert
+        assert code == 1
+        assert any(line.startswith("❌ Header Length") for line in logged) is printed
+
     def test_returns_1_when_the_header_is_over_72_characters(self):
         # Arrange
         deps, *_ = make_deps(files={self.MSG: f"feat: add {'x' * 70}\n"})

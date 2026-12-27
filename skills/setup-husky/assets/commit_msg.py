@@ -22,8 +22,9 @@ from typing import NoReturn
 
 LABEL = "cdk commit-msg"
 MAX_HEADER = 72
-# commitlint's own error line for an over-long header, so the hook does not report the same fault twice.
-COMMITLINT_LENGTH_ERROR = re.compile(r"^✖ .*\[header-max-length\]\s*$", re.MULTILINE)
+# commitlint's own error line for an over-long header; group 1 is its limit.
+# The hook stays quiet only when that limit is at most MAX_HEADER, so a looser one never hides MAX_HEADER.
+COMMITLINT_LENGTH_ERROR = re.compile(r"^✖ .*longer than (\d+) characters.*\[header-max-length\]\s*$", re.MULTILINE)
 USAGE = "usage: python3 .husky/commit_msg.py [--skip-message] [--skip-signing] [--pm=npm|pnpm|yarn|bun] <message-file>"
 
 # Commitlint command per package manager, from the commitlint local setup guide.
@@ -276,7 +277,8 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
         message_errors = check_message(parsed.file, subject, parsed.pm, d)
         report(not message_errors, "Commit Message", subject, message_errors, d)
         length_error = header_length_error(subject)
-        if not any(COMMITLINT_LENGTH_ERROR.search(error) for error in message_errors):
+        matches = (COMMITLINT_LENGTH_ERROR.search(error) for error in message_errors)
+        if not any(match and int(match[1]) <= MAX_HEADER for match in matches):
             report(not length_error, "Header Length", subject, [length_error] if length_error else [], d)
 
     sign_error = ""
