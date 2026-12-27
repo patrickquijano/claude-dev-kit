@@ -139,6 +139,42 @@ class TestIsSecret:
         assert result is False
 
 
+class TestAddedLines:
+    DIFF = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n context\n-removed\n+added\n"
+
+    def test_keeps_only_the_lines_a_diff_adds(self):
+        # Arrange
+        diff = self.DIFF
+        # Act
+        out = mod.added_lines(diff)
+        # Assert
+        assert out == "added"
+
+    def test_keeps_an_added_line_that_starts_with_two_plus_signs(self):
+        # Arrange
+        diff = "diff --git a/x b/x\n+++ b/x\n@@ -0,0 +1 @@\n+++ghp_abc\n"
+        # Act
+        out = mod.added_lines(diff)
+        # Assert
+        assert out == "++ghp_abc"
+
+    def test_drops_the_new_file_header(self):
+        # Arrange
+        diff = "diff --git a/AIza b/AIza\n--- /dev/null\n+++ b/AIza\n@@ -0,0 +0,0 @@\n"
+        # Act
+        out = mod.added_lines(diff)
+        # Assert
+        assert out == ""
+
+    def test_drops_removed_context_and_hunk_header_lines(self):
+        # Arrange
+        diff = "diff --git a/x b/x\n@@ -1 +0,0 @@ AKIA\n-ghp_abc\n xoxb-1\n"
+        # Act
+        out = mod.added_lines(diff)
+        # Assert
+        assert out == ""
+
+
 class TestClassify:
     def test_small_for_few_light_files_in_one_directory(self):
         # Arrange
@@ -293,3 +329,42 @@ class TestMain:
         _code, _calls, out = run(["--hints"], git)
         # Assert
         assert out["secrets"] == []
+
+    @pytest.mark.parametrize("line", ["-key = AKIAABCDEFG", " key = AKIAABCDEFG"], ids=["removed", "context"])
+    def test_ignores_a_secret_the_tracked_diff_does_not_add(self, line):
+        # Arrange
+        def git(args):
+            if args[0] == "status":
+                return " M src/a.js\0"
+            if "--numstat" in args:
+                return "1\t1\tsrc/a.js\n"
+            return f"diff --git a/src/a.js b/src/a.js\n@@ -1 +1 @@\n{line}\n"
+
+        # Act
+        _code, _calls, out = run([], git)
+        # Assert
+        assert (out["path"], out["secrets"]) == ("small", [])
+
+    def test_flags_a_secret_the_tracked_diff_adds(self):
+        # Arrange
+        def git(args):
+            if args[0] == "status":
+                return " M src/a.js\0"
+            return "" if "--numstat" in args else "diff --git a/src/a.js b/src/a.js\n@@ -1 +1 @@\n+AKIAABCDEFG\n"
+
+        # Act
+        _code, _calls, out = run([], git)
+        # Assert
+        assert out["secrets"] == ["<tracked diff>"]
+
+    def test_reads_content_diffs_in_a_fixed_plain_format(self):
+        # Arrange
+        def git(args):
+            return " M .env.example\0" if args[0] == "status" else ""
+
+        # Act
+        _code, calls, _out = run([], git)
+        # Assert
+        content = [c for c in calls if c[0] == "diff" and "--numstat" not in c]
+        assert len(content) == 2
+        assert all({"--no-color", "--no-ext-diff", "--no-textconv"} <= set(c) for c in content)

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Classify uncommitted changes as a small or an analyzed commit path.
 
-Decides from counts, path patterns, and a secret-pattern scan, never from diff meaning. The scan reads content on the
-small path and always for `.env.example`, which the name pattern exempts.
+Decides from counts, path patterns, and a secret-pattern scan, never from diff meaning. The scan reads untracked
+files and the lines a diff adds: on the small path, and always for `.env.example`, which the name pattern exempts.
 
 CLI: `[--hints] [--paths <file>...]`, run in the repo root; JSON on stdout, exit 0. Reads git status and diffs only.
 """
@@ -80,6 +80,20 @@ def is_secret(name: str, text: str = "") -> bool:
     return bool(SECRET_NAME.search(name) or SECRET_TEXT.search(text))
 
 
+def added_lines(diff: str) -> str:
+    """Return the lines a `git diff` adds, without the leading `+`; file headers are skipped."""
+    added: list[str] = []
+    header = False
+    for line in diff.split("\n"):
+        if line.startswith("diff --git "):
+            header = True
+        elif line.startswith("@@"):
+            header = False
+        elif line.startswith("+") and not header:
+            added.append(line[1:])
+    return "\n".join(added)
+
+
 def classify(
     entries: Sequence[Entry], stats: Sequence[Stat], hints: bool = False, secrets: Sequence[str] = ()
 ) -> dict[str, Any]:
@@ -114,14 +128,13 @@ def classify(
 def _git(args: Sequence[str]) -> str:
     """Return stdout; raise when git cannot run or exits above 1 (a `--no-index` diff exits 1 when files differ)."""
     try:
-        result = subprocess.run(
-            ["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20, check=False
-        )
+        # Decoded by hand: text mode turns a bare `\r` into `\n`, and what follows it would lose its `+`.
+        result = subprocess.run(["git", *args], capture_output=True, timeout=20, check=False)
     except (OSError, subprocess.TimeoutExpired) as err:
         raise RuntimeError(f"git {args[0]} failed") from err
     if result.returncode > 1:
         raise RuntimeError(f"git {args[0]} failed")
-    return result.stdout
+    return result.stdout.decode("utf-8", errors="replace")
 
 
 def _read_file(path: str) -> str:
@@ -137,6 +150,11 @@ class Deps:
     log: Callable[[str], None] = print
 
 
+def _added(d: Deps, scope: Sequence[str]) -> str:
+    """Return the added lines of the tracked diff; the flags keep user config from hiding one."""
+    return added_lines(d.git(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "HEAD", *scope]))
+
+
 def _scan(d: Deps, entries: list[Entry], stats: list[Stat], hints: bool, scope: list[str]) -> dict[str, Any]:
     untracked = [e for e in entries if e.x == "?"]
     for u in untracked:
@@ -145,13 +163,13 @@ def _scan(d: Deps, entries: list[Entry], stats: list[Stat], hints: bool, scope: 
     # Only a small candidate reads the whole diff and every untracked file; a `.env.example` is always scanned.
     secrets = [e.path for e in entries if is_secret(e.path)]
     if small["path"] == "small":
-        if is_secret("", d.git(["diff", "HEAD", *scope])):
+        if is_secret("", _added(d, scope)):
             secrets.append("<tracked diff>")
         secrets.extend(u.path for u in untracked if is_secret("", d.read_file(u.path)))
     for e in entries:
         if e.path.split("/")[-1] != ".env.example" or e.path in secrets:
             continue
-        text = d.read_file(e.path) if e.x == "?" else d.git(["diff", "HEAD", "--", e.path])
+        text = d.read_file(e.path) if e.x == "?" else _added(d, ["--", e.path])
         if is_secret("", text):
             secrets.append(e.path)
     return classify(entries, stats, hints, secrets)
