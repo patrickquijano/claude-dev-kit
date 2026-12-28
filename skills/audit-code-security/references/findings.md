@@ -60,6 +60,7 @@ Write one spec file per fix pass (`fix-spec.md`, `open-items-spec.md`) under the
 - Order sections critical first.
 - The spec carries `Target directory:`, a single top-level `Write scope:` line, and `Approach: fixed to each section's Fix`; each section has a numbered goal `G<n>` (`G1`, `G2`, … in section order) and its Flaw, Fix, and Regression test text in fenced blocks, because implement-spec counts only a top-level scope line and treats fenced text as data.
 - `open-items-spec.md` lists only confirmed findings still `open` or changed by step 6.
+- Neither spec has a section for a finding inside a CI or hook file (SKILL.md step 5).
 
 ## Redaction
 

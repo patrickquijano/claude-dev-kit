@@ -8,7 +8,7 @@ Steps 2–4 of `SKILL.md`. Judging writes nothing to GitLab; resolves are posted
 
 ## Mode
 
-Run `review-threads` and read it for the summary: the own summary is the newest individual note (a discussion with `individual_note` true) authored by Self whose body carries the marker; its `Last reviewed SHA:` line holds the last reviewed head. Run `approvals` for the own approval: Self is in `approved_by`.
+Run `review-threads` and read it for the summary: the own summary is the newest individual note (a discussion with `individual_note` true) authored by Self whose body carries the marker; its last `Last reviewed SHA:` line outside any fenced block holds the last reviewed head. Run `approvals` for the own approval: Self is in `approved_by`.
 
 - No own summary → **first review**.
 - Own summary and no own approval → **re-review**: the scope is the changes since the last reviewed SHA (`analyze.md` `## Scratch`, with its full-diff fallback); no new summary; the existing one is edited in place.

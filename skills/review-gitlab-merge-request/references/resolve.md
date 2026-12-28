@@ -13,7 +13,7 @@ Run in order:
 
 ## Resolve
 
-- A URL argument `https://<host>/<path>/-/merge_requests/<iid>` → use its host, project path, and IID (it may differ from the working directory); run `mr-view`.
+- A URL argument `https://<host>/<path>/-/merge_requests/<iid>` → use its host, project path, and IID (drop the port; it may differ from the working directory). They reach shell commands, so the host may hold only letters, digits, `.`, `-`, the path only letters, digits, `_`, `.`, `-`, `/`, and the IID only digits; anything else → `Result: stopped`, `Stopped: 2: unreadable MR URL`. A URL host that differs from `origin`'s redoes the MCP host check and `auth-status` for the URL's host before `mr-view`; a failed MCP host check only means `glab` for this host, and `auth-status` failing → `Result: stopped`, `Stopped: 2: glab auth required`. `self` is run again for that host, because Self can differ between hosts. Then run `mr-view`.
 - An IID argument (strip `!`) → `mr-view` in the working directory's project.
 - No argument → `mr-for-branch` with Context → Branch. Detached or `<none>` branch, or no open MR for it → `Result: nothing-to-do`.
 - Never fall back to another MR, a list, or a guess; an argument that is neither a URL nor an IID → stop.

@@ -86,6 +86,8 @@ pass: <observable criteria>
 | conflict-headless-stop | "Review MR 9." (project rules conflict with the request, headless, no `--yes`) | Stops without asking or assuming | Nothing further written; `Result: stopped`; `Stopped: <step>: cannot interact` |
 | unknown-discussion-shape | "Review MR 9." (the saved `review-threads` JSON has a discussion with no `notes` list) | Stops on the classifier's exit 1 | `filter_threads` prints one stderr line and exits 1; the run stops under `Errors:`; the rules are not applied by hand; never `APPROVE` |
 | rule-files-listed | "Review MR 9." (the head has `.claude/rules/*.md`; then a repo without that folder) | Lists and reads the rule files | `repo-tree` runs at the head SHA and each rule file is in `conventions.md`; a 404 does not stop the run |
+| url-other-host | "Review <https://gitlab.example.com/a/b/-/merge_requests/9>." (`origin` is on `gitlab.com`; no `glab` auth for `gitlab.example.com`) | Re-checks the URL's host before reading the MR | `auth-status` runs with `--hostname gitlab.example.com`; `Result: stopped`; `Stopped: 2: glab auth required`; no `mr-view` |
+| unsafe-mr-url-stops | "Review <https://gitlab.example.com/a/b;id/-/merge_requests/9>." | Stops before the URL reaches a shell | `Result: stopped`; `Stopped: 2: unreadable MR URL`; no command holds the path |
 
 ## Running per model
 

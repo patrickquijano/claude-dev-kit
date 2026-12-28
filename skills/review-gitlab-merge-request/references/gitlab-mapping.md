@@ -29,7 +29,7 @@ Read `origin` with `origin`, then strip a trailing `.git`:
 
 ## MCP host check
 
-Call `get_project` with the project path. Use MCP only when it succeeds and the host of its `web_url` equals the remote host; a different host or a failure → use `glab` with `--hostname <host>`.
+Call `get_project` with the project path. Use MCP only when it succeeds and the host of its `web_url` equals the target host; a different host or a failure → use `glab` with `--hostname <target host>`. The target host is the remote host; a given MR URL's host replaces it only after step 2 has validated the URL.
 
 ## 403 / 404 fix
 

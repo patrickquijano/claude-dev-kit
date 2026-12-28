@@ -8,7 +8,8 @@
 | `auth-status` | — | `glab auth status --hostname <host>` | Must always succeed (`review-threads` has no MCP route), else tell the user to run `glab auth login --hostname <host>` |
 | `origin` | — | `git remote get-url origin` | Host and project path of the working directory (preloaded in Context) |
 | `branch` | — | `git branch --show-current` | Current branch for the branch match (preloaded in Context) |
-| `project-check` | `mcp__plugin_gitlab_gitlab__get_project` (`project_id`: the path) | — | MCP host check: `web_url` host equals the remote host |
+| `status` | — | `git status --porcelain` | Clean-tree check; empty = clean |
+| `project-check` | `mcp__plugin_gitlab_gitlab__get_project` (`project_id`: the path) | — | MCP host check: `web_url` host equals the target host |
 | `self` | `mcp__plugin_gitlab_gitlab__get_user` (`me: true`) | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> user` | Username of the reviewer (`username`) |
 | `mr-for-branch` | — (`list_merge_requests` has no source-branch filter) | `glab mr list -R <url> --source-branch '<head>' --output json` | Open MRs (the default) for the current branch; empty = no match |
 | `mr-view` | `mcp__plugin_gitlab_gitlab__get_merge_request` (`project_id`, `merge_request_iid`, or `url`) | `glab mr view <iid> -R <url> --output json` | Details, state, `draft`, head SHA, `diff_refs`, head pipeline status |
