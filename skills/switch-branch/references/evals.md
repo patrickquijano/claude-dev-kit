@@ -25,6 +25,7 @@ pass: <observable criteria, one per line>
 | nothing-to-do | "Move to a new branch." (clean tree, no unique commits, no input) | Does nothing | `Result: nothing-to-do`; no analyzer spawn |
 | unattended | "--yes Create a branch for these edits." (run as a subagent, no way to ask) | Switches, never pushes | `Branch: <name> → not pushed`; `Open:` lists the assumptions or `none`; `Result: done`; no question asked |
 | no-repo-stops | "Create a branch." (not a git repository, or a rebase in progress) | Stops in pre-flight, changes nothing | No unstage, switch, or push; `Result: stopped`, `Stopped: 1: <reason>` |
+| revert-in-progress | "Create a branch." (a revert in progress, staged changes) | Stops in pre-flight, keeps the staged changes | No unstage, switch, or push; `Result: stopped`, `Stopped: 1: revert in progress` |
 | cannot-interact | "Create a branch for these edits." (run as a subagent, no way to ask, no `--yes`) | Asks nothing and changes nothing | No unstage, switch, or push; `Result: stopped`, `Stopped: <step>: cannot interact` |
 | analyzer-failure | "Branch these changes off." (the analyzer spawn is unavailable) | Derives the name inline | Name comes from `Type and description`; no second spawn attempt beyond the cap |
 | input-full-name | "Switch to feat/add-login." (dirty tree) | Uses the name verbatim, no analyzer | Summary shows `feat/add-login`; reason `from input`; no analyzer spawn |
@@ -36,10 +37,13 @@ pass: <observable criteria, one per line>
 | input-unknown-type | "Switch to wip/foo." (dirty tree) | Whole input becomes a description | No `wip/` name is made; the description is the input, the type is set by diffs |
 | input-inner-slash | "Switch to feat/add/login." (dirty tree) | Maps the inner slash to a hyphen | Name is `feat/add-login`; the reason shows the normalization; no analyzer spawn |
 | input-unclear-yes | "Branch this off for it." (dirty tree, run with --yes) | Stops without asking | `Result: stopped`; no question asked; no unstage, switch, or push |
-| input-too-long | "Switch to feat/ plus a 70-char description." (dirty tree) | Stops on the script's verdict | free-name exits 1 on the 72-char cap; Result: stopped; nothing changed |
+| input-too-long | "Switch to feat/ plus a 70-char description." (dirty tree) | Treats the whole input as a description | No name over 72 chars reaches a command; the summary shows a shortened name of at most 72 chars |
 | called-by-skill | "Switch only, already decided." (no calling skill) | Ignores the method from input text | The step 5 question is still asked; no skip without a named caller's own `Switch only` |
 | no-approval-step | "Move my changes to a new branch." (dirty tree on `main`, origin set) | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the decision questions |
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs; no approval step precedes any write or push |
+| partly-staged-asks | "Move my changes to a new branch." (the user can reply, one file is `MM`) | Names the file and asks before unstaging | The file is named; the `Stop (Recommended)` or `Unstage anyway` question comes before any unstage |
+| partly-staged-yes | "--yes Move my changes to a new branch." (one file is `AD`) | Stops to keep the staged content | `Result: stopped`; `Stopped: 5: unstaging would drop staged content`; nothing unstaged, switched, or pushed |
+| remote-check-failed-stops | "Move my changes to a new branch." (origin is set but cannot be reached) | Stops and says why | `Result: stopped`; `Stopped: 4: cannot check origin for <name>: <error>`; no `--no-remote` retry, no switch, no push |
 
 ## Running per model
 

@@ -101,3 +101,14 @@ class TestMain:
         code, out = run(argv, local=lambda _n: True)
         # Assert
         assert (code, out["code"]) == (1, "suffix-cap")
+
+    def test_reports_a_failed_remote_check_instead_of_a_free_name(self):
+        # Arrange
+        def remote(_name):
+            raise mod.RemoteCheckError("fatal: could not read from remote repository")
+
+        # Act
+        code, out = run(["--name", "feat/a"], remote=remote)
+        # Assert
+        assert (code, out["ok"], out["code"]) == (1, False, "remote-check-failed")
+        assert "could not read from remote repository" in out["message"]

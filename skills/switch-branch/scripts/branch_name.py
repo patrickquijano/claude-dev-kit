@@ -2,7 +2,7 @@
 """Validate a Conventional Branch name and append `-2`, `-3`, ... until neither a local nor an origin branch has it.
 
 CLI: `--name <type/description> [--no-remote]`, run in the repo root. JSON on stdout.
-Exit 0 = a free name; 1 = invalid or no free name. Reads refs only.
+Exit 0 = a free name; 1 = invalid, no free name, or origin could not be checked. Reads refs only.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ MAX_LENGTH = 72
 MAX_SUFFIX = 10
 NAME = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)/[a-z0-9-]+$")
 BAD_SHAPE = re.compile(r"--|-$|/-")
+URL_USERINFO = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/\s]*@")
 
 
 def name_error(name: str) -> str | None:
@@ -46,6 +47,10 @@ def free_name(name: str, taken: Callable[[str], bool]) -> str | None:
     return None
 
 
+class RemoteCheckError(Exception):
+    """`ls-remote` failed, so whether origin holds a name is unknown."""
+
+
 def _git(args: Sequence[str], timeout: int) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *args], capture_output=True, text=True, timeout=timeout, check=False)
 
@@ -64,9 +69,16 @@ def _local_exists(name: str) -> bool:
 
 
 def _remote_exists(name: str) -> bool:
-    """A failed `ls-remote` counts as not on the remote."""
-    result = _git(["ls-remote", "--heads", "origin", f"refs/heads/{name}"], 20)
-    return result.returncode == 0 and result.stdout.strip() != ""
+    """A failed or timed-out `ls-remote` raises, so an unchecked name is never reported free."""
+    try:
+        result = _git(["ls-remote", "--heads", "origin", f"refs/heads/{name}"], 20)
+    except subprocess.TimeoutExpired as err:
+        raise RemoteCheckError("ls-remote timed out") from err
+    if result.returncode != 0:
+        lines = result.stderr.strip().splitlines()
+        error = URL_USERINFO.sub(r"\1", lines[0])[:300] if lines else f"ls-remote exited {result.returncode}"
+        raise RemoteCheckError(error)
+    return result.stdout.strip() != ""
 
 
 def real_deps() -> Deps:
@@ -85,7 +97,12 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     if reason:
         d.log(json.dumps({"ok": False, "code": "invalid-name", "message": f"{args.name}: {reason}"}))
         return 1
-    free = free_name(args.name, lambda n: d.local_exists(n) or (not args.no_remote and d.remote_exists(n)))
+    try:
+        free = free_name(args.name, lambda n: d.local_exists(n) or (not args.no_remote and d.remote_exists(n)))
+    except RemoteCheckError as err:
+        message = f"cannot check origin for {args.name}: {err}"
+        d.log(json.dumps({"ok": False, "code": "remote-check-failed", "message": message}))
+        return 1
     if free is None:
         message = f"{MAX_SUFFIX} suffixes of {args.name} are taken"
         d.log(json.dumps({"ok": False, "code": "suffix-cap", "message": message}))
