@@ -8,7 +8,7 @@ Where project instructions can live, how to score the location question, and the
 
 ## Candidates
 
-Glob each path; Read only the head of a hit (frontmatter `paths`, `@path` imports).
+Glob each path; Read the head of a hit (frontmatter `paths`, `@path` imports) to list it, the whole file to score it.
 
 Auto-loaded by Claude Code (source: <https://code.claude.com/docs/en/memory>):
 
@@ -28,7 +28,7 @@ Other conventions, not loaded by Claude Code; mark them "unverified" unless a se
 
 ## Location criteria
 
-Fixed weights, printed before any option is scored. Every score cites `file:line` or the docs URL.
+Fixed weights, printed before any option is scored. Every score cites `file:line` or the docs URL, or says "unverified".
 
 | Criterion | Weight | 1 | 3 | 5 |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ Fixed weights, printed before any option is scored. Every score cites `file:line
 | No conflict with other found files | 15 | Contradicts another file | Overlaps | Consistent with all |
 | Specific and current content | 10 | Generic or stale | Partly specific | Specific and recently changed |
 
-Options are the found files or sets, plus "None". The question is multi-select; no hit → only "None".
+Options are the found files or sets, plus "None". The question is multi-select; no hit → "None" and "Another location" (the user gives its path).
 
 ## Fill-in fields
 
