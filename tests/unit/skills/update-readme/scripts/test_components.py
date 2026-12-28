@@ -215,6 +215,61 @@ class TestCollect:
         assert text.startswith("Skills (0):")
 
 
+class Stream:
+    """Stub text stream that records `reconfigure` calls and writes."""
+
+    def __init__(self):
+        self.encodings, self.written = [], []
+
+    def reconfigure(self, encoding):
+        self.encodings.append(encoding)
+
+    def write(self, text):
+        self.written.append(text)
+
+    def flush(self):
+        pass
+
+
+def stub_streams(monkeypatch, main):
+    out, err = Stream(), Stream()
+    monkeypatch.setattr(mod.sys, "stdout", out)
+    monkeypatch.setattr(mod.sys, "stderr", err)
+    monkeypatch.setattr(mod, "main", main)
+    return out, err
+
+
+class TestEntry:
+    @pytest.mark.parametrize("code", [0, 2])
+    def test_reconfigures_the_streams_to_utf_8_before_main(self, monkeypatch, code):
+        # Arrange
+        seen = []
+
+        def main(_argv):
+            seen.extend([*out.encodings, *err.encodings])
+            return code
+
+        out, err = stub_streams(monkeypatch, main)
+        # Act
+        result = mod.entry()
+        # Assert
+        assert [result, seen] == [code, ["utf-8", "utf-8"]]
+
+    @pytest.mark.parametrize(
+        ("error", "line"), [(OSError("é gone"), "components: é gone"), (KeyError(), "components: KeyError")]
+    )
+    def test_prints_one_stderr_line_and_returns_1_on_an_unexpected_error(self, monkeypatch, error, line):
+        # Arrange
+        def main(_argv):
+            raise error
+
+        _out, err = stub_streams(monkeypatch, main)
+        # Act
+        result = mod.entry()
+        # Assert
+        assert [result, "".join(err.written), err.encodings] == [1, f"{line}\n", ["utf-8"]]
+
+
 class TestMain:
     def test_prints_the_report_and_returns_0_for_a_plugin_root(self):
         # Arrange

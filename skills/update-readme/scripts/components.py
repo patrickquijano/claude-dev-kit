@@ -151,6 +151,8 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
 
 def entry() -> int:
     """Error boundary: an unexpected error prints one stderr line and exits 1."""
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     try:
         return main(sys.argv[1:])
     except Exception as err:
