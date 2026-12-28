@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Release candidates for update-changelog: patch, minor, and major versions from the latest release and change types.
 
+A CalVer latest release gets the next date version instead.
+
 CLI: `candidates --latest <x.y.z|none> --types <Added,Removed,...>`, JSON on stdout. Read-only.
-Exit 0 = ok, 1 = invalid version, 2 = bad arguments.
+Exit 0 = ok, 1 = invalid version or date, 2 = bad arguments.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -17,8 +20,10 @@ from typing import Any
 
 LABEL = "release-candidates"
 CORE = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+].*)?", re.ASCII)
-# A CalVer month may be zero-padded, which SemVer forbids.
-PADDED_CALVER = re.compile(r"(2\d{3})\.(0[1-9])\.(0|[1-9]\d*)(?:[-+].*)?", re.ASCII)
+# `YYYY.MM[.MICRO]`: the month may be zero-padded, which SemVer forbids; the micro may not,
+# as in create-github-release's tag parser.
+CALVER = re.compile(r"(2\d{3})\.(0?[1-9]|1[0-2])(?:\.(0|[1-9]\d*))?(?:[-+].*)?", re.ASCII)
+TODAY = re.compile(r"(\d{4})-(0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])", re.ASCII)
 
 
 def _fail(code: str, message: str, fix: str) -> dict[str, str]:
@@ -34,10 +39,34 @@ def _is_added(change_type: str) -> bool:
     return re.fullmatch(r"(added|feat)", change_type, re.IGNORECASE) is not None
 
 
-def candidates(latest: str | None = None, types: Iterable[str] = ()) -> dict[str, Any]:
+def _calver_candidates(latest: re.Match[str], today: str | None) -> dict[str, Any]:
+    """The next date version for `today`: micro goes up in the same month as `latest`, else restarts."""
+    now = TODAY.fullmatch(today) if isinstance(today, str) else None
+    if not now:
+        error = _fail("invalid-today", f'"{today}" is not a YYYY-MM-DD date', "pass today's date as YYYY-MM-DD")
+        return {"ok": False, "errors": [error]}
+    year, month, micro = latest.groups()
+    same_month = (int(year), int(month)) == (int(now[1]), int(now[2]))
+    # A two-part latest stays two-part until a second release in its month.
+    tail = "" if micro is None else ".0"
+    if same_month:
+        tail = f".{int(micro or 0) + 1}"
+    reason = "next CalVer version for today"
+    # A latest month of 10 to 12 reads the same padded or not, so a one-digit month today has two forms.
+    if int(month) >= 10 and int(now[2]) < 10:
+        forms = [(now[2], f"{reason}, zero-padded month"), (str(int(now[2])), f"{reason}, unpadded month")]
+    else:
+        forms = [(now[2] if month.startswith("0") else str(int(now[2])), reason)]
+    out = [{"bump": "calver", "version": f"{now[1]}.{form}{tail}", "reason": why} for form, why in forms]
+    shown = f"{year}.{month}" if micro is None else f"{year}.{month}.{micro}"
+    return {"ok": True, "errors": [], "latest": shown, "candidates": out}
+
+
+def candidates(latest: str | None = None, types: Iterable[str] = (), today: str | None = None) -> dict[str, Any]:
     """Return the version candidates for `latest` (`x.y.z`, pre-release and build parts dropped; None = no release yet).
 
-    `types` are the change types since it.
+    `types` are the change types since it. A CalVer `latest` (`YYYY.MM[.MICRO]`) ignores them and needs `today`
+    (`YYYY-MM-DD`).
     """
     listed = [t for t in (str(t).strip() for t in types) if t]
     breaking = any(is_breaking(t) for t in listed)
@@ -52,17 +81,19 @@ def candidates(latest: str | None = None, types: Iterable[str] = ()) -> dict[str
                 {"bump": "initial", "version": "1.0.0", "reason": "first release, stable"},
             ],
         }
-    match = CORE.fullmatch(str(latest)) or PADDED_CALVER.fullmatch(str(latest))
+    calver = CALVER.fullmatch(str(latest))
+    if calver:
+        return _calver_candidates(calver, today)
+    match = CORE.fullmatch(str(latest))
     if not match:
         error = _fail("invalid-version", f'"{latest}" is not an x.y.z version', "pass the latest released version")
         return {"ok": False, "errors": [error]}
     major, minor, patch = int(match.group(1)), int(match.group(2)), int(match.group(3))
     zero = major == 0
-    width = len(match.group(2))
     bumps = {
         "major": f"{major + 1}.0.0",
-        "minor": f"{major}.{minor + 1:0{width}d}.0",
-        "patch": f"{major}.{minor:0{width}d}.{patch + 1}",
+        "minor": f"{major}.{minor + 1}.0",
+        "patch": f"{major}.{minor}.{patch + 1}",
     }
     # Major 0 shifts each level down one: breaking -> minor, everything else -> patch.
     picked: list[tuple[str, str]] = []
@@ -75,7 +106,7 @@ def candidates(latest: str | None = None, types: Iterable[str] = ()) -> dict[str
         picked.append(("minor", "Added change"))
     picked.append(("patch", "Added change while the major version is 0" if zero and added else "other changes"))
     out = [{"bump": bump, "version": bumps[bump], "reason": reason} for bump, reason in picked]
-    return {"ok": True, "errors": [], "latest": f"{major}.{minor:0{width}d}.{patch}", "candidates": out}
+    return {"ok": True, "errors": [], "latest": f"{major}.{minor}.{patch}", "candidates": out}
 
 
 @dataclass
@@ -84,10 +115,11 @@ class Deps:
 
     log: Callable[[str], None]
     error: Callable[[str], None]
+    today: Callable[[], str]
 
 
 def real_deps() -> Deps:
-    return Deps(print, lambda text: print(text, file=sys.stderr))
+    return Deps(print, lambda text: print(text, file=sys.stderr), lambda: datetime.date.today().isoformat())
 
 
 class _UsageError(Exception):
@@ -113,7 +145,7 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     if args is None or not argv or argv[0] != "candidates" or args.latest is None:
         d.error("usage: release_candidates.py candidates --latest <x.y.z|none> --types <Added,Removed,...>")
         return 2
-    result = candidates(None if args.latest == "none" else args.latest, args.types.split(","))
+    result = candidates(None if args.latest == "none" else args.latest, args.types.split(","), d.today())
     d.log(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
     return 0 if result["ok"] else 1
 
