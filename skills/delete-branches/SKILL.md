@@ -20,6 +20,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Ask with the question tool (load it with ToolSearch if deferred; 1–4 questions per call, 2–4 options each). AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`; nothing is deleted. Only `--yes` takes the Recommended option.
 - Host tooling: the host's MCP server first (discover with ToolSearch), then the read-only `host_get` script (a fixed endpoint allowlist; never `gh api` or `glab api` directly). A failed host lookup of step 3 → continue with the rest of step 3, never dropping a name already protected, and report `Host protection: unavailable (<reason>)`.
 - Touch no file, commit nothing, spawn no subagent.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

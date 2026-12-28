@@ -17,7 +17,7 @@ allowed-tools: Read <least-privilege tools> # task only
 
 # <title>
 
-<!-- Task: keep every section below. Reference and background-only: drop Input, Workflow, Output; use topic sections. -->
+<!-- Task: keep every section below. Reference and background-only: use topic sections and drop Input, Workflow, Output, and the Open items file bullet, which a task skill outside this plugin also drops unless the `cdk:record-open-items` skill is available. -->
 
 Input: $ARGUMENTS (strip `--yes` first)
 
@@ -28,6 +28,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - No gate (a question that only approves the next step). Before an irreversible step, a safety stop: a fact check that refuses (protected target, moved head, foreign-owned file, unmerged work).
 - <Loop only: the **Round limit.** text from `rules.md`; no loop → delete this bullet.>
 - <Invoke another skill as ``Invoke the `cdk:<skill>` skill (fallback: run the <skill> skill)``. Spawn a subagent as ``Spawn the `cdk:<agent>` subagent (fallback: a read-only subagent that <role>)`` (role in plain words only when no plugin agent fits) and give it an inline fallback.>
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

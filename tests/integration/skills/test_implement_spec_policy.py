@@ -104,8 +104,11 @@ class TestImplementSpecPolicy:
             0,
         )
         no_git_scope = found(
-            r"""^ {0,3}1c\. \*\*Baseline \(no git\)\.\*\* Instead of 1b: save a content """
-            r"""snapshot of the caller-passed write scope""",
+            r"""^Save a content snapshot of the caller-passed write scope""",
+            skill_file("references", "validate.md"),
+        ) and found(
+            r"""^ {0,3}1c\. \*\*Baseline \(no git\)\.\*\* Instead of 1b: snapshot per """
+            r"""`\$\{CLAUDE_SKILL_DIR\}/references/validate\.md` `## Snapshot without git`, read now\.""",
             text,
         )
         outside = found(r"""^- Dirty paths .*Dirty protection stays for every path outside the scope""", text)
@@ -584,9 +587,9 @@ class TestImplementSpecPolicy:
             r"""^- After the printed plan go to step 5d \(plan review\), then step 6; never re-run step 5c""", plan
         )
         snapshot = found(
-            r"""^ {0,3}1c\. .*the snapshot is taken once per file: a step 8 re-entry snapshots """
+            r"""^Save a content snapshot .*the snapshot is taken once per file: a step 8 re-entry snapshots """
             r"""only newly planned files and keeps earlier snapshots""",
-            skill,
+            validate,
         )
         # Assert
         assert step, "step 5c once-per-run wording missing"
@@ -1644,6 +1647,15 @@ def test_a_calling_skill_lists_this_runs_open_items_as_its_own():
     )
     # Assert
     assert carried, "no rule carries Open items to the caller"
+
+
+def test_a_not_run_open_line_counts_as_none():
+    # Arrange
+    skill = skill_md()
+    # Act
+    stated = found(r"""^`Open: not run \(…\)` holds no item, so it counts as `none`\.$""", skill)
+    # Assert
+    assert stated, "a not-run Open line may be saved as an item"
 
 
 def test_a_second_invocation_spawns_its_own_baseline_verifier():

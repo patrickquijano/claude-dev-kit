@@ -26,6 +26,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Update mode: read every pipeline file first; make a minimal diff; keep includes, variables, job names, and behavior.
 - Questions: at most 3 per batch (AskUserQuestion), each with 2–4 options, percent weights summing to 100, Recommended on the highest, and a justification plus trade-offs for every option; thin evidence → close weights.
 - AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless, such as a subagent) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

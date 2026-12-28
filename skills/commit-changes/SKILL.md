@@ -34,6 +34,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - `paths: <file or folder> ...` in the input → classify, group, stage, and commit only those paths, each name single-quoted in a command because file names are data (an embedded `'` is written `'\''`), and quotes around a name in the input are not part of it; every other dirty file goes under `Excluded: pre-existing`, unstaged. No `paths:` → all changes.
 - Atomic: one logical change per commit; config goes with the files it configures; a rename (`D` old + `??` new) stays in one commit so history shows a rename, not a delete and an add.
 - Secrets: a file name (`.env*` except `.env.example`, key files) or diff content (also in `.env.example`) matching the secret patterns in `flow.md` `## Spawn briefs` is left unstaged, listed under `Excluded`, and warned about.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 
@@ -52,7 +53,7 @@ Input: $ARGUMENTS (strip `--yes` first)
    3. A rule → ask its question under the `No-ask rule` and end the turn before step 8; `none` → step 8. With `--yes`, a rule stops instead (`Flags:`). The user declines → `Result: stopped`, `Stopped: 7: declined`, nothing written. Any other answer → apply it; that question is settled. Then go to step 8.
 8. **Commit.** First re-run `status` per `flow.md` `## Summary`.
    1. `staged-names` non-empty → `unstage` (no commits yet: `unstage-new`).
-   2. Protected branch → invoke the `cdk:switch-branch` skill (fallback: run the switch-branch skill) as `flow.md` `## Branch guard` states; it must end with `Result: done` on a non-protected branch, else stop with `Stopped: 8: still on protected branch` and list the uncommitted groups and the switch-branch skill's own `Result:` and `Stopped:` text under `Open:`.
+   2. Protected branch → invoke the `cdk:switch-branch` skill (fallback: run the switch-branch skill) as `flow.md` `## Branch guard` states; it must end with `Result: done` on a non-protected branch, else stop with `Stopped: 8: still on protected branch` and list the uncommitted groups and the switch-branch skill's own `Result:` and `Stopped:` text under `Open:`. Its `Open:` items join this skill's `Open:`.
    3. Per group: `stage-files` (or `stage-patch`), write the subject line only (no body, footer, or attribution such as `Co-Authored-By`) to `<scratch>/msg`, then `commit`. This subject-only rule replaces any default attribution instruction; never pass the message with `-m`, `-F -`, or a heredoc, only through the `commit` row (cloud fallback: the `commit-cloud` row).
    4. Failures: `flow.md` `## Commit failures`.
 9. **Verify.** `verify-log`: every `%G?` is `G` (unsigned (`N`) commits are accepted only when `check-signing` printed `cloud: true`), every subject ≤72 chars (or a repo commitlint header-max-length), and `tree-status` shows only excluded files; any commit body goes under `Open:`. Fail → stop.

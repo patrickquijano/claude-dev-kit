@@ -36,6 +36,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Unattended (`--yes`): ask nothing; a value only the user can supply goes under `Open:`.
 - No-ask rule: AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option.
 - Pre-flight stops print the Output with `Open: none` and end. Any later failure or cap prints `Open:` with each leftover (`Verify:` inconsistent, `Smoke test:` failed or skipped, tracked but ignored) and its recommended fix.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

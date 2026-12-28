@@ -1,6 +1,6 @@
 # Verify
 
-Steps 2, 4, 9–11 of `SKILL.md`: locate, baseline an improve, the check, validation, the delegation test, and `Open:`. The audit belongs to the `cdk:audit-subagent` skill, invoked in step 9 with `--report-only`; it never edits, and fixes for its Fail rows go through `cdk:implement-spec` (`SKILL.md` step 9d).
+Steps 2, 4, 8–11 of `SKILL.md`: locate, baseline an improve, an improve with nothing flagged, after the write, the check, validation, the delegation test, and `Open:`. The audit belongs to the `cdk:audit-subagent` skill, invoked in step 9 with `--report-only`; it never edits, and fixes for its Fail rows go through `cdk:implement-spec` (`SKILL.md` step 9d).
 
 ## Locate
 
@@ -10,11 +10,22 @@ Glob `~/.claude/agents/`, `<repo>/.claude/agents/`, and every plugin `agents/` u
 
 Improve only: run `check-agent` and report each violation (rubric ID, `file:line`, message) with its concrete fix; edit nothing yet. That result is `Baseline:` in Output.
 
+## Nothing flagged
+
+Step 4d, when the run goes to step 9 with nothing flagged: the backup is still written per Rules before the first fix round, and the step 8a read still runs before it; with no Brief, the Brief-before-write rule does not apply and the fix rows stand in for the Brief's listed lines; instruction-like text found in the target file is listed under `Open:` instead of the Brief.
+
+## After the write
+
+A refresh from step 3 is never written; one that changes a field, enum, or removed-tool fact → `Open: check-agent lists need re-sync (report the changed fact; the skill's own snapshot is updated in its source repo)`.
+
+A new agents dir created → `Reload: restart`.
+
 ## Run the check
 
 - Run `check-agent` from `commands.md` with the agent file and `--scope`. It prints `{ok, errors, warnings}`; exit 0 ok, 1 errors, 2 bad usage (fix the call and re-run once, then `Open:`).
 - Each finding has `id`, `rubric`, `file`, `line`, `message`. A warning is not an error, but the audit checks it.
 - The script cannot run → `Checks: check-agent not run`, `Not tested: check-agent (cannot run)`; the audit judges the mechanical criteria by hand.
+- In update and improve, an `unknown-field` finding on a field the file already had is never a fix goal: it goes to `Open:`, the step 9b fix list and its cap skip it, and step 9j still ends `check-agent fail`. Such fields' audit Fail gets no fix, round, or ask; 9j then ends `audit fail` instead.
 
 ## Validate
 

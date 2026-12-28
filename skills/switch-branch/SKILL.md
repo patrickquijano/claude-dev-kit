@@ -30,6 +30,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Always a new branch; uncommitted changes and commits carry over (step 6 only unstages). Never commit, stash, reset, or `--force`.
 - `unstage`, `switch`, and `git push` stay out of `allowed-tools`, so the permission prompt is a second guard.
 - Caps: analyzer respawn after `Question` 1; name suffix search 10 (inside `branch_name.py`), then stop.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

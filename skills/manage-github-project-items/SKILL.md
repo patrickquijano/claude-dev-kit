@@ -26,6 +26,7 @@ Input: $ARGUMENTS (strip `--yes` and `--dry-run` first)
 - **Round limit.** Iterate at most 3 rounds for the draft loop (title length and template sections before the preview); at the start of each round list the open findings and the fixes, then apply them; then report what is left.
 - A read-back mismatch is reported as failed under `Open:` and is never rewritten or retried.
 - No step spawns a subagent.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

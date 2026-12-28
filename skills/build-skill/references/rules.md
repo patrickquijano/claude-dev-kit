@@ -31,6 +31,7 @@ MUST
 - **Memory**: a skill that keeps memory writes a memory file plus its `MEMORY.md` pointer to Claude's auto-memory dir. It takes the path from the session's auto-memory context and never guesses it; if none is found, it lists the item under `Open:`. It never writes memory under `${CLAUDE_SKILL_DIR}` or anywhere in its skill directory.
 - **No format or lint**: a skill runs no formatter or linter and has no step that does, because the repo's own hooks and CI, if any, own that; a skill whose purpose is linting or formatting, or one that validates the file it writes with that file type's own linter (such as `cdk:build-dockerfile` or `cdk:build-docker-compose`), is exempt for that purpose.
 - **Project rules**: a skill's Rules section carries one bullet that starts `Project rules:` and says, with the reason, that the running project's instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`, read from the working directory's repo, never a path of the skill's own repo) win over the skill's defaults when they exist, that the skill's defaults apply when they do not, that a project rule never lowers a safety stop, and how a conflict with an explicit user request, `--yes`, and an unattended run resolve. Copy the canonical bullet from `cdk:build-skill` `SKILL.md` Rules.
+- **Open items file**: every task skill that has an `Open:` Output line carries the `- Open items file:` Rules bullet, copied from the `cdk:build-skill` `SKILL.md` Rules, except `record-open-items` itself; a skill built outside this plugin carries it only when the `cdk:record-open-items` skill is available to it.
 - Reference MCP tools as `ServerName:tool_name`.
 - At least 3 evals, tested on Haiku, Sonnet, and Opus, including routing cases (should-be-skill, should-be-subagent, should-be-neither, hybrid) when the skill makes a fit decision.
 
@@ -138,6 +139,7 @@ Mirrors `scripts/validate_skill.py`; the bracketed code is the `rule` field it r
 19. [J2] Scripts handle errors, justify every constant, and list their package dependencies (judgment-only).
 20. [J3] Evals: at least 3, a no-skill baseline first, tested on Haiku, Sonnet, and Opus; at least one should-trigger and one should-not-trigger prompt (judgment-only).
 21. [P1] Rules has the `Project rules:` bullet, worded per the Project rules MUST bullet and naming no path of this plugin's repo (judgment-only).
+22. [P2] A task skill with an `Open:` Output line has the `- Open items file:` Rules bullet, copied from the `cdk:build-skill` `SKILL.md` Rules; `record-open-items` itself has none, and a skill built outside this plugin has it only when the `cdk:record-open-items` skill is available to it (judgment-only).
 
 ## Sources
 

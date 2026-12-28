@@ -32,6 +32,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
 - Every write in step 5 goes through ``Invoke the `cdk:implement-spec` skill (fallback: run the implement-spec skill)`` with the brief in `${CLAUDE_SKILL_DIR}/references/briefs.md`, only to the finding files and their tests. Print the spec summary first and do not wait. Pass `--yes` only when the user passed it. A `Stopped:` whose reason is `needs input`, `no input`, `cannot interact`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped` with the same reason, and a cancel keeps implement-spec's reason, `Stopped: <step>: user cancelled` (no inline write fallback). Any other `Stopped:` is a cap stop: its `Open:` items join `Open:` and the run continues with steps 5b and 5c, then step 6.
 - Spawns follow `${CLAUDE_SKILL_DIR}/references/briefs.md` `## Reviewer brief` (reviewer, fallbacks, never Explore or general-purpose).
 - Severity, finding key, and finding validation: `${CLAUDE_SKILL_DIR}/references/briefs.md`. Only `critical`, `major`, and `minor` are fixed; `nit` and `question` are listed under `Unaddressed:`.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

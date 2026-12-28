@@ -25,6 +25,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
 - A called skill's `Output` or report is a return value, not the end of this run: go on with the next step in the same turn, because the other hook, the verify cases, and this report still follow.
 - Hard dependencies: `cdk:build-hook`, and `cdk:implement-spec` when step 6 runs. Missing or failing → `Result: stopped`, `Stopped: <step>: dependency <name> missing|failed`; never write a hook inline.
 - Loops: at most 3 rounds; then report what is left.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 
@@ -80,7 +81,7 @@ The result is two hooks in the `.claude/` folder of the repo you are working in:
 
    e. A case that cannot run (a tool is missing from the copy) is listed under `Open:` as untested, never as passed.
 
-8. **Report.** A nested skill's report does not replace this one: print this skill's Output block last. In it, each field stays on one line with several items separated by semicolons, never as a list. Done when both hooks are covered and every verify case that can run passes; say that hooks load from `.claude/settings.json` and that Claude Code asks the user to review changed hooks. A case still failing after the step 7 rounds → `Result: stopped`, `Stopped: 7: fix cap`; a case that cannot run stays under `Open:` and does not block `done`. A `10: hook test failing` stop that no later `cdk:build-hook` call for that hook cleared → `Result: stopped` with that reason, ahead of `7: fix cap`.
+8. **Report.** A nested skill's report does not replace this one: print this skill's Output block last (only the open-items record in Rules runs after it). In it, each field stays on one line with several items separated by semicolons, never as a list. Done when both hooks are covered and every verify case that can run passes; say that hooks load from `.claude/settings.json` and that Claude Code asks the user to review changed hooks. A case still failing after the step 7 rounds → `Result: stopped`, `Stopped: 7: fix cap`; a case that cannot run stays under `Open:` and does not block `done`. A `10: hook test failing` stop that no later `cdk:build-hook` call for that hook cleared → `Result: stopped` with that reason, ahead of `7: fix cap`.
 
 ## Failure contract
 

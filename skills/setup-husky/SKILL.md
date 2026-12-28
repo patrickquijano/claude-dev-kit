@@ -36,6 +36,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Caps: install 1 attempt; fix loop for smoke-test failures and files this run wrote 3 rounds. A kept user file is never replaced: report its diff and how to overwrite it. Leftovers go under `Open:`.
 - Plan: step 5 prints the plan naming every install, write (package.json, dependencies, init, hooks, config, ignores, rules), then step 6 starts with no wait (`plan.md`). Each step 16 fix round prints its items, then applies them.
 - Pre-flight stops and a foreign hook owner or `core.hooksPath` stop (step 5, or step 3 before its lockfile question): print the Output with `Result: stopped`.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

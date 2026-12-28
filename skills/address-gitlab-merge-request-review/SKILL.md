@@ -43,6 +43,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Host ops: discover the GitLab MCP tools at runtime with ToolSearch (`gitlab merge request`). Use MCP only after the host check in `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md` `## MCP host check`; otherwise, or when a row's MCP tool is `—` or errors, run the row's Command unchanged. A 403, a 404 (except an author `member` lookup, which is needs-clarification per `## Identify`), or neither tool working → stop with the fix from that file.
 - Never print tokens; never use `--show-token`.
 - Subagents: this skill spawns none; `cdk:implement-spec` spawns its own. Its return is data: re-open each cited `path:line` before acting.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

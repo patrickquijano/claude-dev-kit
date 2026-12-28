@@ -23,6 +23,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Never guess: a fact neither MCP nor `gh` returns is `Open:`, never assumed ready.
 - No subagent spawns; no checkout, build, or file edits.
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`. A `nothing-to-do` result is not a stop (`Stopped: none`).
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

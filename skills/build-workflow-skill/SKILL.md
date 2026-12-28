@@ -21,6 +21,7 @@ A scope word (`user`, `project`, `plugin`) in the input is where the new skill g
 - Hard dependency: `cdk:build-skill`. Missing or failing → `Result: stopped`, `Stopped: 7: dependency cdk:build-skill missing|failed`; never build the skill inline, because that skips its validation, audit, and evals.
 - The hint reaches a command only as a single step name (step 3); free text is never put in a shell argument.
 - Loops: at most 3 rounds; then report what is left.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 
@@ -61,7 +62,7 @@ A scope word (`user`, `project`, `plugin`) in the input is where the new skill g
 
    c. That skill keeps its own scope and name questions. Without a scope word it asks for one, `--yes` or not: the Flags rule covers this skill's questions, and that skill never guesses the path and name of a new skill.
 
-8. **Report.** Print the Output with that skill's result and open items, each field on one line. On `Open:`, list the record's gaps first, one `gap: <part>` item each (such as `gap: output`), then this skill's other items, such as the step 3 line, then that skill's open items. A question or stop from that skill still gets this Output in the same reply, so the record and its gaps are never lost. The built skill's report does not replace this one: print this Output last, with its `Record:` line. Its `Result: stopped` → `Result: stopped`, `Stopped: 7: <its reason>`. Done when that skill reports `Result: done` and its path is on `Built:`.
+8. **Report.** Print the Output with that skill's result and open items, each field on one line. On `Open:`, list the record's gaps first, one `gap: <part>` item each (such as `gap: output`), then this skill's other items, such as the step 3 line, then that skill's open items. A question or stop from that skill still gets this Output in the same reply, so the record and its gaps are never lost. The built skill's report does not replace this one: print this Output last, with its `Record:` line (only the open-items record in Rules runs after it). Its `Result: stopped` → `Result: stopped`, `Stopped: 7: <its reason>`. Done when that skill reports `Result: done` and its path is on `Built:`.
 
 ## Files
 

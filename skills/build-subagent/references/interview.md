@@ -92,7 +92,7 @@ Precedence and plugin restrictions: `docs-snapshot.md` `## Scopes and precedence
 
 ## Name
 
-Propose the name as a weighted question. Always in create (the user's name is a candidate); in update and improve only when the current name breaks a hard rule, is not an actor noun, or the user asks to rename (a rename writes a new file, leaves the old one for the user to remove, and breaks `@name` callers). The user's choice wins.
+Propose an actor-noun name (the parent delegates to a role, as in the docs' `code-reviewer` and `debugger`) as a weighted question. Always in create (the user's name is a candidate); in update and improve only when the current name breaks a hard rule, is not an actor noun, or the user asks to rename (a rename writes a new file, leaves the old one for the user to remove, and breaks `@name` callers). The user's choice wins.
 
 Under `--yes` in update and improve, the current name is kept, with no close-call stop, unless it breaks a hard rule (the actor-noun form is not one) or a rename was asked; a proposed actor-noun name is listed under `Open:`. No spec or fix round renames a name the user chose or a kept one: its actor-noun Fail is never a fix goal and goes to `Open:` (steps 9d, 9g, and 9h do not count it), while step 9j still counts it.
 

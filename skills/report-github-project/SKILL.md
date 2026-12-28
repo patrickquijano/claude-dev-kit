@@ -14,7 +14,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 - Cloud session: first run `printenv CLAUDE_CODE_REMOTE`. `true` → `Result: stopped`, `Stopped: 1: cloud session: GitHub Projects need the GraphQL API, which a cloud session does not allow; run this from Claude Code on your computer`, and nothing else runs; any other output or a failure runs the skill unchanged.
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
-- Read-only, with no write path at all: this skill creates, edits, moves, archives, and deletes nothing, and posts nothing. Every GraphQL call is a `query`, never a `mutation`, and `allowed-tools` holds no write command, because a report that can also write stops being safe to run on any project.
+- Read-only, with no write path at all: this skill creates, edits, moves, archives, and deletes nothing, and posts nothing (the open-items record in Rules aside). Every GraphQL call is a `query`, never a `mutation`, and `allowed-tools` holds no write command, because a report that can also write stops being safe to run on any project.
 - Asked to also change something (set a Status, assign, retitle, post the status update): refuse in plain words, say this skill only reads and that the item-editing work is done by a separate backlog skill, and continue with the report.
 - Counts come from fetched data, never from an estimate. Every figure in a table is a count of items read, and the number read is printed. A list that stopped early is stated as `truncated` with the count read, per conventions.md Pagination.
 - A status-update body may be drafted and printed, with its status and dates, but is never posted, because posting is a write.
@@ -24,6 +24,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - **Round limit.** Iterate at most 3 rounds; at the start of each round list the open findings and the fixes, then apply them; then report what is left. (Question rounds in steps 2 to 4.)
 - **Round limit.** Iterate at most 5 rounds; then report what is left. (Pages of 100 items in step 5; 5 rounds reach the cap of 500 items.)
 - No step spawns a subagent.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

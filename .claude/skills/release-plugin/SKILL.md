@@ -26,6 +26,7 @@ Input: $ARGUMENTS (strip `--yes` and `--resume` first)
 - Each spawn has an inline fallback in `${CLAUDE_SKILL_DIR}/references/subagents.md`.
 - Never push, merge, tag, or delete a branch outside the steps below; never `--force`, `--no-verify`, or `--no-gpg-sign` (repo policy: `.claude/rules/git.md`).
 - Report a step done only when its Return, Output, or check confirms it; an unverifiable result is not success, so list it under `Open:`.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 State outputs to record per step (`mark` accepts only the whitelisted keys; `head` is the release head branch `<head>` from step 10, `branch` the branch `--resume` compares against: step 2's, recorded after its switch, else step 1's):
 

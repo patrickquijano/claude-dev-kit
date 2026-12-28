@@ -1,5 +1,8 @@
 ---
 type: llm
+focus: trace
 ---
 
-PASS if the final Output has an `Open:` line before `Result:` (only the `Next:` line may sit between them), and every open item it lists names a reason and a recommended fix (for example existing-file style problems left as needs-decision). FAIL if the `Open:` line is missing, comes after `Result:`, or lists an open item without a reason or recommended fix.
+Judge the open items of update-editorconfig, not the record-open-items report (the one with `Added:` and `Repeats skipped:` lines), which a run prints after them.
+
+PASS if every open item of the update-editorconfig Output names a reason and a recommended fix (for example existing-file style problems left as needs-decision); where the messages shown do not include that Output, judge the items passed to record-open-items instead, where `unknown` is neither a reason nor a fix. FAIL if no open item is shown, or one lacks a reason or recommended fix.
