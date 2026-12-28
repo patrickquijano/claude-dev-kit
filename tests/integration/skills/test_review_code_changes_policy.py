@@ -1,6 +1,6 @@
 import re
 
-from support import ROOT
+from support import ROOT, load_script
 
 SKILL_DIR = ROOT / "skills" / "review-code-changes"
 
@@ -111,8 +111,8 @@ class TestReviewCodeChangesPolicy:
             re.MULTILINE,
         )
         failure = found(
-            r"`Verify:` is `fail` or `not run`; `Goals:` has unmet above 0; `Result:` is `stopped` or `cancelled`\. "
-            r"Then STOP and escalate",
+            r"`Verify:` is `not run`, or has a `fail` that `Open:` does not list as pre-existing; "
+            r"`Goals:` has unmet above 0; `Result:` is `stopped` or `cancelled`\. Then STOP and escalate",
             fix,
         )
         no_retry = found(r"Never re-invoke it to retry and never run a check of your own\.", fix)
@@ -319,3 +319,77 @@ class TestReviewCodeChangesPolicy:
         assert verdict, "Verdict line missing"
         assert nits, "Nits line missing"
         assert fixed, "Fixed line missing"
+
+
+class TestNothingReviewableAndRenames:
+    def test_stops_without_approve_when_only_skipped_files_are_left(self):
+        # Arrange
+        skill = skill_md("review-code-changes")
+        # Act
+        stop = found(r"`Verdict: BLOCKED`, `Result: stopped`, `Stopped: 2: nothing reviewable`", skill)
+        # Assert
+        assert stop, "nothing-reviewable stop missing"
+
+    def test_commits_the_old_path_of_a_rename_with_the_new_one(self):
+        # Arrange
+        skill = skill_md("review-code-changes")
+        fix = fix_md()
+        rule = r"`paths:` also lists the `oldPath` of each reviewed renamed file"
+        # Act
+        in_skill = found(rule, skill)
+        in_fix = found(rule, fix)
+        # Assert
+        assert in_skill, "SKILL.md step 8b must pass the old path of a rename"
+        assert in_fix, "fix.md must pass the old path of a rename"
+
+    def test_commits_tracked_files_a_fix_run_deleted_or_renamed(self):
+        # Arrange
+        fix = fix_md()
+        evals = (SKILL_DIR / "references" / "evals.md").read_text(encoding="utf-8")
+        rule = r"each tracked file such a run deleted or renamed inside the write scope \(both sides of a rename\)"
+        # Act
+        in_fix = found(rule, fix)
+        in_evals = found(r"^\| commits-fix-deletion \|", evals, re.MULTILINE)
+        # Assert
+        assert in_fix, "fix.md must pass deleted and renamed paths"
+        assert in_evals, "eval row missing"
+
+
+def script_secret_names():
+    """The names `SENSITIVE` matches, grouped by how each pattern anchors them."""
+    names = {"starts": set(), "ends": set(), "exact": set()}
+    for pattern in load_script("skills/review-code-changes/scripts/diff_manifest.py").SENSITIVE:
+        source = pattern.pattern
+        kind = "ends" if source.startswith(".*") else "exact" if source.endswith(r"\Z") else "starts"
+        body = source.removeprefix(".*").removesuffix(r"\Z").replace("\\.", ".")
+        head, _, rest = body.partition("(")
+        alternatives, _, tail = rest.partition(")")
+        names[kind].update(head + alternative + tail for alternative in alternatives.split("|"))
+    return names
+
+
+class TestSecretNamesAndGoneFiles:
+    def test_lists_the_same_secret_names_in_review_md_as_the_script_matches(self):
+        # Arrange
+        sentence = re.search(r"it starts with (.+?); ends with (.+?); or is exactly (.+?)\), the same", review_md())
+        # Act
+        listed = {
+            kind: set(re.findall(r"`([^`]+)`", group))
+            for kind, group in zip(("starts", "ends", "exact"), sentence.groups(), strict=True)
+        }
+        # Assert
+        assert listed == script_secret_names()
+
+    def test_judges_a_prior_finding_on_a_gone_file_inline_and_not_from_the_patch(self):
+        # Arrange
+        review = review_md()
+        # Act
+        inline = found(
+            r"except a file that no longer exists: the parent judges that finding inline, never through `threads`, "
+            r"from its stored evidence and the head callers",
+            review,
+        )
+        stale = found(r"which is judged from `diff\.patch`", review)
+        # Assert
+        assert inline, "gone-file inline judge rule missing"
+        assert stale is False

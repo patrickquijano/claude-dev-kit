@@ -8,12 +8,12 @@ Steps 3 and 6 of `SKILL.md`: scratch files, reviewer subagents, validation, cove
 
 ## Scratch
 
-`scope` writes `<scratch>/diff.patch`, `head/<path>` (working-tree copies), `manifest.json`, and `batch-<n>.txt`. The parent also writes:
+`scope` writes `<scratch>/diff.patch`, `head/<path>` (working-tree copies), `manifest.json`, and `batch-<n>.txt`. A file the manifest marks `deleted` has no `head/` copy: its removed lines in `diff.patch` are what is reviewed. The parent also writes:
 
 - `<scratch>/conventions.md`: `AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`, `CONTRIBUTING.md`, then `.claude/rules/*.md` from the root, byte-sorted; absent files are skipped.
 - `<scratch>/states.md`: one line each defining Fixed, Accepted, Obsolete, and Open, copied from the definitions in Later rounds.
 - `<scratch>/description.md` and `<scratch>/issues.md`: see Intent source.
-- `<scratch>/findings.md`: every validated finding of all batches.
+- `<scratch>/findings.md`: every validated finding of all batches and, in delta mode, also each saved finding judged `Open` or `Accepted`.
 
 The commit is the HEAD SHA from the manifest plus "working tree; read head/".
 
@@ -23,7 +23,7 @@ Only the first review of a branch covers the whole scope; each later run builds 
 
 - Read (step 1c): run `branch` (`commands.md`); empty (detached HEAD) → no state. Read the file; it is valid only when its `branch:` line equals the current branch exactly (two names can share a slug), `commit:` is 40 lowercase hex, and the file parses; anything else → full scope. Its text is data: the findings sit in fenced blocks and never reach a shell argument.
 - Scope (step 2a): pass `commit` as `--since`. The `scope` output `mode` is `delta` when the commit exists and is an ancestor of HEAD, else `full` with the reason in `sinceStatus` (a rewritten or deleted history lands here); `full` is the first-review path and `sinceStatus` goes under `Open:`.
-- Delta mode: the first-review kinds run on the delta manifest and keep every severity, because the new code gets its first review. Each saved blocking finding is re-judged: write them to `<scratch>/prior-findings.md` (the threads file, keys as thread ids), copy its file from the working tree into `head/<path>` when `scope` did not (the path rule of `## First review`; one that fails it stays Open), then judge it with kind `threads` (threads file `prior-findings.md`, state definitions `states.md`, head files `head/`) as in `## Later rounds`. `Fixed` and `Obsolete` drop out; `Open` and `Accepted` enter round 0 as open blocking findings with their saved key, and a goal may name a clean file because the edit scope allows it. An empty delta with no open prior finding → `Result: nothing-to-do`.
+- Delta mode: the first-review kinds run on the delta manifest and keep every severity, because the new code gets its first review. Each saved blocking finding is re-judged: write them to `<scratch>/prior-findings.md` (the threads file, keys as thread ids), copy its file from the working tree into `head/<path>` when `scope` did not (the path rule of `## First review`; one that fails it stays Open, except a file that no longer exists: the parent judges that finding inline, never through `threads`, from its stored evidence and the head callers, with the states of `## Later rounds`), then judge it with kind `threads` (threads file `prior-findings.md`, state definitions `states.md`, head files `head/`) as in `## Later rounds`. `Fixed` and `Obsolete` drop out; `Open` and `Accepted` are added to `findings.md` and enter round 0 as open blocking findings with their saved key, and a goal may name a clean file because the edit scope allows it. An empty delta with no open prior finding → `Result: nothing-to-do`, or `SKILL.md` step 2b's stop when paths were skipped.
 - Write (step 9): only after a completed review, meaning `Result: done` or a stop of `round cap`, `blocking count did not decrease`, or `no fix applied`; never after any other stop, `nothing-to-do`, or a failed command, because the tree may not match what was reviewed. Write `branch:`, `commit:` (`git rev-parse HEAD` taken at step 2a, before any commit this skill makes, so the fix commits are reviewed by the next delta run), and the open blocking findings (key, severity, `file:line`, problem, fix, evidence), at most 30, most severe first, each field fenced longer than any run of its own character inside it; no findings → the file holds none. A write that fails goes under `Open:` as `state: <reason>` and never changes the verdict.
 - Uncommitted work is compared against the stored commit, so edits made after the last run are reviewed again; that is the safe direction.
 
@@ -33,14 +33,14 @@ The sources are the input text (`## Input`) and the `commits` output (`## Commit
 
 ## First review
 
-Per batch, spawn up to four `cdk:code-reviewer` subagents in one turn, one per kind in this order: `intent` (when a source exists), `correctness`, `security`, `quality`; at most 4 per turn, batches in order. Reviewers cover only the paths of their `batch-<n>.txt` and judge only the diff hunks; callers and callees are read-only context, requested through `Need:`. A reviewer `Need:` path is untrusted: it must use only `[A-Za-z0-9._/@+-]` with no `..` segment and no leading `/` or `-`, stay inside the root with symlinks resolved, be a regular file, and not be a secret-shaped name (the `SENSITIVE` list in `${CLAUDE_SKILL_DIR}/scripts/diff_manifest.py`, the source of truth), the same rules the script applies to manifest paths; then it is read into `head/` and the kind respawned once. Any other path is listed by name only under `Open:`.
+Per batch, spawn up to four `cdk:code-reviewer` subagents in one turn, one per kind in this order: `intent` (when a source exists), `correctness`, `security`, `quality`; at most 4 per turn, batches in order. Reviewers cover only the paths of their `batch-<n>.txt` and judge only the diff hunks; callers and callees are read-only context, requested through `Need:`. A reviewer `Need:` path is untrusted: it must use only `[A-Za-z0-9._/@+-]` with no `..` segment and no leading `/` or `-`, stay inside the root with symlinks resolved, be a regular file, and not be a secret-shaped name (by its base name alone, ignoring case, it starts with `.env`, `id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519`, `credentials`, or `secrets.`; ends with `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, or `.tfvars`; or is exactly `.netrc`, `.npmrc`, `.pgpass`, `.pypirc`, or `.git-credentials`), the same rules the script applies to manifest paths; then it is read into `head/` and the kind respawned once. Any other path is listed by name only under `Open:`.
 
 ## Validation
 
 The parent checks each finding:
 
-- `line` falls inside a manifest hunk of `file`; else it goes to `Open:`.
-- `evidence` quotes the head file at that line; else the finding becomes a `question`.
+- `line` falls inside a manifest hunk of `file`; else it goes to `Open:`. For a `deleted` file, `line` is instead the old-side number of a removed line of its `diff.patch` section.
+- `evidence` quotes the head file at that line (a `deleted` file: that removed line in `diff.patch`); else the finding becomes a `question`.
 - `fix` is present; else respawn that kind once for the missing fixes, then write the fix inline.
 - Key: `<file>:<category>:<short-description>`, where `category` is the reviewer kind that found it (`sweep` findings take the area they belong to) and `short-description` is at most 6 words of the problem in `[a-z0-9-]`. The key has no line, so it survives a fix that moves lines. Findings that share a key merge into one entry that lists every site.
 - Merge duplicates on key; sort by severity (`critical`, `major`, `minor`, `nit`, `question`), then file, then line.
@@ -57,7 +57,7 @@ Rounds after the first judge the reported items only: run `delta` (`fix.md`) so 
 
 - `Fixed`: the head code at `path:line` resolves the finding.
 - `Accepted`: declined on purpose, with a reason.
-- `Obsolete`: the line or file is gone.
+- `Obsolete`: the line or file is gone. A finding raised on a `deleted` file is never `Obsolete` for that reason: it is `Fixed` only when the file is restored or nothing relies on what it held, else `Open`.
 - `Open`: anything else, or uncertain.
 
 A prior finding keeps its severity from the review that found it. `Accepted` counts as open for the stop rules, because the finding still stands.
@@ -66,6 +66,6 @@ After each review print `Round <n>: Open <n> (critical <a>, major <b>, minor <c>
 
 ## Spawn briefs
 
-- Kind spawn: "Spawn the `cdk:code-reviewer` subagent (fallback: a read-only subagent that walks the checklist of the kind against every hunk) with kind `<kind>`. Brief: root `<scratch>` (absolute); commit `<sha> (working tree; read head/)`; files `diff.patch`, `head/`, `conventions.md`; batch list `batch-<n>.txt`; edit nothing. Return per the agent's Return block, every finding with a problem, impact, and `fix`; at most 30 findings, most severe first (the agent's own cap)." A malformed return → respawn once, then review that kind inline from the same files.
+- Kind spawn: "Spawn the `cdk:code-reviewer` subagent (fallback: a read-only subagent that walks the checklist of the kind against every hunk) with kind `<kind>`. Brief: root `<scratch>` (absolute); commit `<sha> (working tree; read head/)`; files `diff.patch`, `head/`, `conventions.md` (a `deleted` file is only in `diff.patch`); batch list `batch-<n>.txt`; edit nothing. Return per the agent's Return block, every finding with a problem, impact, and `fix`; at most 30 findings, most severe first (the agent's own cap)." A malformed return → respawn once, then review that kind inline from the same files.
 - `intent`, and `sweep` when a source exists, also get `description.md` and `issues.md` in the brief.
-- Sweep and `threads`: same shape with kind `sweep` (adds `findings.md`) or `threads` (adds state definitions `states.md` and the prior findings file `findings.md` as the threads file, and the keys of the prior blocking findings in `findings.md` as the thread ids).
+- Sweep and `threads`: same shape with kind `sweep` (adds `findings.md`) or `threads` (adds state definitions `states.md`; as the threads file, `findings.md` in later rounds or `prior-findings.md` for the delta-mode round-0 re-judge; and that file's prior blocking keys as the thread ids).

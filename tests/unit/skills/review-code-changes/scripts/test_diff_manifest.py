@@ -21,6 +21,7 @@ PATCH = "\n".join(
         "",
     ]
 )
+DELETION = "diff --git a/d.js b/d.js\ndeleted file mode 100644\n--- a/d.js\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n"
 FILE = mod.FileStat(True, 10)
 SCOPE_TABLE = {"rev-parse": "abc\n", "symbolic-ref": "origin/main\n", "branch": "main\n", "diff": PATCH, "ls-files": ""}
 
@@ -133,16 +134,37 @@ class TestParseDiff:
             {"id": "a.js:11", "newStart": 11, "newLines": 0},
         ]
 
-    def test_marks_binary_and_deleted_files_as_skipped(self):
+    def test_marks_a_binary_file_as_skipped_and_keeps_a_deleted_file_as_deleted(self):
         # Arrange
-        text = (
-            "diff --git a/b.png b/b.png\nBinary files a/b.png and b/b.png differ\n"
-            "diff --git a/d.js b/d.js\ndeleted file mode 100644\n--- a/d.js\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n"
-        )
+        text = "diff --git a/b.png b/b.png\nBinary files a/b.png and b/b.png differ\n" + DELETION
         # Act
         files = mod.parse_diff(text)
         # Assert
-        assert [[f["path"], f["skip"]] for f in files] == [["b.png", "binary"], ["d.js", "deleted"]]
+        assert [[f["path"], f["skip"], f.get("deleted")] for f in files] == [
+            ["b.png", "binary", None],
+            ["d.js", None, True],
+        ]
+
+    @pytest.mark.parametrize(
+        ("text", "skip"),
+        [
+            ("diff --git a/a b.js b/a b.js\ndeleted file mode 100644\n--- a/a b.js\t\n+++ /dev/null\n", "unsafe path"),
+            (DELETION + "-" + "x" * mod.MAX_FILE_BYTES + "\n", "oversized"),
+        ],
+    )
+    def test_skips_a_deletion_that_is_unsafe_or_too_large(self, text, skip):
+        # Arrange / Act
+        [file] = mod.parse_diff(text)
+        # Assert
+        assert file["skip"] == skip
+
+    def test_skips_a_rename_from_an_unsafe_old_path(self):
+        # Arrange
+        text = "diff --git a/a b.js b/n.js\nsimilarity index 100%\nrename from a b.js\nrename to n.js\n"
+        # Act
+        [file] = mod.parse_diff(text)
+        # Assert
+        assert file["skip"] == "unsafe path"
 
     def test_marks_an_unsafe_path_as_skipped(self):
         # Arrange
@@ -166,7 +188,7 @@ class TestParseDiff:
         # Act
         [file] = mod.parse_diff(text)
         # Assert
-        assert file["path"] == "n.js"
+        assert [file["path"], file["oldPath"]] == ["n.js", "o.js"]
 
 
 class TestMakeBatches:
@@ -741,6 +763,22 @@ class TestScope:
         # Assert
         assert out["skipped"] == [{"path": "a.js", "reason": "outside root"}]
 
+    def test_skips_a_file_whose_parent_is_no_longer_a_directory_as_deleted(self):
+        # Arrange
+        lstat = lstat_for("/r/a.js", NotADirectoryError("parent is a file"))
+        deps, _ = make_deps(lstat=lstat, spawn=git_stub(SCOPE_TABLE))
+        # Act
+        out = mod.scope(["--root", "/r"], deps)
+        # Assert
+        assert [out["files"], out["skipped"]] == [[], [{"path": "a.js", "reason": "deleted"}]]
+
+    def test_rethrows_an_unexpected_stat_error_on_a_tracked_file(self):
+        # Arrange
+        deps, _ = make_deps(lstat=lstat_for("/r/a.js", PermissionError("denied")), spawn=git_stub(SCOPE_TABLE))
+        # Act / Assert
+        with pytest.raises(PermissionError, match="denied"):
+            mod.scope(["--root", "/r"], deps)
+
     def test_requires_root(self):
         # Arrange
         deps, _ = make_deps(spawn=git_stub(SCOPE_TABLE))
@@ -757,6 +795,59 @@ class TestScope:
 
 
 SNAPSHOT_ARGS = ["--root", "/r", "--scratch", "/s", "--paths", "/p.txt"]
+
+
+class TestScopeDeletionsAndRenames:
+    def test_reviews_a_deleted_file_with_no_head_copy(self):
+        # Arrange
+        copied = []
+        deps, _ = make_deps(
+            copy_file=lambda src, dest: copied.append(src), spawn=git_stub({**SCOPE_TABLE, "diff": DELETION})
+        )
+        # Act
+        out = mod.scope(["--root", "/r", "--scratch", "/s"], deps)
+        # Assert
+        assert [out["files"], out["batches"], out["skipped"], copied] == [
+            [{"path": "d.js", "hunks": [{"id": "d.js:0", "newStart": 0, "newLines": 0}], "deleted": True}],
+            [["d.js"]],
+            [],
+            [],
+        ]
+
+    def test_records_a_deleted_path_that_is_still_on_disk(self):
+        # Arrange
+        deps, written = make_deps(spawn=git_stub({**SCOPE_TABLE, "diff": DELETION}))
+        # Act
+        mod.scope(["--root", "/r", "--scratch", "/s"], deps)
+        # Assert
+        assert json.loads(written["/s/manifest.json"])["presentDeletions"] == ["d.js"]
+
+    @pytest.mark.parametrize("error", [FileNotFoundError("gone"), NotADirectoryError("parent is a file")])
+    def test_does_not_record_a_deleted_path_that_is_gone_from_disk(self, error):
+        # Arrange
+        deps, _ = make_deps(lstat=lstat_for("/r/d.js", error), spawn=git_stub({**SCOPE_TABLE, "diff": DELETION}))
+        # Act
+        out = mod.scope(["--root", "/r", "--scratch", "/s"], deps)
+        # Assert
+        assert out["presentDeletions"] == []
+
+    def test_records_the_old_path_of_a_rename(self):
+        # Arrange
+        renamed = "diff --git a/o.js b/n.js\nsimilarity index 100%\nrename from o.js\nrename to n.js\n"
+        deps, _ = make_deps(spawn=git_stub({**SCOPE_TABLE, "diff": renamed}))
+        # Act
+        out = mod.scope(["--root", "/r", "--scratch", "/s"], deps)
+        # Assert
+        assert out["files"] == [{"path": "n.js", "hunks": [], "oldPath": "o.js"}]
+
+    def test_lists_a_path_removed_from_git_but_still_present_once_as_not_deleted(self):
+        # Arrange
+        added = "diff --git a/d.js b/d.js\nnew file mode 100644\n--- /dev/null\n+++ b/d.js\n@@ -0,0 +1 @@\n+x\n"
+        deps, _ = make_deps(spawn=git_stub({**SCOPE_TABLE, "diff": DELETION + added}))
+        # Act
+        out = mod.scope(["--root", "/r", "--scratch", "/s"], deps)
+        # Assert
+        assert [[f["path"], f.get("deleted")] for f in out["files"]] == [["d.js", None]]
 
 
 class TestSnapshot:
@@ -1132,6 +1223,89 @@ class TestVerify:
         out = mod.verify(VERIFY_ARGS, deps)
         # Assert
         assert [out["ok"], out["headMoved"]] == [False, True]
+
+    @pytest.mark.parametrize("error", [FileNotFoundError("gone"), NotADirectoryError("parent is a file")])
+    def test_passes_a_reviewed_deletion_that_is_still_deleted(self, error):
+        # Arrange
+        manifest = json.dumps({"head": "abc", "files": [{"path": "d.js", "deleted": True}]})
+        files = {"/s/manifest.json": manifest, "/p.txt": "d.js\n"}
+        deps, _ = make_deps(files, lstat=lstat_for("/r/d.js", error), spawn=VERIFY_GIT)
+        # Act
+        out = mod.verify(VERIFY_ARGS, deps)
+        # Assert
+        assert [out["ok"], out["drifted"]] == [True, []]
+
+    def test_flags_a_reviewed_deletion_that_was_recreated(self):
+        # Arrange
+        manifest = json.dumps({"head": "abc", "files": [{"path": "d.js", "deleted": True}]})
+        deps, _ = make_deps({"/s/manifest.json": manifest, "/p.txt": "d.js\n"}, spawn=VERIFY_GIT)
+        # Act
+        out = mod.verify(VERIFY_ARGS, deps)
+        # Assert
+        assert out["drifted"] == [{"path": "d.js", "reason": "recreated since review"}]
+
+    def test_passes_a_reviewed_deletion_that_was_already_on_disk_at_scope(self):
+        # Arrange
+        manifest = json.dumps(
+            {"head": "abc", "files": [{"path": "d.js", "deleted": True}], "presentDeletions": ["d.js"]}
+        )
+        deps, _ = make_deps({"/s/manifest.json": manifest, "/p.txt": "d.js\n"}, spawn=VERIFY_GIT)
+        # Act
+        out = mod.verify(VERIFY_ARGS, deps)
+        # Assert
+        assert [out["ok"], out["drifted"]] == [True, []]
+
+    @pytest.mark.parametrize("present", [[], ["other.js"]])
+    def test_flags_a_deletion_that_appeared_after_scope(self, present):
+        # Arrange
+        manifest = json.dumps(
+            {"head": "abc", "files": [{"path": "d.js", "deleted": True}], "presentDeletions": present}
+        )
+        deps, _ = make_deps({"/s/manifest.json": manifest, "/p.txt": "d.js\n"}, spawn=VERIFY_GIT)
+        # Act
+        out = mod.verify(VERIFY_ARGS, deps)
+        # Assert
+        assert out["drifted"] == [{"path": "d.js", "reason": "recreated since review"}]
+
+    @pytest.mark.parametrize("error", [IsADirectoryError("is a directory"), NotADirectoryError("parent is a file")])
+    def test_treats_an_unreadable_head_copy_of_a_reviewed_path_as_missing(self, error):
+        # Arrange
+        files = {"/s/manifest.json": VERIFY_MANIFEST, "/p.txt": "a.js\n", "/r/a.js": "same"}
+
+        def read_bytes(path):
+            if path == "/s/head/a.js":
+                raise error
+            return files[path].encode()
+
+        deps, _ = make_deps(files, read_bytes=read_bytes, spawn=VERIFY_GIT)
+        # Act
+        out = mod.verify(VERIFY_ARGS, deps)
+        # Assert
+        assert out["drifted"] == [{"path": "a.js", "reason": "review copy missing"}]
+
+    @pytest.mark.parametrize("error", [IsADirectoryError("is a directory"), NotADirectoryError("parent is a file")])
+    def test_ignores_an_unreviewed_path_whose_head_copy_is_unreadable(self, error):
+        # Arrange
+        def read_bytes(_path):
+            raise error
+
+        files = {"/s/manifest.json": VERIFY_MANIFEST, "/p.txt": "new.js\n"}
+        deps, _ = make_deps(files, read_bytes=read_bytes, spawn=VERIFY_GIT)
+        # Act
+        out = mod.verify(VERIFY_ARGS, deps)
+        # Assert
+        assert [out["ok"], out["drifted"]] == [True, []]
+
+    def test_rethrows_an_unexpected_read_error_on_a_head_copy(self):
+        # Arrange
+        def read_bytes(_path):
+            raise PermissionError("denied")
+
+        files = {"/s/manifest.json": VERIFY_MANIFEST, "/p.txt": "a.js\n"}
+        deps, _ = make_deps(files, read_bytes=read_bytes, spawn=VERIFY_GIT)
+        # Act / Assert
+        with pytest.raises(PermissionError, match="denied"):
+            mod.verify(VERIFY_ARGS, deps)
 
     def test_requires_every_option(self):
         # Arrange
