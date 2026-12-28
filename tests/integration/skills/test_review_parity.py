@@ -254,6 +254,36 @@ class TestReviewPrAndMrTwinsStaySymmetric:
         # Assert
         assert results == [True, True, True, True, False, False]
 
+    def test_revokes_the_github_approval_when_a_nit_pass_push_ends_without_done(self):
+        # Arrange
+        post = read("skills", "review-github-pull-request", "references", "post.md")
+        nit_pass = post[post.find("## Nit pass") : post.find("## Errors")]
+        revoke = (
+            r"a `Pushed: <head ref> @ <short sha>`, or a head that `head-sha` shows moved, without `Result: done` → a"
+            r" `REQUEST_CHANGES` review \(`review-create`, then `review-submit`\) pinned to the new head, listed under"
+            r" `Open:`, because nothing reviewed those commits"
+        )
+        narrowed = r"the approval stands when the Output has `Result: done`"
+        held = r"else a `COMMENT` review .*; with the `COMMENT` review, the standing approval is listed under `Open:`"
+        # Act
+        results = [matches(revoke, nit_pass), matches(narrowed, nit_pass), matches(held, nit_pass)]
+        # Assert
+        assert results == [True, True, True]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_stops_on_an_unsafe_branch_name_before_it_reaches_a_shell(self, twin):
+        # Arrange
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        guard = (
+            "- A branch name goes into a shell argument only when it matches `^[A-Za-z0-9._/+-]+$`, holds no `..`,"
+            " and does not start with `-`, and it is single-quoted; otherwise `Result: stopped`,"
+            " `Stopped: 2: unsafe branch name`"
+        )
+        # Act
+        found = any(line.startswith(guard) for line in skill_md.split("\n"))
+        # Assert
+        assert found, "unsafe branch name guard missing"
+
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
     def test_posts_non_blocking_items_under_one_cap_of_5(self, twin):
         # Arrange
@@ -268,7 +298,7 @@ class TestReviewPrAndMrTwinsStaySymmetric:
         # Arrange
         lines = {
             "review-github-pull-request": "mcp | gh | mcp+gh",
-            "review-gitlab-merge-request": "mcp | glab | mcp+glab",
+            "review-gitlab-merge-request": "glab | mcp+glab",
         }
         # Act
         results = [f"\nTool: {lines[t['skill']]}\n" in read("skills", t["skill"], "SKILL.md") for t in TWINS]
@@ -351,3 +381,98 @@ class TestReviewCodeChangesReReviewState:
         results = [matches(mode, skill_md, re.MULTILINE), matches(dropped, skill_md, re.MULTILINE)]
         # Assert
         assert results == [True, False]
+
+
+class TestReviewTwinsFixOnlyOwnOpenThreads:
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    @pytest.mark.parametrize("step", [r"8g\. ", r"9b\. \*\*Nit pass\.\*\*"], ids=["8g", "9b"])
+    def test_passes_thread_ids_to_the_address_skill(self, twin, step):
+        # Arrange
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        # Act
+        found = matches(rf"^\s*(?:- )?{step}.*`--threads <ids>`", skill_md, re.MULTILINE)
+        # Assert
+        assert found, "address call without --threads"
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_keeps_accepted_and_disputed_threads_out_of_the_fix_call(self, twin):
+        # Arrange
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        # Act
+        found = matches(r"^\s*- 8g\. .*an Accepted or disputed one is listed under `Open:`", skill_md, re.MULTILINE)
+        # Assert
+        assert found
+
+
+class TestReviewTwinsReviewDeletions:
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_keeps_a_deleted_file_in_its_batch_and_still_skips_a_binary_one(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        # Act
+        kept = "A deleted file needs no head copy: keep it in the batch list" in analyze
+        skipped = matches(r"a binary file, or a file too large .* is skipped and listed under `Skipped:`", analyze)
+        # Assert
+        assert kept
+        assert skipped
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_judges_a_carried_item_on_a_deleted_path_by_what_relied_on_it(self, twin):
+        # Arrange
+        threads = read("skills", twin["skill"], "references", "threads.md")
+        # Act
+        found = "judges the item Fixed, never Obsolete" in threads
+        repair = (
+            "only when a cited head `path:line` shows the described breakage repaired at every site the issue names,"
+            " else Open"
+        ) in threads
+        # Assert
+        assert found
+        assert repair
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_never_quotes_a_secret_bearing_deleted_file(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        rule = "A deleted file whose name or removed lines look secret-bearing is never quoted: cite its path only."
+        unconditional = "quote its removed lines as `evidence`.\n"
+        counts = "That path then counts as its quoted evidence, so the finding is not downgraded for lack of a quote."
+        # Act
+        results = [rule in analyze, unconditional in analyze, counts in analyze]
+        # Assert
+        assert results == [True, False, True]
+
+
+class TestGitlabReviewRequiresGlab:
+    def test_resolve_reference_requires_glab_auth_when_the_mcp_check_passes(self):
+        # Arrange
+        resolve = read("skills", "review-gitlab-merge-request", "references", "resolve.md")
+        rule = "then `auth-status`, which must succeed even when that check passes"
+        stale = "when it fails, `auth-status` must succeed"
+        # Act
+        results = [rule in resolve, stale in resolve]
+        # Assert
+        assert results == [True, False]
+
+    def test_requires_glab_auth_at_pre_flight_even_with_mcp(self):
+        # Arrange
+        skill_md = read("skills", "review-gitlab-merge-request", "SKILL.md")
+        evals = read("skills", "review-gitlab-merge-request", "references", "evals.md")
+        rule = r"^ +- 1b\. Run the MCP host check and `auth-status`\. `glab` is required even when MCP works"
+        stale = "Run the MCP host check or `auth-status`"
+        # Act
+        results = [
+            matches(rule, skill_md, re.MULTILINE),
+            matches(r"^\| mcp-without-glab \|", evals, re.MULTILINE),
+            stale in skill_md,
+        ]
+        # Assert
+        assert results == [True, True, False]
+
+    def test_agent_reviews_a_deleted_file_from_its_removed_lines(self):
+        # Arrange
+        agent = read("agents", "code-reviewer.md")
+        # Act
+        found = matches(r"A file the diff deletes has no head file: judge its removed lines", agent)
+        # Assert
+        assert found

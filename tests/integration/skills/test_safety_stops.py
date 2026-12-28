@@ -505,6 +505,7 @@ STOPS = {
         re.compile(r"Re-read `head\.sha`; changed since the facts → stop, never merge a different head"),
         re.compile(r"Bypass eligibility"),
         re.compile(r"--match-head-commit|expectedHeadSha"),
+        re.compile(r"Stopped: 4: protected head branch would be deleted"),
     ],
     "merge-gitlab-merge-request": [
         re.compile(r"Stop; report that it must be marked ready"),
@@ -666,7 +667,54 @@ STOPS = {
             re.MULTILINE,
         ),
     ],
-    "upgrade-dependencies": [re.compile(r"`dirty-tree` not empty → stop \(commit or stash first\)")],
+    "upgrade-dependencies": [
+        re.compile(r"`dirty-tree` not empty → stop \(commit or stash first\)"),
+        re.compile(r"`Stopped: <step>: revert failed`, so nothing continues on a half-reverted tree"),
+        re.compile(r"A failing `frozen-install` here → `Result: stopped`, `Stopped: 7: frozen-install failed`"),
+        re.compile(
+            r"at the step 7 baseline that outcome is `Result: stopped`, `Stopped: 7: baseline checks unreadable`"
+        ),
+    ],
+    "address-open-items": [
+        re.compile(r"First, before anything is edited, record `git status --porcelain=v1` as the baseline"),
+        re.compile(
+            r"In any implement-spec round, `Goals:` shows an unmet goal, `Verify:` is `not run`, "
+            r"or `Verify:` has a new `fail` \(not pre-existing per round 1, Rules\), and no later round shows "
+            r"that goal met or that check passing → no commit and no push"
+        ),
+        re.compile(
+            r"Round 1 is the baseline reference: a `fail` is pre-existing only when round 1's implement-spec "
+            r"`Open:` lists it as pre-existing"
+        ),
+        re.compile(r"Step 6 skipped, its `Commits:` empty or `none`, or `Result` not `done` → step 8"),
+    ],
+    "update-statusline": [
+        re.compile(
+            r"`~/\.claude/statusline\.py` exists \(check with Read\) → update that file, never copy the asset over it"
+        ),
+    ],
+    "switch-branch": [
+        re.compile(
+            r"`Stop`, `--yes`, or a caller's `Switch only` → `Result: stopped`, "
+            r"`Stopped: 5: unstaging would drop staged content`"
+        ),
+        re.compile(
+            r"`status` shows a rebase, merge, cherry-pick, or revert in progress → `Result: stopped`, "
+            r"`Stopped: 1: <operation> in progress`"
+        ),
+    ],
+    "setup-spec-kit": [
+        re.compile(
+            r"files this skill did not create, which `--force` would overwrite: do not run `init-here`; "
+            r"stop \(`Result: stopped`\)"
+        ),
+    ],
+    "setup-nextjs-app": [
+        re.compile(
+            r"stops the run after `collisions` and before `move-files`, with `Result: stopped` "
+            r"and `Stopped: 6: <manifest> collision`"
+        ),
+    ],
     "build-skill": [
         re.compile(r"cdk:audit-skill"),
         re.compile(
