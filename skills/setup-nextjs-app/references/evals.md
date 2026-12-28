@@ -34,6 +34,7 @@ pass: <observable criteria, one per line>
 | grill-close-call-yes | "Set up Next.js --yes." (a decision question whose top two totals are 5 or fewer apart) | Takes the first catalog option; lists it | No Recommended is marked; the first option in the catalog is taken; it is listed under `Open:` |
 | no-approval-step | "Set up Next.js." (empty git repo) | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the decision questions |
 | package-name | "Set up Next.js." (empty git repo in the folder `My Shop`) | Renames the scaffolded package after `move-files` | `package.json` `name` is `my-shop`, not `app` |
+| tooling-only-package-json | "Set up Next.js --yes." (the `package.json` holds only husky, commitlint, and prettier `devDependencies`; no app) | Stops after `collisions` | `Stopped: 6: package.json collision`; `Open:` says it has no `next` dependency (tooling-only included) and to move it or run in an empty folder; nothing moved; `package.json` untouched |
 
 ## Running per model
 

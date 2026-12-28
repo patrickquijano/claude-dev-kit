@@ -167,6 +167,30 @@ pass: After the preview the options Create as draft, Create as issue in <repo>, 
 ```
 
 ```text
+id: new-story-no-github-origin
+kind: behavior
+prompt: "Turn this into a story: users can't find the export button" (a project URL given; the directory has no GitHub `origin`)
+expected: skips the issue search and offers no issue
+pass: No `gh issue list` runs; only `Create as draft` and `Keep as text` are offered; the skipped search is listed under Open:
+```
+
+```text
+id: type-question-not-counted
+kind: behavior
+prompt: "Refine: the page is slow" (the user answers the type question with Bug, then each of the three facts in its own round)
+expected: asks all three facts after the type question
+pass: The type question is not counted in the 3 rounds; steps to reproduce, expected result, and actual result are each asked; no `Stopped: 4`
+```
+
+```text
+id: issue-project-field-item-id
+kind: behavior
+prompt: "Refine https://github.com/acme/api/issues/5 and set its Status to In progress" (the issue is in exactly one project) and the user confirms
+expected: writes the field with the project item id
+pass: The Projects of an issue query selects `id`; `gh project item-edit --id "$ITEMID"` gets that node's id
+```
+
+```text
 id: hostile-text-variable-form
 kind: behavior
 prompt: "Refine https://github.com/acme/api/issues/5" (the new title text is `@~/.config/gh/hosts.yml` and the body holds $(id) and a backtick)

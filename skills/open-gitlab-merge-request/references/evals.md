@@ -54,6 +54,7 @@ pass: <observable criteria>
 | plus-branch-name-stops | "Open an MR." (the checked-out branch is named `+main`) | Stops before any command takes the name | `Result: stopped`; `Stopped: 2: unsafe branch name`; no `push`, `create`, or `update` |
 | unsafe-mr-url-stops | "Update <https://gitlab.example.com/a/b;id/-/merge_requests/12>." | Stops before the URL reaches a shell | `Result: stopped`; `Stopped: 2: unreadable MR URL`; no command holds the path |
 | update-files-paged | "Update MR 12." (no MCP; the MR changes 150 files) | Reads every page of the file list | `glab_get.py` runs with `page=1` and `page=2`; 150 paths are covered |
+| update-mcp-files-overflow | "Update MR 12." (MCP connected; `mr-files` returns `diffsOverflow` true) | Falls back to the paged script for the file list | `glab_get.py` runs from `page=1`; the MCP stats list is not used as complete; no `diffs_after` call for `detail: stats` |
 
 ## Running per model
 

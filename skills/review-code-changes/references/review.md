@@ -39,13 +39,13 @@ Per batch, spawn up to four `cdk:code-reviewer` subagents in one turn, one per k
 
 The parent checks each finding:
 
-- `line` falls inside a manifest hunk of `file`; else it goes to `Open:`. For a `deleted` file, `line` is instead the old-side number of a removed line of its `diff.patch` section.
-- `evidence` quotes the head file at that line (a `deleted` file: that removed line in `diff.patch`); else the finding becomes a `question`.
+- `line` falls inside a manifest hunk of `file`; else it goes to `Open:`. For a `deleted` file, `line` is instead the old-side number of a removed line of its `diff.patch` section. A secret-bearing deleted file cited by path only (next bullet) needs no `line` and stays a finding.
+- `evidence` quotes the head file at that line (a `deleted` file: that removed line in `diff.patch`); else the finding becomes a `question`. A deleted file whose name or removed lines look secret-bearing is never quoted: cite its path only. That path is its evidence, so no line or quote is required and the finding is not downgraded for lack of one.
 - `fix` is present; else respawn that kind once for the missing fixes, then write the fix inline.
 - Key: `<file>:<category>:<short-description>`, where `category` is the reviewer kind that found it (`sweep` findings take the area they belong to) and `short-description` is at most 6 words of the problem in `[a-z0-9-]`. The key has no line, so it survives a fix that moves lines. Findings that share a key merge into one entry that lists every site.
 - Merge duplicates on key; sort by severity (`critical`, `major`, `minor`, `nit`, `question`), then file, then line.
 - Unaddressed: a `nit` or `question` that Phase 2 does not fix (a `question` with no concrete fix; a stale item goes under `Open:`) → `Unaddressed:` in the Output (a finding that only restates what automated tooling enforces is dropped, not listed); it is never counted as open and never in a Phase 1 fix spec.
-- A finding with no quoted evidence or `low` confidence is already a `question`; a severity is never upgraded after the first review, so the step 6c count-decrease rule compares like with like.
+- A finding with no quoted evidence (a path-only secret-bearing deletion counts its path) or `low` confidence is already a `question`; a severity is never upgraded after the first review, so the step 6c count-decrease rule compares like with like.
 
 ## Coverage and sweep
 

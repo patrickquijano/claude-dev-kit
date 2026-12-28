@@ -14,7 +14,7 @@ Write with the Write tool; fetch with `mr-view`, `mr-diff`, `file-at-sha`, `mr-i
 - `<Scratch>/head/<path>`: each changed file at the head SHA, not already written by step 3. A path failing the `SKILL.md` path rule, a binary file, or a file too large for `file-at-sha` to return is skipped and listed under `Skipped:`. A deleted file needs no head copy: keep it in the batch list, review it from `diff.patch`, and do not list it under `Skipped:`; one whose removed lines the diff does not hold (too large) is skipped like any too-large file.
 - `<Scratch>/description.md`: title and body.
 - `<Scratch>/issues.md`: each issue from `mr-issues` plus any `#<iid>` the description names (`issue-view`, at most 5); failures → `Skipped:`.
-- `<Scratch>/conventions.md`: repo `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, and `.claude/rules/*.md` at the head (`file-at-sha`); absent files are skipped.
+- `<Scratch>/conventions.md`: repo `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, and `.claude/rules/*.md` at the head (`repo-tree` lists `.claude/rules`, then `file-at-sha` for each `.md` path that passes the `SKILL.md` path rule); absent files are skipped, and a 404 from `repo-tree` (no `.claude/rules`) is not a stop.
 - A diff over 60 files or 3,000 lines is split into batches of at most 60 files or 3,000 lines, and a single file over 3,000 lines forms its own batch; run the four areas per batch in successive turns (each turn at most 4 subagents), up to 4 batches. Only beyond 4 batches is coverage partial: analyze by `## Priority` and list the rest under `Skipped:`.
 - `<Scratch>/batch-<n>.txt`: the parent writes each batch's changed paths, one per line, and gives it in each area brief; reviewers cover only the paths in it, and `Coverage:` is checked per batch. Paths under `Skipped:` are excluded from it and from the coverage check.
 - **Context fetch:** a reviewer may return `Need:` with up to 10 head-SHA paths (callers, callees, tests of changed code). The parent fetches each with `file-at-sha` into `<Scratch>/head/` (same path rule; a failing path goes under `Skipped:`), then respawns that area with them.
@@ -54,7 +54,7 @@ The parent, after step 6: every changed file in the batch (not under `Skipped:`)
 
 ## Verdict
 
-Before the table, the parent re-reads each `critical`, `major`, and `minor` finding at its `file:line` in `<Scratch>/head/` (a deleted file: its quoted lines in `diff.patch`); one the code does not show is downgraded to `Unverified`. It then drops a finding that matches an own discussion (same finding key: the same path and issue, whatever the line), counting it under `dropped (already open)`, and merges duplicates across areas (`duplicate`; the finding key of `SKILL.md` `## Severity`, with the file and short description the same whatever the area or line).
+Before the table, the parent re-reads each `critical`, `major`, and `minor` finding at its `file:line` in `<Scratch>/head/` (a deleted file: its quoted lines in `diff.patch`; a secret-bearing one: its path); one the code does not show is downgraded to `Unverified`. It then drops a finding that matches an own discussion (same finding key: the same path and issue, whatever the line), counting it under `dropped (already open)`, and merges duplicates across areas (`duplicate`; the finding key of `SKILL.md` `## Severity`, with the file and short description the same whatever the area or line).
 
 | Condition | Event |
 | --- | --- |

@@ -54,7 +54,7 @@ The parent, after step 6: every changed file in the batch (not under `Skipped:`)
 
 ## Verdict
 
-Before the table, the parent re-reads each `critical`, `major`, and `minor` finding at its `file:line` in `<Scratch>/head/` (a deleted file: its quoted lines in `diff.patch`); one the code does not show is downgraded to `Unverified`. It then drops a finding that matches an own thread (same finding key: the same path and issue, whatever the line), counting it under `dropped (already open)`, and merges duplicates across areas (`duplicate`; the finding key of `SKILL.md` `## Severity`, with the file and short description the same whatever the area or line).
+Before the table, the parent re-reads each `critical`, `major`, and `minor` finding at its `file:line` in `<Scratch>/head/` (a deleted file: its quoted lines in `diff.patch`; a secret-bearing one: its path); one the code does not show is downgraded to `Unverified`. It then drops a finding that matches an own thread (same finding key: the same path and issue, whatever the line), counting it under `dropped (already open)`, and merges duplicates across areas (`duplicate`; the finding key of `SKILL.md` `## Severity`, with the file and short description the same whatever the area or line).
 
 | Condition | Event |
 | --- | --- |

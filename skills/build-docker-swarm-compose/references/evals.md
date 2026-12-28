@@ -153,6 +153,16 @@ expected: Leaves the hardening unset and lists what is missing
 pass: The diff adds no `cap_drop`, `user`, `read_only`, limit, `internal`, or `encrypted` key
 pass: `Open:` names each missing Required hardening item with its fix; `Caps:` reads `unchanged (update mode)`
 
+id: update-hardens-added-service
+kind: behavior
+prompt: "Add a Redis service to compose.swarm.yaml." (the existing services have no `cap_drop`, `user`, or `read_only`)
+expected: The added service is hardened as in create mode; existing services stay untouched
+pass: The per-service hardening questions are asked for Redis, and the added service has `cap_drop: [ALL]`
+pass: The resources question is asked for Redis, without mode, placement, or replicas questions; under `--yes` its limits stay unset and are listed under `Open:`
+pass: No hardening key is added to an existing service; each missing Required item on one is under `Open:`
+pass: `Caps:` shows `dropped ALL` for Redis and `unchanged (update mode)` for each existing service
+pass: No existing network or volume changes; a missing `internal` or `encrypted` on an existing network is under `Open:`, and a network the run adds is hardened as in create mode
+
 id: review-mode-asks-nothing
 kind: behavior
 prompt: "Review the compose.swarm.yaml in this repo." (input silent on app)

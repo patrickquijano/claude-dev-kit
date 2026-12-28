@@ -24,6 +24,7 @@ How to decide what is untriaged and what to propose. Value meanings and the ques
 
 - Candidate signal (a judgment-based estimate): the item's author for a bug they can reproduce.
 - Only people who can be assigned are candidates: the repository's assignable users. A name that appears only in item text is not a candidate.
+- A draft has no repository, so its only candidate is a login the user names (validated as a login per conventions.md Preflight step 5); no named login → leave the assignee blank and list it under `Open:`.
 - Never propose a person for an item type or area with no signal for them.
 - A linked issue takes assignees through `gh issue edit`; a draft takes them only through the draft mutation in command-cookbook.md, and draft assignees are Unverified.
 
@@ -41,7 +42,7 @@ How to decide what is untriaged and what to propose. Value meanings and the ques
 
 ## Ask or leave blank
 
-- Ask when the top option scores under 60 or two options score within twenty points of each other.
+- Ask when the top option scores 40 to 59, or 40 or more with two options within twenty points of each other.
 - Propose without asking only when the top option scores 60 or more and leads the next by more than twenty points; show it as the proposal in the preview instead.
 - Leave a field blank and list it under `Open:` when no option reaches 40, the evidence is missing, or the question round limit is spent.
 - Under `--yes`, take the Recommended option for every asked field and list each assumption under `Open:`; a field with no Recommended option stays blank.

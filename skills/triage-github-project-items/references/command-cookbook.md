@@ -88,6 +88,7 @@ gh issue edit "$ISSUE_NUMBER" --repo "$REPO_OWNER/$REPO" --add-label "$LABEL"
 
 - A draft item has no repository, so `gh issue edit` cannot reach it. Setting assignees on a draft goes through the GraphQL mutation `updateProjectV2DraftIssue(input:{draftIssueId, assigneeIds})`. Source: schema; the input field names and whether a draft can carry assignees at all are Unverified, and this mutation is the only route.
 - Unverified: `draftIssueId` is the draft's own id (`content{... on DraftIssue{id}}` of the item, the same id `item-edit --title/--body` and the draft mutation take), not the item id; confirm on one draft before writing.
+- A draft's assignee is only a login the user names, validated per Variables. Read its node id for `assigneeIds` with `gh api "users/$LOGIN" --jq .node_id` before the mutation; no named login → leave it blank and list it under `Open:`.
 - A draft cannot carry labels or an issue type: propose converting it to an issue only as an `Open:` note, never do it unasked.
 
 ## Read back

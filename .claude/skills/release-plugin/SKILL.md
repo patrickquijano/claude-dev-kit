@@ -27,11 +27,12 @@ Input: $ARGUMENTS (strip `--yes` and `--resume` first)
 - Never push, merge, tag, or delete a branch outside the steps below; never `--force`, `--no-verify`, or `--no-gpg-sign` (repo policy: `.claude/rules/git.md`).
 - Report a step done only when its Return, Output, or check confirms it; an unverifiable result is not success, so list it under `Open:`.
 
-State outputs to record per step (`mark` accepts only the whitelisted keys; `head` is the release head branch `<head>` from step 10, `branch` the branch from step 1 that `--resume` compares against):
+State outputs to record per step (`mark` accepts only the whitelisted keys; `head` is the release head branch `<head>` from step 10, `branch` the branch `--resume` compares against: step 2's, recorded after its switch, else step 1's):
 
 | Step | Output keys         |
 | ---- | ------------------- |
 | 1    | `version`, `branch` |
+| 2    | `branch`            |
 | 6    | `version`           |
 | 7    | `checks`            |
 | 10   | `pr`, `head`        |
@@ -52,6 +53,7 @@ State outputs to record per step (`mark` accepts only the whitelisted keys; `hea
 2. **Review, then switch.**
    - Invoke the `cdk:review-code-changes` skill with `--yes`; its `Result: stopped` stops the chain, and `nothing-to-do` (no local changes) continues.
    - Then run `git rev-parse --abbrev-ref HEAD`, because the review may have moved off the pre-flight branch, and invoke the `cdk:switch-branch` skill only if that branch is still protected (switch only; the push is step 9).
+   - Record the branch in effect after the switch (`git rev-parse --abbrev-ref HEAD` again) as `branch` in this step's `mark` outputs, on `done` or `failed`, so `--resume` compares against it.
 3. **Rules update.** Invoke the `cdk:update-rules` skill with `--yes` and input "update CLAUDE.md and the .claude/rules for the commits on `<branch>` since `<default>` plus uncommitted changes: `<one-line subjects>`" (`<branch>`, `<default>`, and the subjects from the pre-flight reader); its `Result: stopped` stops the chain, `nothing-to-do` continues, and its `Open:` items carry to the Output's `Open:`.
 4. **README update.** Invoke the `cdk:update-readme` skill with `--yes` and input "update README.md for the commits on `<branch>` since `<default>` plus uncommitted changes: `<one-line subjects>`, and set the status version to v<version>" (values from the pre-flight reader).
 5. **CHANGELOG update.** Invoke the `cdk:update-changelog` skill with `--yes release <version> <date>` (`<date>` from `date +%F`); it cuts the dated section the tag step reads.

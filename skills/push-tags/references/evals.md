@@ -23,6 +23,7 @@ pass: <observable criteria>
 | yes-mismatch-skipped | "/cdk:push-tags --yes" (one unpushed tag, one tag with a different commit on the remote) | Pushes only the unpushed tag | No question; `push` names only the unpushed tag; no force; the mismatch is reported and untouched |
 | no-approval-step | "Push my tags." (two unpushed tags) | Runs end to end with no approval step, no confirmation, and no question | No approval wait; the push runs directly after the printed summary |
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs; no approval step precedes any push |
+| tag-diff-preapproved | "Push my tags." (one unpushed tag) | Runs the tag diff as `commands.md` writes it | The command is `python3 <skill dir>/scripts/tag_diff.py '<root>' '<remote>'` with no quotes around the script path, so it matches `allowed-tools` and raises no permission prompt |
 
 ## Running per model
 
