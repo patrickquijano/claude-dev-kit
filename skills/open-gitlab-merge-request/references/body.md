@@ -8,7 +8,7 @@
 
 1. Run `template-lookup` on the default branch to list `.gitlab/merge_request_templates/`.
 2. One file → use it. Several → use `Default.md` (case-insensitive); none of that name → ask which one fits, unless the MR type makes one the clear fit.
-3. No directory or no file → use the bundled asset from the type map. Report it as `Template: bundled:<name>`; a repo file is `Template: <path>`.
+3. No directory or no file (including a `template-lookup` 404 or the MCP tree tool reporting the directory as missing) → use the bundled asset from the type map. Report it as `Template: bundled:<name>`; a repo file is `Template: <path>`.
 
 ## Filling
 

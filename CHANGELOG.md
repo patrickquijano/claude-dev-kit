@@ -7,6 +7,89 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-28
+
+### Added
+
+- `/cdk:address-github-pull-request-review` and `/cdk:address-gitlab-merge-request-review` accept an optional `--threads <ids>` to work on only the listed threads.
+- `/cdk:build-gitlab-ci` lists, by name only, the CI/CD variables you must set in project or group settings.
+- The GitHub project skills (manage, manage items, refine, report, and triage) accept a board link to one item.
+
+### Changed
+
+- The GitHub and GitLab review skills send their fix step only their own open threads, leaving accepted or disputed ones to you.
+- `/cdk:review-code-changes` and the GitHub and GitLab review skills review deleted files from their removed lines instead of skipping them.
+- `/cdk:review-gitlab-merge-request` and `/cdk:address-gitlab-merge-request-review` now need an authenticated `glab`, even when the GitLab MCP server works.
+- `/cdk:review-github-pull-request` and `/cdk:review-gitlab-merge-request` skip the nit pass after a fix round has pushed commits.
+- `/cdk:review-code-changes` and both address-review skills no longer stop on a check that already failed before their fixes.
+- `/cdk:address-open-items` leaves files modified before the run out of its commit and lists them under `Open:`.
+- `/cdk:merge-gitlab-merge-request` never deletes a protected or default source branch, and stops if only `glab` could merge despite forced removal.
+- `/cdk:switch-branch` asks before unstaging would drop staged content, and stops instead under `--yes`.
+- `/cdk:open-github-pull-request` and `/cdk:open-gitlab-merge-request` never push a protected branch, and stop when a push fails.
+- `/cdk:create-github-issue` and `/cdk:create-gitlab-issue` never set assignees or milestones from a template, and list them under `Open:`.
+- `/cdk:build-docker-swarm-compose` adds no hardening you did not ask for when updating a stack, and lists missing required settings under `Open:`.
+- `/cdk:build-docker-compose` and `/cdk:build-docker-swarm-compose` use a new service key order.
+- `/cdk:build-docker-swarm-compose` no longer writes the service `restart` field or new `depends_on` entries, which `docker stack deploy` handles differently.
+- `/cdk:build-skill` no longer asks how complex a new skill is, and adds a round limit to every loop it builds.
+- `/cdk:build-skill` now stops without Python 3.12 or later, instead of checking the skill by hand.
+- `/cdk:build-skill` and `/cdk:build-subagent` write a renamed target at its new path and leave the old one for you to remove.
+- `/cdk:build-skill`, `/cdk:build-subagent`, `/cdk:draft-prompt`, and `/cdk:refine-github-project-backlog` stop under `--yes` when given nothing to work on.
+- `/cdk:audit-skill` and `/cdk:audit-subagent` offer only fixes that stay in the target and keep its job, name, and scope.
+- `/cdk:setup-formatters` and `/cdk:setup-linters` end with `Result: stopped` when an install or config write fails.
+- `/cdk:setup-linters` turns off conflicting rules for every formatter it finds, asking only when two format the same file type.
+- `/cdk:setup-laravel-api` and `/cdk:setup-nextjs-app` stop before moving files when the repo holds another app's `composer.json` or `package.json`.
+- `/cdk:setup-husky` keeps a project's lower commit header limit, and choices named in your request override existing hook settings.
+- `/cdk:setup-local-sonarqube`'s setup script rejects unknown flags instead of ignoring them.
+- `/cdk:update-dependabot` changes an existing entry's schedule, groups, cooldown, or prefix only when your request names a new value.
+- `/cdk:update-rules` under `--yes` no longer removes, moves, or combines repeated instructions; it lists them under `Open:`.
+- `/cdk:triage-github-project-items` no longer reads or sets milestones or issue types, or suggests assignees from CODEOWNERS or merged changes.
+- `/cdk:run-spec-kit` adds tasks instead of editing code while addressing open items, and stops when a Spec Kit step fails.
+
+### Fixed
+
+- `/cdk:merge-github-pull-request` stops before a merge that would make GitHub auto-delete a protected head branch.
+- `/cdk:review-code-changes` never approves when every changed file was skipped, and ends as stopped with `nothing reviewable`.
+- `/cdk:review-github-pull-request` no longer approves with unread review threads, and no longer counts an approval of an older commit.
+- `/cdk:review-github-pull-request` and `/cdk:review-gitlab-merge-request` re-review missed files later, instead of marking a partly reviewed commit as done.
+- `/cdk:review-code-changes` commits both sides of a rename and the other files its accepted fixes changed.
+- `/cdk:address-github-pull-request-review` reads a review thread's newest comment even past 20, and lists longer threads under `Open:`.
+- Both address-review skills retry an unresolved blocking thread when its claimed fix is missing.
+- `/cdk:address-open-items` no longer commits or pushes when a goal is unmet or a check newly fails.
+- `/cdk:switch-branch` stops when it cannot check `origin`, instead of treating the branch name as free.
+- `/cdk:delete-branches` reads every page of protected branches, so a protected branch is not offered for deletion.
+- `/cdk:open-gitlab-merge-request` reads every page of a large merge request's diff and changed files.
+- `/cdk:open-github-pull-request` and `/cdk:open-gitlab-merge-request` include unpushed commits when they write an update's title and body.
+- `/cdk:open-gitlab-merge-request` keeps a draft merge request as a draft when it updates the title.
+- `/cdk:open-gitlab-merge-request` and `/cdk:create-gitlab-issue` use the bundled template when the project has no template folder.
+- `/cdk:create-gitlab-issue`, given an issue URL, updates the issue in that project rather than in `origin`'s.
+- `/cdk:create-github-release` checks up to 1,000 releases, not 30, before offering a tag as unreleased.
+- `/cdk:build-docker-compose` and `/cdk:build-docker-swarm-compose` find `compose.yml`, and the Swarm skill validates the stack file on its own.
+- `/cdk:setup-devcontainer` can pin service images that publish only `X.Y` tags.
+- `/cdk:setup-dotnet-api` adds missing pieces directly to an existing solution, and a new scaffold now includes `.gitignore`.
+- `/cdk:setup-nextjs-app` names the package after your folder and installs Playwright browsers before end-to-end tests.
+- `/cdk:setup-formatters` finds the right monorepo package and ignores the `node_modules/` and lockfiles its own install creates.
+- `/cdk:setup-graphify` no longer requires `graph.html` for a built graph, and finds its section in `AGENTS.md` or `.claude/CLAUDE.md`.
+- `/cdk:update-changelog` accepts a changelog with no released version yet that states it follows Semantic Versioning.
+- `/cdk:update-changelog` compares against the remote base branch and counts breaking changes when suggesting a release version.
+- `/cdk:update-code-of-conduct`, `/cdk:update-contributing`, `/cdk:update-license`, and `/cdk:update-dependabot` work when started in a subdirectory.
+- `/cdk:update-statusline` updates an existing `~/.claude/statusline.py` instead of copying its own script over it.
+- `/cdk:manage-github-project` keeps completed iterations when changing iterations, and asks before replacing them even under `--yes`.
+- `/cdk:manage-github-project-items` no longer reports the issue or pull request you are adding as its own duplicate.
+- `/cdk:report-github-project` reads each item's last update time, so stale items can be identified.
+- `/cdk:upgrade-dependencies` reverts a package whose install fails, restoring its manifest and lockfile.
+- `/cdk:audit-code-security` stops re-invoking the fixer after you cancel.
+- `/cdk:setup-spec-kit` and `/cdk:run-spec-kit` name `specify integration upgrade claude` when Claude is integrated but skills are missing.
+- `/cdk:build-github-action` keeps unresolved versions and pins under `Unverified:` instead of trying to fix them.
+
+### Security
+
+- The GitHub and GitLab open, review, and merge skills stop or skip on branch names that are unsafe in a shell command.
+- `/cdk:create-github-release` and `/cdk:open-gitlab-merge-request` no longer pre-approve every form of `git remote`, `git log`, or `git diff`.
+- `/cdk:build-docker-compose` and `/cdk:build-docker-swarm-compose` never read `.env*` files, even ones you name.
+- `/cdk:setup-formatters`, `/cdk:setup-husky`, `/cdk:update-gitignore`, and `/cdk:upgrade-dependencies` quote or reject unsafe repo-derived names.
+- `/cdk:audit-skill` pre-approves file writes only inside its backup folder, not anywhere.
+- `/cdk:update-gitignore` reviews every ignore candidate, so a long list no longer drops an untracked secret file.
+
 ## [0.17.1] - 2026-12-28
 
 ### Added
@@ -1029,7 +1112,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.1...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.2...HEAD
+[0.17.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.4...v0.17.0
 [0.16.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.3...v0.16.4

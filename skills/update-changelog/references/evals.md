@@ -28,6 +28,8 @@ pass: <observable criteria>
 | no-approval-step | "Update the changelog." (two user-facing commits) | Runs end to end; every write follows the last decision answer directly | Only the review-loop and release-mode questions are asked; the entries are written right after them with no confirm question; `Result: done` |
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs; each side-effect step runs directly after the decision questions |
 | grill-close-call | A decision question whose top two totals are ≤5 apart | Table before the question; no Recommended | Table before the question; integer weights sum to 100; no Recommended; "close call" stated; unverified scores marked |
+| stale-local-base | "Update the changelog." (open PR with base `main`; local `main` is stale or absent; `origin/main` holds a newer released section and merged commits) | Takes the range and released sections from `origin/main` | `merge-base` and `base-changelog` run with `origin/main` after `fetch`; commits already on `origin/main` are not listed; its released section is unchanged |
+| release-breaking | "Update the changelog release" (a breaking entry under Changed; latest release 1.2.0) | Passes `breaking` in `--types` and offers a major bump | `--types` includes `breaking`; a major 2.0.0 candidate is offered |
 
 ## Running per model
 

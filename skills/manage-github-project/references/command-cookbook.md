@@ -43,7 +43,7 @@ fragment P on ProjectV2{
   fields(first:100){ nodes{
     ... on ProjectV2FieldCommon{ id name dataType }
     ... on ProjectV2SingleSelectField{ options{ id name color description } }
-    ... on ProjectV2IterationField{ configuration{ duration startDay iterations{ id title startDate duration } } }
+    ... on ProjectV2IterationField{ configuration{ duration startDay iterations{ id title startDate duration } completedIterations{ id title startDate duration } } }
   } }
   views(first:50){ nodes{ id name layout filter } }
 }' -f login="$OWNER" -F number="$NUMBER"
@@ -108,7 +108,7 @@ gh api graphql -f query='mutation($projectId:ID!,$name:String!){
 }' -f projectId="$PROJECTID" -f name="$NAME"
 ```
 
-Whether `createProjectV2Field` takes iteration settings at create is Unverified; iterations are changed with `updateProjectV2Field` and its `iterationConfiguration` (`duration`, `startDate`, `iterations[{id,title,startDate,duration}]`, SCHEMA). Resend every existing iteration with its `id`, as with options.
+Whether `createProjectV2Field` takes iteration settings at create is Unverified; iterations are changed with `updateProjectV2Field` and its `iterationConfiguration` (`duration`, `startDate`, `iterations[{id,title,startDate,duration}]`, SCHEMA), which replaces the whole list. Past iterations are read from `completedIterations`, apart from `iterations`, so resend both lists (`iterations` and `completedIterations`), every entry with its `id`, in `iterationConfiguration.iterations`. The top-level `startDate` and `duration` are required (SCHEMA): take `duration` from the read, and for `startDate` send the earliest `startDate` in the resent list (Unverified), because the read returns only `startDay`, a weekday number; show both in the preview. Send the request as a JSON body built with `jq`, as under Single-select options (`jq` absent → `Stopped: 4: missing jq` and no iteration change). Show the full before and after in the preview. Read back and check every earlier iteration id still exists in either list.
 
 ## Views
 

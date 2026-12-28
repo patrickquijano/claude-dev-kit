@@ -191,6 +191,19 @@ class TestAddressSkillsDelegateFixesToImplementSpec:
         assert minor_fixable, "--nits-only flag, rule, or minor-fixable triage missing"
 
     @pytest.mark.parametrize("skill", SKILLS)
+    def test_nits_only_lists_an_ambiguous_item_under_open_not_skipped(self, skill):
+        # Arrange
+        triage = section(flow_of(skill), "Triage")
+        # Act
+        found = re.search(
+            r"^- `--nits-only`: [^\n]*listed under `Skipped:` \(except an ambiguous one, listed under `Open:`\)",
+            triage,
+            re.MULTILINE,
+        )
+        # Assert
+        assert found, "ambiguous item exception missing from the --nits-only rule"
+
+    @pytest.mark.parametrize("skill", SKILLS)
     def test_flow_md_triage_reads_severity_and_marks_legacy_labels_inferred(self, skill):
         # Arrange
         triage = section(flow_of(skill), "Triage")
@@ -391,3 +404,34 @@ class TestAddressGitlabMergeRequestReviewChangedFiles:
         # Assert
         assert named, "mr-files missing from Spec or commands.md"
         assert defined, "mr-files missing from Spec or commands.md"
+
+
+THREAD_ID_PATTERN = {
+    "address-github-pull-request-review": "`[A-Za-z0-9_=-]{1,200}`",
+    "address-gitlab-merge-request-review": "`[0-9a-f]{40}`",
+}
+
+
+class TestAddressSkillsThreadsFlag:
+    @pytest.mark.parametrize("skill", SKILLS)
+    def test_takes_a_threads_list_and_skips_everything_else(self, skill):
+        # Arrange
+        text = read(skill, "SKILL.md")
+        # Act
+        hint = re.search(r"^argument-hint:.*\[--threads <ids>\]", text, re.MULTILINE)
+        rule = re.search(r"^- `--threads <ids>`: works only on .*review-body items, and failing ", text, re.MULTILINE)
+        identify = section(flow_of(skill), "Identify")
+        # Assert
+        assert hint, "--threads missing from argument-hint"
+        assert rule, "--threads rule missing"
+        assert "collect no review-body item and no failing" in identify
+
+    @pytest.mark.parametrize("skill", SKILLS)
+    def test_checks_every_id_against_a_fixed_pattern_before_use(self, skill):
+        # Arrange
+        text = section(flow_of(skill), "Input")
+        # Act
+        pattern = THREAD_ID_PATTERN[skill]
+        # Assert
+        assert pattern in text
+        assert "`Stopped: 0: invalid thread id`" in text

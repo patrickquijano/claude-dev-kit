@@ -10,13 +10,13 @@
 | `default-branch` | — | `git symbolic-ref --short refs/remotes/origin/HEAD` | Template branch: output minus `origin/`; failure → ask |
 | `project-get` | `mcp__plugin_gitlab_gitlab__get_project` | — | MCP host check (`gitlab-mapping.md`) |
 | `issue-get` | `mcp__plugin_gitlab_gitlab__get_work_item` (`url` or `project_id` + `iid`) | `glab issue view <iid> -R <url> -F json` | Current title, description, labels, type, state |
-| `issue-search` | `mcp__plugin_gitlab_gitlab__list_work_items` (`search`, `state: opened`, `types: [ISSUE]`) | `glab issue list -R <url> --search '<query>' --in title -O json` | Open duplicates before a create |
+| `issue-search` | `mcp__plugin_gitlab_gitlab__list_work_items` (`search`, `state: opened`, `types: [ISSUE]`) | `glab issue list -R <url> --search '<query>' --in title -O json` | Open duplicates before a create; `<query>` is title words made of letters, digits, and spaces only |
 | `current-user` | `mcp__plugin_gitlab_gitlab__get_user` (`me: true`) | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> user` | Authenticated username (`username`); the owner check of a duplicate under `--yes` |
 | `template-lookup` | `mcp__plugin_gitlab_gitlab__list_repository_tree` + `mcp__plugin_gitlab_gitlab__get_repository_file` (default branch) | `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> 'projects/<enc>/repository/tree?path=.gitlab/issue_templates&ref=<default>&per_page=100'`, then `python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py <host> 'projects/<enc>/repository/files/<enc-file>/raw?ref=<default>'` | List the template directory, then read one file (`<enc-file>` = URL-encoded path) |
 | `label-list` | `mcp__plugin_gitlab_gitlab__search_labels` (`full_path`, `is_project`) | `glab label list -R <url> -F json -P 100` | The project's own label set |
 | `work-item-types` | `mcp__plugin_gitlab_gitlab__get_work_item_types` | — | Valid types; no route → `Issue` |
 | `label-create` | — | `glab label create -R <url> -n '<label>'` | Write, asked: create a missing label (`glab` only) |
-| `create` | `mcp__plugin_gitlab_gitlab__save_work_item` (no `work_item_iid`; `type_name`, `title`, `description`, `labels`) | `glab issue create -R <url> -t '<title>' --description-file <file> [-l '<label>']... -y` | Write: open the issue; always type `Issue`, a requested other type goes under `Open:` |
+| `create` | `mcp__plugin_gitlab_gitlab__save_work_item` (no `work_item_iid`; `type_name`, `title`, `description`, `labels`) | `glab issue create -R <url> -t '<title>' --description-file <file> [-l '<label>']... -y` | Write: open the issue; on `glab`: always type `Issue`, a requested other type goes under `Open:` |
 | `update` | `mcp__plugin_gitlab_gitlab__save_work_item` (with `work_item_iid`; `add_labels`, `remove_labels`) | `glab issue update <iid> -R <url> -t '<title>' --description-file <file> [-l '<label>']... [-u '<label>']...` | Write: replace title and description, change labels; the type is unchanged, a requested type change goes under `Open:` |
 
 Step 1 records, per operation, whether it runs on MCP or `glab`. `Tool:` reports `mcp`, `glab`, or `mcp+glab:<ops on glab>`.

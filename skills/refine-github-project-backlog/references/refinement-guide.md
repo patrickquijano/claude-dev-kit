@@ -70,7 +70,7 @@ Estimates are never invented. When the item looks big but none of these can be s
 - Cut along: a workflow step, a user role, a data variation, a happy path versus an edge case, a first simple rule versus a later rule set.
 - Do not cut along: technical layers, "frontend and backend", "design then build", "code then tests".
 - Each part gets its own title (verb plus object, at most 60 characters), its own type, and its own criteria taken from the original; every original criterion lands in exactly one part, and none is dropped.
-- The original keeps the umbrella outcome or the first slice; say which in the preview. Parts link back to the original in their body.
+- The original keeps the umbrella outcome, so skipping the splits drops no criterion; say so in the preview. Parts link back to the original in their body.
 - Two parts at least, five at most; more than five means the original is a theme, so report it as such and ask which slice to refine first.
 
 ## Worked example
@@ -107,7 +107,7 @@ In: one CSV file for the invoices the user can see, with a header row. Out: othe
 - [ ] An account with no invoices downloads a file with the header row only
 ```
 
-What the preview shows: the original item is rewritten as part 1 (title, body); parts 2 to 4 are listed as proposals and are not created until the user confirms that list.
+What the preview shows: the original item keeps the umbrella outcome (title, body); parts 1 to 4 are listed as proposals and are not created until the user confirms that list.
 
 ## Edge cases
 

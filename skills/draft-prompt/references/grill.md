@@ -1,6 +1,6 @@
 # Grill
 
-Read when a decision question is about to be asked.
+Read when a decision question is about to be asked or scored.
 
 ## Contents
 
@@ -17,9 +17,9 @@ Print before each question; options in alphabetical order.
 
 ## Weights
 
-- 3–6 criteria taken from the user's stated goals, never from a preferred option.
+- 3–6 criteria: the location question's fixed ones (`sources.md`) as given, otherwise from the user's stated goals; never from a preferred option.
 - Integer weights summing to 100, fixed and printed before any option is scored.
-- No stated goals → ask for them first.
+- Other questions with no stated goals → ask nothing extra; use the suggested default in `sources.md`.
 
 ## Anchors
 

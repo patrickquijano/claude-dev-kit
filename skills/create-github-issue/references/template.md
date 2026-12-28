@@ -23,9 +23,10 @@ A Markdown template needs `name:` and `about:` frontmatter; an issue form needs 
 
 ## Filling a Markdown template
 
-- Drop the frontmatter from the body; its `title:` is a title hint, its `labels:` and `assignees:` are candidates (see Labels).
+- Drop the frontmatter from the body; its `title:` is a title hint and its `labels:` are candidates (see Labels). The skill never sets `assignees:` or `milestone:`: a non-empty value goes under `Open:` as not set, an empty one (`''`, `[]`, or blank) adds nothing.
 - Keep headings, order, and checkboxes; fill every section from cited sources. Strip `<!-- -->` instruction comments after using them.
 - Never invent steps, versions, logs, or numbers. A value comes from the user, the conversation, the repo, or the existing issue; otherwise ask. Tick a box only when a source proves it.
+- A Markdown template has no required markers: under `--yes`, its first section is required; any other section with no source is `N/A` and listed under `Open:`.
 - An example placeholder (`'...'`, `[...]`) is replaced or removed, never left.
 
 ## Filling an issue form
@@ -36,7 +37,7 @@ The docs do not state the submission format, so this layout is the skill's own c
 - `markdown` elements are skipped (not submitted).
 - `validations.required: true` → required field: missing → ask, and under `--yes` stop. Optional and missing → `N/A` under `--yes`, else ask.
 - A `dropdown` or `checkboxes` answer uses only the listed options.
-- The form's `labels`, `assignees`, `type`, and `title` are candidates and a title hint.
+- The form's `labels` and `type` are candidates and its `title` is a title hint. The skill never sets its `assignees` or `milestone`: a non-empty value goes under `Open:` as not set, an empty one (`''`, `[]`, or blank) adds nothing.
 
 ## Update merge
 

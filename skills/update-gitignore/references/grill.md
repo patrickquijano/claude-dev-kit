@@ -19,7 +19,7 @@ Print before each question; options in alphabetical order.
 
 - 3–6 criteria taken from the user's stated goals, never from a preferred option.
 - Integer weights summing to 100, fixed and printed before any option is scored.
-- No stated goals → ask for them first.
+- No stated goals → take criteria from the request and the analyst's facts; never spend a question on goals.
 
 ## Anchors
 
@@ -39,7 +39,7 @@ State one line per criterion for what 1, 3, and 5 mean. Every score cites a sour
 
 ## Recommend
 
-- Mark Recommended only on the highest total.
+- Step 4 of `SKILL.md` names the option to mark Recommended.
 - Top two ≤5 points apart → mark none and say "close call".
 - The lead depends on unverified scores → say so.
 

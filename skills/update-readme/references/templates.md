@@ -72,7 +72,7 @@ Web app: `Getting started` stands for Install. Documentation repo: `Development`
 1. Sum each type's signal points. Keep types with points above 0, the top 4 at most.
 2. Percent = 100 × type points ÷ sum of kept points, rounded by largest remainder so the total is exactly 100. Equal remainders go to the type earlier in `## Types`.
 3. The highest percent is Recommended. Fewer than 2 kept types → offer that type plus `minimal`, 70/30.
-4. All zero → offer `minimal` plus the partial matches, and list the signals found.
+4. All zero → offer `minimal` (70, Recommended) and `CLI` (30), and say no signal matched.
 
 ## Justifications
 

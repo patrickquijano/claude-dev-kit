@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 """
 
 
+UNRELEASED_ONLY = f"{GOOD.split('## [1.1.0]')[0]}[unreleased]: {REPO}/compare/HEAD...HEAD\n"
+
+
 def codes(text):
     return [f["code"] for f in mod.check_changelog(text)]
 
@@ -67,6 +70,27 @@ class TestCheckChangelog:
         result = mod.check_changelog(text)
         # Assert
         assert result == []
+
+    def test_accepts_an_unreleased_only_file_with_the_semver_line(self):
+        # Arrange
+        text = UNRELEASED_ONLY
+        # Act
+        result = mod.check_changelog(text)
+        # Assert
+        assert result == []
+
+    @pytest.mark.parametrize(
+        ("old", "new"),
+        [(SEMVER_LINE, ""), ("/en/1.1.0/),", "/en/1.1.0/).")],
+        ids=["comma-without-semver-line", "period-with-semver-line"],
+    )
+    def test_flags_a_mixed_header_form_in_an_unreleased_only_file(self, old, new):
+        # Arrange
+        text = UNRELEASED_ONLY.replace(old, new)
+        # Act
+        result = codes(text)
+        # Assert
+        assert "header" in result
 
     def test_flags_a_missing_semver_line_in_a_semver_project(self):
         # Arrange

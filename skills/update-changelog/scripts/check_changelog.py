@@ -125,8 +125,10 @@ def check_changelog(text: str) -> list[dict[str, Any]]:
     close_entry()
 
     # Header: exact title and intro, then the KaC line ending `,` with the SemVer line, or `.` without it.
-    semver = any(VERSION.fullmatch(h["label"]) for h in headings)
+    # With no version heading the file cannot show whether the project uses SemVer, so its own form decides.
     header: list[str | None] = [*lines[:6], *([None] * max(0, 6 - len(lines)))]
+    versions = [h for h in headings if h["label"].lower() != "unreleased"]
+    semver = any(VERSION.fullmatch(h["label"]) for h in versions) if versions else header[4] == f"{KAC},"
     if header[0] != TITLE:
         out.append(_finding("header", 1, f'first line must be "{TITLE}"'))
     if header[2] != INTRO:
@@ -145,7 +147,6 @@ def check_changelog(text: str) -> list[dict[str, Any]]:
         out.append(_finding("unreleased-first", line, "`## [Unreleased]` must be the first section"))
     elif headings[0]["label"] != "Unreleased" or headings[0]["tail"].strip():
         out.append(_finding("unreleased-heading", headings[0]["line"], "heading must be exactly `## [Unreleased]`"))
-    versions = [h for h in headings if h["label"].lower() != "unreleased"]
     for h in versions:
         if not VERSION.fullmatch(h["label"]):
             out.append(_finding("invalid-semver", h["line"], f'"{h["label"]}" is not a SemVer version'))

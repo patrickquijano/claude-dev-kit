@@ -3,7 +3,7 @@ name: setup-spec-kit
 description: Installs GitHub Spec Kit if missing, initializes the project with its assess and bug extensions, and updates ignore files. Use only when the user explicitly asks to set up Spec Kit. Not for running the Spec Kit cycle.
 argument-hint: '[--yes]'
 compatibility: Claude Code only. Uses CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
-allowed-tools: Bash(command -v specify) Bash(command -v uv) Bash(specify --version) Bash(specify extension list *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan_extensions.py *) Bash(git rev-parse --is-inside-work-tree)
+allowed-tools: Bash(command -v specify) Bash(command -v uv) Bash(specify --version) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan_extensions.py *) Bash(git rev-parse --is-inside-work-tree)
 ---
 
 # Setup Spec Kit
@@ -22,7 +22,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Edit only linter and formatter configs that already exist; never create a config for a tool the project does not use. Only `.gitignore` may be created (step 4).
 - Extensions and priorities (lower number wins): `agent-context` 10, `assess` 20, `bug` 30. `agent-context` manages the CLAUDE.md context section, so it outranks the workflow extensions.
 - Required skill dirs: `${CLAUDE_SKILL_DIR}/references/required-skills.md`.
-- Caps: `extension-add` or `extension-set-priority` runs once per extension, no retries; one reinstall per extension whose skill dirs are missing; one retry pass over skipped ignore edits (step 6).
+- Caps: `extension-add` or `extension-set-priority` runs once per extension, no retries; one reinstall per extension whose skill dirs are missing; one retry pass over errored ignore edits (step 6).
 - Not pre-approved on purpose: `install-specify`, `integration-install`, `init-here`, `extension-add`, `extension-set-priority`, and `extension-reinstall` write to the project or the machine, so the permission prompt is the second guard.
 - Plan once, before the first write: from the read-only state checks (`has-specify`, `.specify/` and the required skill dirs, `inside-work-tree`, and `plan-extensions` when the CLI exists) print each effect that will run (CLI install, init, each extension add or priority change, the `.gitignore` and ignore-file edits), then continue with no wait. No CLI yet, or no `.specify/` (plan-extensions not run or `ok: false`) → the three extensions are listed as to add.
 - No-ask rule: AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → install and write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`, planned work under `Open:`. Only `--yes` takes the Recommended option.
@@ -32,13 +32,13 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 ## Workflow
 
-1. **CLI.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Print the plan (Rules). `has-specify` succeeds → skip, else run `install-specify`; record `version`. Missing uv or failed install: `${CLAUDE_SKILL_DIR}/references/cli.md`.
-2. **Init.** Skip when `.specify/` and every core skill dir (extension dirs are step 3's) exist; else run `integration-install` or `init-here`. A non-empty project with speckit files it did not create stops. Cases and failures: `${CLAUDE_SKILL_DIR}/references/init.md`.
+1. **CLI.** `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Print the plan (Rules). `has-specify` succeeds → skip, else follow `${CLAUDE_SKILL_DIR}/references/cli.md`; record `version`.
+2. **Init.** Skip when `.specify/` and every core skill dir (extension dirs are step 3's) exist; else run `integration-install` or `init-here`. With no `.specify/`, stop when speckit files that this skill did not create exist. Cases and failures: `${CLAUDE_SKILL_DIR}/references/init.md`.
 3. **Extensions.** Run `plan-extensions`; per `extensions.adds` run `extension-add`, per `priorityFixes` run `extension-set-priority`. Then re-run `plan-extensions` and read `skills.missing` from it for the missing required skill dirs. Failures, missing dirs, and `ok: false`: `${CLAUDE_SKILL_DIR}/references/extensions.md`.
 4. **Git ignore.** Append the `gitignore.missing` lines from step 3's plan to root `.gitignore`. No `.gitignore` → create it only when `inside-work-tree` prints `true`; else skip. Leave `.specify/.gitignore` alone; `specify init` manages it.
 5. **Lint and format ignores.** Spec Kit overwrites generated files on upgrade, so linting them is noise. Add `.specify/` and `.claude/skills/speckit-*/` to each existing config in that tool's syntax; keep `specs/` linted. Forms per tool: `${CLAUDE_SKILL_DIR}/references/ignores.md`.
-6. **Fix leftovers.** Retry each skipped ignore edit once, only for files this skill writes. A failed CLI install or missing skill dir is only reported with its recommended command.
-7. **Report.** Print the Output. Tell the user that `.specify/assessments/` and `.specify/bugs/`, where the assess and bug extensions write, are committed with the work unless added to `.gitignore`.
+6. **Fix leftovers.** Retry once each ignore edit that failed with a tool error, never a denied one or one `ignores.md` says to skip, only for files this skill writes. A failed CLI install or missing skill dir is only reported with its recommended command.
+7. **Report.** Print the Output: `Result: stopped` on a stop, which outranks the other two; `nothing-to-do` when no install, init, extension change, or ignore edit ran (`Init: skipped` does not count as an init); else `done`. Tell the user that `.specify/assessments/` and `.specify/bugs/`, where the assess and bug extensions write, are committed with the work unless added to `.gitignore`.
 
 ## Files
 
@@ -54,12 +54,12 @@ Input: $ARGUMENTS (strip `--yes` first)
 ## Output
 
 ```text
-specify-cli: installed <version> | present <version>
-Init: done | Claude integration added | skipped (already initialized)
-Extensions: agent-context <added|priority N→10|ok|failed>, assess <…>, bug <…>
-Git ignore: <n> lines added to .gitignore | up to date | skipped (not a git repo) | skipped (plan failed)
-Lint/format ignores: <file: added paths>, … | skipped <file: reason> | none found
-Required skills: all present | missing <dirs> | skipped (plan failed)
+specify-cli: installed <version> | present <version> | failed | not run
+Init: done | Claude integration added | skipped (already initialized) | failed | not run
+Extensions: agent-context <added|priority N→10|ok|failed>, assess <…>, bug <…> | skipped (plan failed) | not run
+Git ignore: <n> lines added to .gitignore | up to date | skipped (not a git repo) | skipped (plan failed) | not run
+Lint/format ignores: <file: added paths>, … | skipped <file: reason> | up to date | none found | not run
+Required skills: all present | missing <dirs> | skipped (plan failed) | not run
 Open: <item: reason; recommended fix>, … | none | not run (stopped, nothing recorded)
 Next: run the Spec Kit workflow on a feature | none
 Result: done | nothing-to-do | stopped

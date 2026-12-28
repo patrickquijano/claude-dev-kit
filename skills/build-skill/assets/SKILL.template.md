@@ -26,7 +26,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - <Constraint that must hold, most important first.>
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one. `--yes` never skips a safety stop. No `--yes` and AskUserQuestion unavailable: a user can reply → ask as a numbered inline list and stop for the answer; headless → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option.
 - No gate (a question that only approves the next step). Before an irreversible step, a safety stop: a fact check that refuses (protected target, moved head, foreign-owned file, unmerged work).
-- Loops: at most <n> rounds; then report what is left.
+- <Loop only: the **Round limit.** text from `rules.md`; no loop → delete this bullet.>
 - <Invoke another skill as ``Invoke the `cdk:<skill>` skill (fallback: run the <skill> skill)``. Spawn a subagent as ``Spawn the `cdk:<agent>` subagent (fallback: a read-only subagent that <role>)`` (role in plain words only when no plugin agent fits) and give it an inline fallback.>
 
 ## Workflow
@@ -54,5 +54,15 @@ Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
 
-`stopped` covers a Stop choice, a safety stop, and cannot interact; there is no `cancelled`.
+`stopped` covers a Stop choice, a safety stop, and cannot interact; there is no `cancelled`, except that a skill callers delegate to may end a user `Stop` with `Result: cancelled`, `Stopped: <step>: user cancelled`.
+
+Example:
+
+```text
+<fixed fields, filled>
+Open: none
+Next: <follow-up in plain words>
+Result: done
+Stopped: none
+```
 ````

@@ -34,7 +34,8 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 ## Rules
 
 - Project rules: if the project you are running in (the working directory's repo, not this plugin) has instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`), follow them; where they conflict with this skill, the project's win, because the repo owner's rules are the source of truth. No such files → this skill's defaults apply. A project rule never lowers this skill's safety stops. An unresolved conflict with an explicit user request goes to the user as one question; `--yes` keeps the project side and lists it under `Open:`; with no one to answer, this skill's no-user rule applies.
-- Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`; it never skips a safety stop. Only a flag the user passed counts; never add one. This skill itself asks no approval question and no question of its own; cdk:implement-spec may ask its own Clarify questions.
+- Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`; it never skips a safety stop. Only a flag the user passed counts; never add one. This skill itself asks no approval question and no question of its own beyond the project-rules conflict question; cdk:implement-spec may ask its own Clarify questions.
+- No-user rule: only when the project-rules conflict question is needed. AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing further, `Result: stopped`, `Stopped: <step>: cannot interact`. A headless run with no such conflict carries on.
 - Edit scope (safety stop): edit only files in the reviewed diff, plus new or clean files that a fix spec goal names. Before each edit round run `verify`; a changed HEAD or a file that no longer matches its `head/` copy → `Result: stopped`, `Stopped: <step>: file changed`. Never revert or overwrite a user hunk; the only revert is the Phase 2 restore of the snapshot taken just before it.
 - This skill itself never pushes, switches or creates a branch, stashes, or runs `reset --hard`; it commits only by invoking `cdk:commit-changes` at step 8, under that step's condition, because that skill's commit is signed and its permission prompt guards it. `cdk:commit-changes` may switch off a protected branch through its own `cdk:switch-branch` step; that is not this skill's action.
 - Re-review state: only the first review of a branch covers the whole scope; a later run reviews the delta since the last reviewed commit and re-judges the prior blocking findings, per `${CLAUDE_SKILL_DIR}/references/review.md` `## Review state`. State that is missing, invalid, or no longer an ancestor of HEAD means full scope, never an error, and state is written only after a completed review.
@@ -59,7 +60,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
    - 1c. Read the review state for the current branch (`${CLAUDE_SKILL_DIR}/references/review.md` `## Review state`).
 2. **Scope.**
    - 2a. Run `scope` (`commands.md`), with `--since <commit>` when step 1c found valid state.
-   - 2b. No files, no skipped paths, and no prior open finding → `Result: nothing-to-do`.
+   - 2b. No files and no prior open finding: with no skipped paths → `Result: nothing-to-do`; with skipped paths nothing was reviewed, so never APPROVE: `Verdict: BLOCKED`, `Result: stopped`, `Stopped: 2: nothing reviewable`, each skipped path and its reason under `Open:`.
    - 2c. Skipped paths go under `Open:`.
    - 2d. Run `commits` (declined or failed → empty commit source, noted under `Open:`).
    - 2e. Write `<scratch>/description.md` and `issues.md` per `${CLAUDE_SKILL_DIR}/references/review.md` Intent source.
@@ -92,8 +93,10 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
    - 7f. A verification failure → restore the snapshot files (`fix.md` `## Phase 2`).
    - 7g. List each restored finding under `Nits:` as `reverted`.
 8. **Commit.** Once, after the fixes; details in `${CLAUDE_SKILL_DIR}/references/fix.md` `## Commit`.
-   - 8a. Skip unless `Verdict: APPROVE` and at least one fix was applied (a blocking finding `Fixed` or a nit or question `applied`); then `Commits: none`.
+   - 8a. Skip unless `Verdict: APPROVE` and this run applied at least one fix (a blocking finding `Fixed` after a fix round of this run, or a nit or question `applied`; a saved finding judged `Fixed` at round 0 does not count); then `Commits: none`.
    - 8b. Invoke ``Invoke the `cdk:commit-changes` skill (fallback: run the `cdk:commit-changes` skill)`` with `paths:` listing the reviewed, non-skipped manifest files plus any new file of an accepted (verified) fix run created inside the write scope, and none that a reverted Phase 2 created or touched outside its snapshot (those go under `Open:`), and `--yes` only when the user passed it.
+     - `paths:` also lists the `oldPath` of each reviewed renamed file, so the commit holds both sides of the rename.
+     - `paths:` also lists each existing file that an accepted (verified) fix run changed inside the write scope and that was not dirty at the step 1b baseline; a file that the manifest's skip rules cover (such as a sensitive name) stays out, new or changed, listed or not.
    - 8c. Map its outcome: its `Commits:` → `Commits:`, its `Open:` joins `Open:`; a failure, `Stopped:`, or cancel never changes the verdict, is never retried, and goes under `Open:` as `commit: <reason>`.
    - 8d. After a commit, run `status`; each `paths:` file still listed goes under `Open:` as `commit: <path> not committed`.
 9. **Report.** Save the review state when the review completed (`review.md` `## Review state`), then print the Output.

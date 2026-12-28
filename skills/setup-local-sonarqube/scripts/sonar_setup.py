@@ -33,7 +33,8 @@ from typing import Any, NoReturn
 LABEL = "sonar-setup"
 USAGE = (
     "usage: sonar_setup.py detect --root <dir> [--stack <maven|gradle>] | tags [--stack <cli|maven|gradle>] "
-    "[--jdk <n>] | compose --root <dir> [--stack <maven|gradle>] [--force] | configure --root <dir>"
+    "[--jdk <n>] | compose --root <dir> [--stack <maven|gradle>] [--force] | "
+    "configure --root <dir> [--stack <maven|gradle>]"
 )
 # An LTS the scanner runs on that compiles older releases via --release.
 DEFAULT_JDK = 21
@@ -975,7 +976,7 @@ def _empty_result() -> Result:
     }
 
 
-def configure(root: str | None = None, deps: Deps | None = None) -> Result:
+def configure(root: str | None = None, deps: Deps | None = None, *, stack: str | None = None) -> Result:
     """Configure the running server (admin password, project, analysis token) and write `.env.sonar`; no secrets."""
     if not root:
         raise ValueError("--root is required")
@@ -989,7 +990,7 @@ def configure(root: str | None = None, deps: Deps | None = None) -> Result:
         return {**_empty_result(), "stop": f"{ENV_FILE} not created by this skill"}
     env = _parse_env(existing)
     port = _published_port(d, directory)
-    det = detect(directory, None, d)
+    det = detect(directory, stack, d)
     result = {**_empty_result(), "url": f"http://localhost:{port}"}
     base = f"http://127.0.0.1:{port}"
 
@@ -1086,7 +1087,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "detect": ["--root", "--stack"],
         "tags": ["--stack", "--jdk"],
         "compose": ["--root", "--stack"],
-        "configure": ["--root"],
+        "configure": ["--root", "--stack"],
     }.items():
         sub = subs.add_parser(name, allow_abbrev=False, add_help=False)
         for flag in flags:
@@ -1100,7 +1101,7 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     """CLI body; return the exit code."""
     d = deps or Deps()
     try:
-        args, _ = _build_parser().parse_known_args(argv)
+        args = _build_parser().parse_args(argv)
     except UsageError:
         args = None
     if args is None or args.sub is None:
@@ -1113,7 +1114,7 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     elif args.sub == "compose":
         d.log(_json(compose(args.root, args.stack, args.force, d)))
     else:
-        d.log(_json(configure(args.root, d)))
+        d.log(_json(configure(args.root, d, stack=args.stack)))
     return 0
 
 

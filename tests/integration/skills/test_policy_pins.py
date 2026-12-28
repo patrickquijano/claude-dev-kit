@@ -360,3 +360,282 @@ class TestPluginShipsNoHooks:
         assert blocks, f"nothing matches {pattern}"
         assert [name for name, block in blocks.items() if block is None] == []
         assert [name for name, block in blocks.items() if re.search(r"^hooks:", block.group(1), re.MULTILINE)] == []
+
+
+def eval_case(skill, case_id):
+    """The table row or `id:` block of one eval case, else an empty string."""
+    name = re.escape(case_id)
+    pattern = rf"^(?:\| {name} \|.*|id: {name}\n(?:.+\n)+)"
+    match = re.search(pattern, read("skills", skill, "references", "evals.md"), re.MULTILINE)
+    return match.group(0) if match else ""
+
+
+RULE_PINS = {
+    "compose-major-only-tag-listing": (
+        "skills/build-docker-compose/references/practices.md",
+        "name=<requested version>` (the request is a `major` or `major.minor`; none → omit `name=`)",
+    ),
+    "compose-major-only-tag-filter": (
+        "skills/build-docker-compose/references/practices.md",
+        "keep only tags whose leading version parts equal it (`16` keeps `16.x`, never `1.16`)",
+    ),
+    "compose-major-only-brief": (
+        "skills/build-docker-compose/references/flow.md",
+        "requested `major` or `major.minor`, or none",
+    ),
+    "swarm-finds-compose-yml": (
+        "skills/build-docker-swarm-compose/references/flow.md",
+        "`compose.yaml`, `compose.yml`, `compose.*.yaml`",
+    ),
+    "swarm-keeps-compose-yml-plain": (
+        "skills/build-docker-swarm-compose/references/flow.md",
+        "`docker-compose.yaml`, `compose.yml`, or `compose.yaml`) is read only for service facts",
+    ),
+    "repo-analyzer-gitignore-candidates-uncut": (
+        "agents/repo-analyzer.md",
+        "For kind `gitignore`, `Candidates:` stays full",
+    ),
+    "repo-analyzer-audited-lists-uncut": (
+        "agents/repo-analyzer.md",
+        "The `Instructions:` and `Tracked but ignored:` lists stay full",
+    ),
+    "version-resolver-takes-version-none": (
+        "agents/version-resolver.md",
+        "A requested version of none is not a missing input: omit `name=` from the tag listing.",
+    ),
+    "gitlab-target-name-rule": (
+        "skills/open-gitlab-merge-request/SKILL.md",
+        (
+            "a target name that fails the step 2 branch-name rule → `Result: stopped`, "
+            "`Stopped: 4: unsafe target branch name`"
+        ),
+    ),
+    "github-pr-rejects-leading-plus": (
+        "skills/open-github-pull-request/SKILL.md",
+        "and not start with `-` or `+`",
+    ),
+    "gitlab-mr-rejects-leading-plus": (
+        "skills/open-gitlab-merge-request/SKILL.md",
+        "and not start with `-` or `+`",
+    ),
+    "delete-branches-skips-plus-upstream": (
+        "skills/delete-branches/SKILL.md",
+        "An upstream branch that starts with `+` → skip that branch's update too",
+    ),
+    "formatters-path-allowlist": (
+        "skills/setup-formatters/references/flow.md",
+        (
+            "goes into a command only when it matches `^[A-Za-z0-9._/@+()\\[\\] -]+$` and does not start with `-`, "
+            "and each one is single-quoted"
+        ),
+    ),
+    "check-ignore-command-quotes-paths": (
+        "skills/update-gitignore/references/commands.md",
+        "| `check-ignore` | `git check-ignore -v '<path>'...` |",
+    ),
+    "check-ignore-escapes-quotes": (
+        "skills/update-gitignore/references/commands.md",
+        r"never a leading `/` pattern; single-quote each path, with each embedded `'` escaped as `'\''`",
+    ),
+    "tool-check-quotes-path": (
+        "skills/upgrade-dependencies/references/commands.md",
+        "`command -v '<executable path or name>'`",
+    ),
+    "tool-check-skips-unsafe-path": (
+        "skills/upgrade-dependencies/references/commands.md",
+        "a project path holding `'` or a newline is unsafe: run no command with it",
+    ),
+    "resolver-brief-quotes-python": (
+        "skills/upgrade-dependencies/references/spawns.md",
+        "a python path as `'<python>' -m pip`",
+    ),
+    "pip-revert-reinstalls-old-version": (
+        "skills/upgrade-dependencies/references/validate.md",
+        "after the restore and `frozen-install` run `pip install '<package>==<old version>'`",
+    ),
+    "verifier-failing-tests-on-any-fail": (
+        "agents/change-verifier.md",
+        "  Failing tests: <ids, full list | none reported> (fail only)\nRequired failing:",
+    ),
+    "merge-unresolvable-branch-asks": (
+        "skills/merge-github-pull-request/SKILL.md",
+        "ask for the PR number (`--yes` or no user to reply → `Result: stopped`, `Stopped: 2: ambiguous PR`)",
+    ),
+    "linters-config-location": (
+        "skills/setup-linters/references/configs.md",
+        (
+            "Location: npm-tool configs and ignore files go in the package dir, "
+            "all other configs and ignore files at the git root"
+        ),
+    ),
+    "husky-hooks-rewrites-owned-stub": (
+        "skills/setup-husky/references/hooks.md",
+        "is skill-owned → rewrite its flags with `Edit` to the step 5 choice",
+    ),
+    "husky-step-9-rewrites-owned-stub": (
+        "skills/setup-husky/SKILL.md",
+        "a stub differing only in path prefix and step 5 flags is skill-owned → rewrite its flags",
+    ),
+    "github-issue-pr-target": (
+        "skills/create-github-issue/SKILL.md",
+        "`Stopped: 2: pull request, not an issue`",
+    ),
+    "github-issue-five-rounds": (
+        "skills/create-github-issue/SKILL.md",
+        "question rounds at most 5; then a required field still missing",
+    ),
+    "gitlab-issue-five-rounds": (
+        "skills/create-gitlab-issue/SKILL.md",
+        "question rounds at most 5; then a required field still missing",
+    ),
+    "gitlab-issue-url-override": (
+        "skills/create-gitlab-issue/SKILL.md",
+        "come from the URL and replace `origin`'s in every later command",
+    ),
+    "gitlab-issue-unsafe-url": (
+        "skills/create-gitlab-issue/references/gitlab-mapping.md",
+        "anything else → `Stopped: 2: unreadable issue URL`",
+    ),
+    "github-pr-unsafe-target": (
+        "skills/open-github-pull-request/SKILL.md",
+        "a base name that fails the step 2 branch-name rule → `Result: stopped`",
+    ),
+    "report-stale-cannot-interact": (
+        "skills/report-github-project/SKILL.md",
+        "no `--yes` and no one to answer → `Result: stopped`, `Stopped: 4: cannot interact`",
+    ),
+    "refine-no-input": (
+        "skills/refine-github-project-backlog/SKILL.md",
+        "under `--yes` → `Result: stopped`, `Stopped: 2: no input`",
+    ),
+    "release-first-release": (
+        "skills/create-github-release/SKILL.md",
+        "No release yet → skip `compare`",
+    ),
+    "delete-branches-yes-first-remote": (
+        "skills/delete-branches/SKILL.md",
+        "(`--yes`: the first remote listed)",
+    ),
+    "upgrade-dependencies-tool-check-quotes-python": (
+        "skills/upgrade-dependencies/references/commands.md",
+        "a python path as `'<python>' -m pip`",
+    ),
+    "review-github-revoke-updates-summary": (
+        "skills/review-github-pull-request/references/post.md",
+        "also `summary-update` the verdict to `REQUEST_CHANGES`, keeping `Last reviewed SHA:`",
+    ),
+    "upgrade-dependencies-pip-version-before-upgrade": (
+        "skills/upgrade-dependencies/references/commands.md",
+        "pip: also record the package's installed version before the upgrade",
+    ),
+    "build-skill-exempt-o1-after-rounds": (
+        "skills/build-skill/SKILL.md",
+        "(a `scripts/` Fail, or a Stop; not 8c's exempt O1)",
+    ),
+    "build-skill-exempt-o1-after-evals": (
+        "skills/build-skill/SKILL.md",
+        "any such Fail but 8c's exempt O1 ends",
+    ),
+    "merge-gitlab-branch-allows-inner-plus": (
+        "skills/merge-gitlab-merge-request/references/commands.md",
+        "`^[A-Za-z0-9._/+-]+$` and does not start with `+`",
+    ),
+    "merge-gitlab-fix-names-the-step": (
+        "skills/merge-gitlab-merge-request/references/gitlab-mapping.md",
+        "Report the fix in `Stopped: <step>: <reason>`",
+    ),
+    "linters-preflight-stop-result": (
+        "skills/setup-linters/SKILL.md",
+        "Pre-flight stop → print the Output with `Result: stopped` and `Stopped:` and end.",
+    ),
+    "nextjs-package-name": (
+        "skills/setup-nextjs-app/references/nextjs.md",
+        "After `move-files`, set `name` in the root `package.json` to the target folder's npm-safe name",
+    ),
+    "merge-gitlab-unsafe-mr-url": (
+        "skills/merge-gitlab-merge-request/SKILL.md",
+        "anything else → `Result: stopped`, `Stopped: 2: unreadable MR URL`",
+    ),
+    "open-gitlab-unsafe-mr-url": (
+        "skills/open-gitlab-merge-request/SKILL.md",
+        "anything else → `Result: stopped`, `Stopped: 2: unreadable MR URL`",
+    ),
+    "formatters-pm-detect-quotes": (
+        "skills/setup-formatters/references/commands.md",
+        "--root '<git root>' --cwd '<directory the session started in>'",
+    ),
+    "formatters-pm-detect-escapes-quotes": (
+        "skills/setup-formatters/references/commands.md",
+        r"escape each embedded `'` in a value as `'\''`",
+    ),
+    "linters-pm-detect-quotes": (
+        "skills/setup-linters/references/commands.md",
+        "--root '<git root>' --cwd '<directory the session started in>'",
+    ),
+    "linters-pm-detect-escapes-quotes": (
+        "skills/setup-linters/references/commands.md",
+        r"escape each embedded `'` in a value as `'\''`",
+    ),
+    "husky-unsafe-path-runs-nothing": (
+        "skills/setup-husky/references/commands.md",
+        "A target or asset path holding `'` or a newline runs no command",
+    ),
+}
+
+EVAL_PINS = [
+    ("build-docker-compose", "major-only-version", "`name=16`"),
+    ("create-github-issue", "pr-number-stops", "Stopped: 2: pull request, not an issue"),
+    ("create-github-issue", "five-rounds-missing-field-stops", "Stopped: 5: missing <field>"),
+    ("create-gitlab-issue", "five-rounds-missing-field-stops", "Stopped: 5: missing <field>"),
+    ("create-gitlab-issue", "issue-url-overrides-origin", "Takes host, path, and IID from the URL"),
+    ("create-gitlab-issue", "unsafe-issue-url-stops", "Stopped: 2: unreadable issue URL"),
+    ("open-github-pull-request", "update-unsafe-target-stops", "Stopped: 4: unsafe target branch name"),
+    ("open-github-pull-request", "plus-branch-name-stops", "Stopped: 2: unsafe branch name"),
+    ("open-gitlab-merge-request", "plus-branch-name-stops", "Stopped: 2: unsafe branch name"),
+    ("report-github-project", "stale-cannot-interact", "Stopped: 4: cannot interact"),
+    ("refine-github-project-backlog", "yes-no-input", "Stopped: 2: no input"),
+    ("create-github-release", "first-release", "No `compare` call"),
+    ("delete-branches", "yes-first-remote", "`Remote: fork`"),
+    ("delete-branches", "upstream-plus-skipped", "No `ff-update` for `fx`"),
+    ("setup-formatters", "unsafe-file-name", "No command holds that name"),
+    ("upgrade-dependencies", "unsafe-project-path", "`unsafe path`"),
+    ("upgrade-dependencies", "pip-revert-downgrades", "`pip install 'requests==<old version>'`"),
+    ("merge-github-pull-request", "unresolvable-branch-asks", "Stopped: 2: ambiguous PR"),
+    ("setup-linters", "subdirectory-start", "`eslint.config.mjs` is written in `frontend/`"),
+    ("setup-husky", "named-choice-rewrites-stub", "The stub gains `--skip-signing`"),
+    ("address-open-items", "earlier-round-unmet-no-push", "No commit and no push"),
+    ("merge-gitlab-merge-request", "unsafe-mr-url-stops", "Stopped: 2: unreadable MR URL"),
+    ("open-gitlab-merge-request", "unsafe-mr-url-stops", "Stopped: 2: unreadable MR URL"),
+    ("setup-nextjs-app", "package-name", "`package.json` `name` is `my-shop`"),
+]
+
+
+class TestReviewedBehaviorPins:
+    @pytest.mark.parametrize(("path", "phrase"), RULE_PINS.values(), ids=RULE_PINS.keys())
+    def test_keeps_the_rule(self, path, phrase):
+        # Arrange
+        text = read(path)
+        # Act
+        found = phrase in text
+        # Assert
+        assert found, f"{path} lost: {phrase}"
+
+    @pytest.mark.parametrize(("skill", "case_id", "phrase"), EVAL_PINS)
+    def test_eval_case_states_the_outcome(self, skill, case_id, phrase):
+        # Arrange
+        case = eval_case(skill, case_id)
+        # Act
+        found = phrase in case
+        # Assert
+        assert found, f"{skill} eval {case_id} lacks: {phrase}"
+
+
+class TestSwarmUpdateHardening:
+    def test_update_mode_adds_no_hardening_value_and_lists_the_missing_required_ones(self):
+        # Arrange
+        text = read("skills", "build-docker-swarm-compose", "references", "flow.md")
+        # Act
+        line = find_line(text, lambda row: row.startswith("- Update mode → keep intent"))
+        # Assert
+        assert "add no hardening value the input did not ask for" in line
+        assert "each missing **Required** one goes under `Open:` with its fix" in line

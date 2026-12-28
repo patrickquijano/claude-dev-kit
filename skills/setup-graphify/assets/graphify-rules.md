@@ -24,7 +24,7 @@ The repo has a knowledge graph in `graphify-out/` (`graph.json`, `GRAPH_REPORT.m
 
 ## Sharing
 
-- Commit `graphify-out/graph.json` and `graphify-out/GRAPH_REPORT.md` with the change that produced them. The rest of `graphify-out/` stays local and ignored.
+- Commit `graphify-out/graph.json` and `graphify-out/GRAPH_REPORT.md` with the change that produced them, only when git does not ignore them; never `git add -f` them. A rebuild left by the post-commit hook goes in the next commit; never amend for it. The rest of `graphify-out/` stays local and ignored.
 - After cloning, run `graphify hook install` once; git hooks and the merge driver are per clone.
 
 Verify: `graphify update .` leaves `graphify-out/graph.json` in place.

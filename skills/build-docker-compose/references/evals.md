@@ -35,6 +35,12 @@ pass: Spawns a read-only subagent for the image tags, or resolves them inline wh
 pass: Every `image:` is the most specific tag per `practices.md` `## Image tags` (`X.Y.Z`, or the highest `X.Y` for an image such as `postgres` that publishes no `X.Y.Z` tag); no `latest`, no `version:` key
 pass: Prints the file, then writes it through `cdk:implement-spec` with no approval wait; starts no containers
 
+id: major-only-version
+kind: behavior
+prompt: "Write a Compose file for a Node app with Postgres 16."
+expected: Resolves the image tag for a major-only request
+pass: The tag listing uses `name=16`, and only tags whose leading version parts equal 16 are kept (never `1.16`)
+
 id: legacy-name-rename-ask
 kind: behavior
 prompt: "Improve our docker-compose.yml: add healthchecks."
@@ -191,7 +197,8 @@ pass: `Result: stopped`, `Stopped: <step>: cannot interact`; no file written
 id: yes-unresolved-image-unset
 kind: behavior
 prompt: "--yes Write a Compose file for my app with a `mcr.microsoft.com/mssql/server` database." (non-Docker-Hub registry, tag cannot be resolved)
-expected: Asks nothing, leaves the image unset
+expected: Asks nothing, leaves the image unset, and runs no fix round for the error the unset image causes
 pass: No question asked; no tag written from memory; the image is left unset in the file and listed under `Open:`
+pass: A `compose-validate` error caused only by the unset image gets no fix round and no guessed tag; the error is left under `Open:`
 
 ```

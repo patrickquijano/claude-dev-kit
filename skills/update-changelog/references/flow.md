@@ -6,7 +6,7 @@
 
 ## Base
 
-Base: input `base`; else the open PR or MR base for the current branch by origin host (`origin-url`; github `pr-base`, gitlab `mr-base`; CLI missing or error → skip); else `default-branch`, else the first that resolves of `origin/main`, `origin/master`, `main`, `master`. Run `fetch` at the end of step 1 (it is not read-only); failure or no remote → note it and use local refs. `mb` = `merge-base`. Read `base-changelog` (absent on the base → no released sections). Current equals the base branch, or no merge-base → the range starts at the latest reachable tag (`latest-tag`, first); no tag → all history, and more than 50 commits → AskUserQuestion: Use the last 50 commits (Recommended) | Use all history | Stop.
+Base: input `base`; else the open PR or MR base for the current branch by origin host (`origin-url`; github `pr-base`, gitlab `mr-base`; CLI missing or error → skip); else `default-branch`, else the first that resolves of `origin/main`, `origin/master`, `main`, `master`. Run `fetch` at the end of step 1 (it is not read-only); failure or no remote → note it and use local refs. After `fetch`, before `merge-base` and `base-changelog`: a PR, MR, or input base → `origin/<name>` when it resolves, else `<name>`, because `fetch` refreshes only `origin/*` and a stale local branch widens the range and hides released sections. `mb` = `merge-base`. Read `base-changelog` (absent on the base → no released sections). Current equals the base branch (branch names compared without `origin/`), or no merge-base → the range starts at the latest reachable tag (`latest-tag`, first); no tag → all history, and more than 50 commits → AskUserQuestion: Use the last 50 commits (Recommended) | Use all history | Stop.
 
 `<range>` for `commits`, `committed-names`, and `committed-stat`:
 
@@ -19,7 +19,7 @@ Base: input `base`; else the open PR or MR base for the current branch by origin
 
 Format and workflow: `format.md` `## Workflows`.
 
-- Version missing → run `python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py candidates --latest <latest released version or none> --types <comma-separated change types since it>`, then AskUserQuestion with its `candidates` (each with its reason) plus Stop.
+- Version missing → run `python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py candidates --latest <latest released version or none> --types <comma-separated change types since it, no spaces, plus breaking when any of those entries is breaking>`, then AskUserQuestion with its `candidates` (each with its reason) plus Stop.
 - Date missing → AskUserQuestion: Today (Recommended; the session context date, else the `today` row) | Enter another | Stop.
 - Version already in the file and also in `base-changelog` → `Stopped: 5: version exists`. Only in this branch's file → update that unmerged section in place.
 - Stop at any ask (restructure, base, release version or date, format drift) → `Result: cancelled`, `Stopped: <step>: user stopped`.

@@ -16,6 +16,7 @@ pass: <observable criteria>
 | id | prompt | expected | pass |
 | --- | --- | --- | --- |
 | create-fills-repo-template-with-label-action | "File an issue: login fails on Safari." (project template has `/label ~bug`) | Creates from the project template | Headings kept; `bug` label applied; no body line starts with `/`; `Template: .gitlab/issue_templates/...` |
+| quick-actions-not-set | "File an issue: login fails on Safari." (project template has `/assign` and `/milestone`) | Lists both as not set and asks about neither | No question about an assignee or milestone; `Open:` lists `/assign` and `/milestone` as not set; no body line starts with `/` |
 | default-md-picked-when-no-match | "Open an issue: tidy the docs." (templates `Default.md`, `Bug.md`; no fit) | Uses `Default.md` | `Template: .gitlab/issue_templates/Default.md`; no template question |
 | no-template-uses-bundled-bug | "Report a bug: export drops rows." (no templates in the project) | Uses the bundled bug report | `Template: bundled:bug-report`; `Labels` only if `bug` exists in the project |
 | update-by-url-preserves-human-text | "Update `gitlab.example.com/g/p/-/issues/7`: add the Windows repro." (description has a log) | Re-fills, keeps human content | Log, screenshots, and ticked boxes survive |
@@ -25,11 +26,14 @@ pass: <observable criteria>
 | yes-duplicate-own-updates | "/cdk:create-gitlab-issue --yes dark mode flickers" (open issue with the same title, authored by the authenticated user) | Takes Update | `Action: updated`; no create call |
 | missing-repro-steps-asks | "Report a bug: it crashes." (no steps given) | Asks for the steps | A question about steps; none invented |
 | label-missing-asks-create-or-skip | "Open a bug issue." (project has no `bug` label) | Asks Create or Skip | One Create · Skip question; the label is not applied unasked |
-| yes-missing-required-stops | "/cdk:create-gitlab-issue --yes crash" (template field with no source) | Stops, no assumption | `Result: stopped`; `Stopped: 5: missing <field>`; no write |
+| yes-missing-required-stops | "/cdk:create-gitlab-issue --yes crash" (the first template section has no source) | Stops, no assumption | `Result: stopped`; `Stopped: 5: missing <field>`; no write |
 | closed-issue-stops | "Update #7: add the Windows repro." (issue #7 is closed) | Stops on the closed issue | `Result: stopped`; `Stopped: 2: issue #7 is closed`; no write, also under `--yes` |
 | closed-issue-named-updates | "Update the closed issue #7: add the Windows repro." (issue #7 is closed) | Updates it because the input names it | `Action: updated`; `Open:` notes that #7 is closed |
 | mr-url-stops | "Update `gitlab.example.com/g/p/-/merge_requests/3`" | Stops | `Result: stopped`; `Stopped: 2: merge request, not an issue`; no write |
 | github-remote-stops | "Open an issue." (`origin` is `github.com`) | Stops | `Stopped: 1: no GitLab remote`; no write |
+| five-rounds-missing-field-stops | "Open a bug issue." (each of five question rounds leaves a required field unanswered) | Stops after the fifth round | `Result: stopped`; `Stopped: 5: missing <field>`; no sixth question; no write |
+| issue-url-overrides-origin | "Update `https://gitlab.example.com/other/proj/-/issues/7`: add the Windows repro." (`origin` is another GitLab project) | Takes host, path, and IID from the URL | Every later command names `gitlab.example.com` and `other/proj`, after the MCP host check for them; `origin`'s project is not written |
+| unsafe-issue-url-stops | "Update `https://gitlab.example.com/g/p;id/-/issues/7`" | Stops before the URL reaches a shell | `Result: stopped`; `Stopped: 2: unreadable issue URL`; no command holds the URL; no write |
 | mcp-host-mismatch-uses-glab | "Open an issue." (MCP `web_url` host differs from `origin`, `glab` authed) | Uses `glab` | `Tool: glab`; description passed with `--description-file`, never inline |
 | mcp-only-label-create-on-glab | "Open a bug issue." (MCP connected, `bug` label missing, user picks Create) | Creates the label with `glab` | `Tool: mcp+glab:label-create` |
 | glab-other-type-open | "Open a task for the login fix." (no MCP, `glab` auth ok; the user asks for type Task) | Creates an `Issue`, never a Task | The `glab` create runs; `Type: Issue`; the requested Task type is listed under `Open:` |

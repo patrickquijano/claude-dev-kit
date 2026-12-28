@@ -35,8 +35,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 5. **Feature flags.** Per `${CLAUDE_SKILL_DIR}/references/feature-flags.md`: set only the flags the jobs need.
 6. **Draft.** Start from `${CLAUDE_SKILL_DIR}/assets/templates/root.gitlab-ci.yml` and `${CLAUDE_SKILL_DIR}/assets/templates/job.gitlab-ci.yml`, keeping only the keys a job needs (a template key at its documented default, such as `timeout`, is dropped); one job per file, hidden templates one per file with the dot dropped from the file name. Update mode: a minimal diff.
 7. **Write.** Print each file with its purpose, the diff for existing files, the resolved images (old → new), flags, and assumptions; then write them through implement-spec (Rules) with no wait.
-8. **Validate.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/lint_ci.py <repo root>` (run, never read) and read its `method=` line and messages. Fix all findings of a round with one implement-spec call using the Fix-round variant, then re-run, at most 3 rounds. Exit 2 (no validator) → `Unverified:`. Exit 1 with no `method=` line (script error or no `.gitlab-ci.yml`) → no fix round; `Result: stopped`, `Stopped: 8: validator error`. A `scope=syntax` line (yamllint or PyYAML) → list `CI Lint: not run (needs glab, or GITLAB_TOKEN plus GITLAB_HOST unless the origin is gitlab.com)` under `Unverified:`.
-9. **Report.** Print the Output block. `Result: done` when the last `lint_ci.py` exit is 0, or 2 with `Validation: unavailable`; `nothing-to-do` when no file needed a change. A finding left after round 3 goes under `Open:`, with `Result: stopped` and `Stopped: 8: fix cap`.
+8. **Validate.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/lint_ci.py <repo root>` (run, never read) and read its `method=` line and messages. Every method lints a temporary merged copy (`merged.gitlab-ci.yml`), so any line number in a message (each yamllint message, a PyYAML or CI Lint syntax error) matches no real file: before writing a fix goal, map each finding to the real file that defines the job or key it names (a syntax error names none: find its line per the Fix-round variant), and cite that file. Fix all findings of a round with one implement-spec call using the Fix-round variant, then re-run, at most 3 rounds. Exit 2 (no validator) → `Unverified:`. Exit 1 with no `method=` line (script error or no `.gitlab-ci.yml`) → no fix round; `Result: stopped`, `Stopped: 8: validator error`. A `scope=syntax` line (yamllint or PyYAML) → list `CI Lint: not run (needs glab, or GITLAB_TOKEN plus GITLAB_HOST unless the origin is gitlab.com)` under `Unverified:`.
+9. **Report.** Print the Output block. `Variables:` names each CI/CD variable the pipeline files read that the user must set in project or group settings (not one a file or script sets, nor a GitLab predefined one): names only, never values. `Result: done` when the last `lint_ci.py` exit is 0, or 2 with `Validation: unavailable`; `nothing-to-do` when no file needed a change. A finding left after round 3 goes under `Open:`, with `Result: stopped` and `Stopped: 8: fix cap`.
 
 ## Files
 
@@ -57,6 +57,7 @@ Mode: create | update
 Files: <path — created | modified — purpose>
 Images: <image: old → new (method) | unresolved>
 Feature flags: <set: name — reason | runner-config-only: name | none>
+Variables: <NAME, … to set in project or group settings | none>
 Validation: <method: pass | fail | unavailable>
 Assumptions: <defaults taken | none>
 Unverified: <item: reason | none>
@@ -73,6 +74,7 @@ Mode: create
 Files: .gitlab-ci.yml — created — includes and stages; .gitlab/ci/test.gitlab-ci.yml — created — unit tests
 Images: node: none → 22.12.0-alpine (docker-hub-api)
 Feature flags: none
+Variables: NPM_TOKEN
 Validation: glab: pass
 Assumptions: stage name test
 Unverified: none

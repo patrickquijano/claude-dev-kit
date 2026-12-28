@@ -7,7 +7,7 @@ Steps 1–2 of `SKILL.md`. Any failure → print the exact error line and stop.
 Run in order:
 
 1. `origin` (Context → Origin) parsed per `gitlab-mapping.md`; host `github.com` or unparsable → `Stopped: 1: no GitLab remote` ("this skill reviews GitLab MRs only").
-2. The MCP host check (`gitlab-mapping.md`); when it fails, `auth-status` must succeed, else tell the user to run `glab auth login --hostname <host>`. Neither works → `Stopped: 1: no GitLab MCP and no glab auth`. `Tool:` records `mcp`, `glab`, or `mcp+glab`.
+2. The MCP host check (`gitlab-mapping.md`), then `auth-status`, which must succeed even when that check passes, because `review-threads` has no MCP route; else `Stopped: 1: glab auth required`, and tell the user to run `glab auth login --hostname <host>`. `Tool:` records `glab` or `mcp+glab`.
 3. `self` → Self (username of the reviewer).
 4. Scratch = the session scratchpad directory plus `review-<iid>`; created by the first Write.
 

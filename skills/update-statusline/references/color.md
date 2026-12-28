@@ -11,7 +11,7 @@
 
 ## Question
 
-One decision question with the grill table. Fixed criteria (weights sum to 100): contrast against the other segments 30, readability on dark and light themes 25, `NO_COLOR` still honored 15, terminal support (16-color vs 256-color vs truecolor) 20, distinct from the threshold colors (green, yellow, orange, red) 10.
+One decision question with the grill table. Default criteria, when the user states no goal (weights sum to 100): contrast against the other segments 30, readability on dark and light themes 25, `NO_COLOR` still honored 15, terminal support (16-color vs 256-color vs truecolor) 20, distinct from the threshold colors (green, yellow, orange, red) 10.
 
 Cite a source or say `unverified` for each score; terminal support cites the terminal documentation or `unverified`. Skip keeps the current branch color and ends with `Result: nothing-to-do`.
 
@@ -26,4 +26,4 @@ Cite a source or say `unverified` for each score; terminal support cites the ter
 
 1. `smoke` with a sample session JSON that has `workspace.current_dir` pointing at a git repo: the output holds the branch name directly wrapped in bold plus the chosen escape.
 2. `smoke-plain` (`NO_COLOR=1`): the output has no escape sequences and still shows `git:(<name>)`.
-3. Other segments: compare with the pre-edit output from the backup; only the branch name's escapes differ.
+3. Other segments: compare with the pre-edit output from the backup; only the branch name's escapes differ (and `git(` → `git:(` when migrated).

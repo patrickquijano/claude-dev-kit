@@ -36,7 +36,9 @@ QUERIES = MappingProxyType(
         "review-threads": (
             "query($o:String!,$r:String!,$n:Int!,$c:String){repository(owner:$o,name:$r){pullRequest(number:$n)"
             "{reviewThreads(first:100,after:$c){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path "
-            "line comments(first:20){nodes{databaseId author{login} authorAssociation body url createdAt}}}}}}}"
+            "line comments(first:20){pageInfo{hasNextPage} nodes{databaseId author{login} authorAssociation body url "
+            "createdAt}} lastComment: comments(last:1){nodes{databaseId author{login} authorAssociation body url "
+            "createdAt}}}}}}}"
         ),
     }
 )

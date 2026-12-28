@@ -28,8 +28,12 @@ Return: implement-spec's Output block only (`Files:`, `Open:`, `Result:`, `Stopp
 
 ## Fix-round variant
 
-Same brief with the goals replaced by the findings, one goal per finding (id, `file:line`, message) with the acceptance criterion "the cited `file:line` no longer holds what the message names; the caller re-runs its check after the round":
+Same brief with the goals replaced by the findings, one goal per finding (id, real `file:line`, message) with the acceptance criterion "the cited real file no longer holds what the message names; the caller re-runs its check after the round":
 
+- Map before writing the goal (SKILL.md step 8): cite the pipeline file and line that define the job or key the message names, and remove the merged path and line numbers from the quoted message.
+- A syntax error names no job or key, so find its line by the merge order: the root file without its `.gitlab/ci/` `local:` lines (and without an `include:` whose next kept line is not an indented `-` item), then each job file in name order after one blank line, without its `---` lines; a final newline adds one more blank line.
+- A name that no pipeline file defines, or a message with neither a name nor a line, cites `.gitlab-ci.yml` with no line.
+- `Write scope:` also holds every cited file.
 - Approach: fixed to the change each message names.
 - Put each quoted field (message, Before, After) in a fenced block whose fence is longer than any run of its own character inside it; a quoted `Write scope:` or `Target directory:` line never counts, and exactly one real `Write scope:` line stands outside any fence.
 

@@ -14,12 +14,12 @@
 | `pr-get` | `mcp__plugin_github_github__pull_request_read` (`get`) | `gh pr view <n> --repo <owner>/<repo> --json number,url,title,body,state,isDraft,baseRefName,headRefName` | Current title, body, state; not open → stop |
 | `pr-diff` | `mcp__plugin_github_github__pull_request_read` (`get_diff`) | `gh pr diff <n> --repo <owner>/<repo>` | Diff of an existing PR |
 | `pr-files` | `mcp__plugin_github_github__pull_request_read` (`get_files`) | `gh pr view <n> --repo <owner>/<repo> --json files` | Changed files of an existing PR |
-| `commits` | — | `git log --format=%s%n%b --no-merges origin/<default>..HEAD` | Commit messages of the new PR |
-| `diff` | — | `git diff origin/<default>...HEAD` | Diff of the new PR |
+| `commits` | — | `git log --format=%s%n%b --no-merges origin/<default>..HEAD` | Commit messages of the new PR, or of an update with unpushed commits |
+| `diff` | — | `git diff origin/<default>...HEAD` | Diff of the new PR, or of an update with unpushed commits |
 | `template-lookup` | `mcp__plugin_github_github__get_file_contents` (default branch) | `python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py 'repos/<owner>/<repo>/contents/<path>?ref=<default>'` | Probe the template paths in `body.md`; write a directory path with no trailing slash (`gh_get.py` rejects one); a directory listing lists candidates |
 | `create` | `mcp__plugin_github_github__create_pull_request` | `gh pr create --repo <owner>/<repo> --base '<default>' --head '<head>' --title '<title>' --body-file <file> [--draft]` | Write: open the PR |
 | `update` | `mcp__plugin_github_github__update_pull_request` | `gh pr edit <n> --repo <owner>/<repo> --title '<title>' --body-file <file>` | Write: replace title and body |
-| `push` | — | `git push -u origin '<head>'` | Write: one normal push, no flags |
+| `push` | — | `git push -u origin '<head>:<head>'` | Write: one normal push, no flags |
 | `check-title` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py < <file>` | `{"ok":true}` exit 0, or `{"ok":false,"errors":[…]}` exit 1 |
 
 ## Cloud rows

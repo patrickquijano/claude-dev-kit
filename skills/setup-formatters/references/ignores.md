@@ -13,6 +13,7 @@ Format: tool — config — add `<entry>` to — skip when. Append only missing 
 - Prettier — `.prettierignore` — new line — never.
 - yamlfmt — `.yamlfmt`, `.yamlfmt.yaml`, `.yamlfmt.yml`, `yamlfmt.yaml` — `exclude` list — never.
 - Ruff `extend-exclude`, Black `extend-exclude` (regex), PHP-CS-Fixer `Finder->exclude()`, CSharpier `.csharpierignore`.
+- Pint — `pint.json` — `exclude` list (folders), `notPath` list (files) — never.
 - Taplo — `.taplo.toml` — `exclude` glob array.
 - SQLFluff — `.sqlfluffignore` — new line (gitignore syntax).
 - SwiftFormat — `.swiftformat` — `--exclude <comma-separated paths>`.

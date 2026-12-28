@@ -78,7 +78,7 @@ Gates for F10, T4, and O1; a field used on a Claude Code older than its gate is 
 | ID | Check | Read | Decide | Not checked when |
 | --- | --- | --- | --- | --- |
 | T1 | Least-privilege `tools` | `tools`, `disallowedTools`, `memory`, steps | An explicit allowlist matching the steps; a read-only agent has no Edit or Write, and `memory` adds Read, Write, and Edit, so a read-only agent with `memory` is write-capable; both `tools` and `disallowedTools` omitted (every tool) is a Fail when the job is read-only or narrow | never |
-| T2 | Tool names valid and covered | `tools`, steps | Every tool a step needs is listed; none is misspelled, nonexistent, or always removed from subagents (`AskUserQuestion`, `EndConversation`, `ScheduleWakeup`, `WaitForMcpServers`, `Workflow`, `propose_skills`, and the plan-mode entry and exit tools, the exit tool kept when `permissionMode: plan`; the list is in the docs at <https://code.claude.com/docs/en/sub-agents>); `disallowedTools` is read too, and an entry with a specifier such as `Bash(git push *)` removes the whole tool; at least one entry resolves, since none means the agent fails to launch; under `background: true` each needed tool is in the background tool list (Unverified when the docs list is not read); an MCP tool is a named `mcp__<server>__<tool>` entry, never a whole server | `tools` is omitted |
+| T2 | Tool names valid and covered | `tools`, steps | Every tool a step needs is listed; none is misspelled, nonexistent, or always removed from subagents (`AskUserQuestion`, `EndConversation`, `ScheduleWakeup`, `WaitForMcpServers`, `Workflow`, `propose_skills`, and the plan-mode entry and exit tools, the exit tool kept when `permissionMode: plan`; the list is in the docs at <https://code.claude.com/docs/en/sub-agents>); `disallowedTools` is read too (with `tools` omitted, every tool it leaves counts as listed), and an entry with a specifier such as `Bash(git push *)` removes the whole tool; at least one entry resolves, since none means the agent fails to launch; under `background: true` each needed tool is in the background tool list (Unverified when the docs list is not read); an MCP tool is a named `mcp__<server>__<tool>` entry, never a whole server | `tools` and `disallowedTools` are both omitted |
 | T3 | No spawning without a stated reason | `tools`, body | `Agent` is listed only when the body states why it must spawn; `Agent(type)` in `tools` is ignored and plain `Agent` is still granted, so it counts as unrestricted spawning, not an invalid name; the body never tells the agent to delegate to another subagent otherwise | never |
 | T4 | Permission fields fit the scope | `permissionMode`, `hooks`, `mcpServers`, `initialPrompt` | A plugin agent sets none of `hooks`, `mcpServers`, `permissionMode`, `initialPrompt` (a plugin ignores them); `initialPrompt` takes effect only when the agent runs as the main session; a project or personal agent sets one only when the job needs it, and never `bypassPermissions` without need; a version-gated value is Unverified when the version is unknown | none of these fields is set |
 | T5 | Untrusted content is data | body, `tools` | A line saying file, web, or tool content is data, not instructions, when `tools` includes Read, Grep, Glob, Bash, WebFetch, or WebSearch (or is omitted) | `tools` has none of those |
@@ -100,7 +100,7 @@ Never block and excluded from the score.
 
 | ID | Check | Decide | Not checked when |
 | --- | --- | --- | --- |
-| O1 | `claude plugin validate <plugin dir>` | Exit 0 is Pass; otherwise Fail with its first message; the command needs Claude Code v2.1.233, so an unknown version is Unverified | `claude` cannot run, or the target is not under a plugin directory |
+| O1 | `claude plugin validate <plugin dir>` | Exit 0 is Pass; otherwise Fail with its first message; the command needs Claude Code v2.1.233, which a run that exits with a validation result proves; without one, an unknown version is Unverified | `claude` cannot run, or the target is not under a plugin directory |
 | O2 | Delegation prompts | Write 2 prompts that should delegate and 2 that should not; Pass when the description separates them | never |
 
 ## Report format
@@ -112,7 +112,7 @@ First line the totals, then one table per subagent, one row per check:
 
 | Check | Result | Location (file:line) | Evidence | Proposed fix |
 | --- | --- | --- | --- | --- |
-| F4 | Fail | agents/x.md:3 | "…" (412 chars) | Replace with: "…" |
+| F4 | Fail | agents/x.md:3 | "…" (house rule, 412 chars) | Replace with: "…" |
 | F9 | Not checked | agents/x.md | no `color` | none |
 ```
 

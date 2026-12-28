@@ -8,11 +8,10 @@ Steps 3–6 of `SKILL.md` (preflight, interview, Brief): ask only what the input
 
 ## Protocol
 
-- At most 3 questions per batch, 2–4 options plus Other, the Recommended option first, worded as a proposal whose reason cites a `file:line`, a sibling agent, or a doc line; no evidence → say "no evidence", give no recommendation. A Stop option on every batch. Grill (decision questions only): mine the conversation, files, and repo first, ask only what changes the output, and never fill a gap with an assumption. Use the structured-question tool (discover its name and limits at runtime; unavailable → stop per `SKILL.md` step 1, `Stopped: 1: cannot interact`). A fact-dependent question gets one web search per topic, official docs preferred, URLs cited; no search tool or source → "unverified", never an invented fact, source, or number. Before each decision question show the score table, the recommendation, and the option descriptions per `grill.md`.
-- At most 8 batches per subagent (13 items less item 2, Fit, which asks no question per `## Fit`, and item 12, asked as the capability questions, is 11 asked items; plus up to 4 capability questions is 15 at 3 per batch = 5, plus up to 3 revisions); every batch asked at steps 5–6 counts, including revisions. Cap hit before the Brief is printed → `Result: stopped`, `Stopped: <step>: batch cap`, nothing written. Skip an item the input or a named file already answers; record its source (`user` or the path). Exception: item 4 (Name) is always asked in create, the user's name being a candidate; update and improve follow `## Name`.
+- At most 3 questions per batch, 2–4 options plus Other, the Recommended option first, worded as a proposal whose reason cites a `file:line`, a sibling agent, or a doc line; no evidence → say "no evidence", give no recommendation. A Stop option on every batch. Grill (decision questions only): mine the conversation, files, and repo first, ask only what changes the output, and never fill a gap with an assumption. Use the structured-question tool (discover its name and limits at runtime; unavailable → follow `SKILL.md` step 1). A fact-dependent question gets one web search per topic, official docs preferred, URLs cited; no search tool or source → "unverified", never an invented fact, source, or number. Before each decision question show the score table, the recommendation, and the option descriptions per `grill.md`.
+- At most 8 batches per subagent (13 items less item 2, Fit, which asks no question per `## Fit`, and item 12, asked as the capability questions, is 11 asked items; plus up to 4 capability questions is 15 at 3 per batch = 5, plus up to 3 follow-ups); every batch asked at step 5 counts, including follow-ups. Cap hit before the Brief is printed → `Result: stopped`, `Stopped: <step>: batch cap`, nothing written. Skip an item the input or a named file already answers; record its source (`user` or the path). Exception: item 4 (Name) is always asked in create, the user's name being a candidate; update and improve follow `## Name`.
 - Resolved means a user choice or a named file; never an assumption or a default.
 - A vague answer ("whatever", "not sure") or "I don't know" → one follow-up with concrete options, or offer a read-only look-up (Grep, Read) and ask again with its result; still unresolved → stop with `Result: stopped`, never fill the gap.
-- Any change at the brief reopens only the items it touches (counts toward the 8 batches).
 
 ## Items
 
@@ -40,7 +39,7 @@ Multi-select questions of at most 3 capabilities each, batched per `## Protocol`
 
 ## Fit
 
-Recommend one option per question with a one-line reason.
+Recommend one mechanism with a one-line reason; ask nothing.
 
 | Signal | Recommend | Why |
 | --- | --- | --- |
@@ -77,7 +76,7 @@ Multi-responsibility. A job is one verb on one object; "and" or "also" in the pu
 
 ## Update and improve
 
-- Show the diff first (each line to change: file:line, old → new, why); ask only items the request or a baseline violation touches; the rest keep their value and source = the agent path.
+- Show the diff first (each line to change: file:line, old → new, why); ask only items the request or a baseline violation touches (Name: per `## Name`); the rest keep their value and source = the agent path.
 - A frontmatter field this skill does not know: flag it in the Brief and keep it; never silently delete anything the user wrote.
 
 ## Scope
@@ -93,10 +92,12 @@ Precedence and plugin restrictions: `docs-snapshot.md` `## Scopes and precedence
 
 ## Name
 
-Propose the name as a weighted question. Always in create (the user's name is a candidate); in update and improve only when the current name breaks a hard rule or the user asks to rename (a rename moves the file and breaks `@name` callers). The user's choice wins.
+Propose the name as a weighted question. Always in create (the user's name is a candidate); in update and improve only when the current name breaks a hard rule, is not an actor noun, or the user asks to rename (a rename writes a new file, leaves the old one for the user to remove, and breaks `@name` callers). The user's choice wins.
+
+Under `--yes` in update and improve, the current name is kept, with no close-call stop, unless it breaks a hard rule (the actor-noun form is not one) or a rename was asked; a proposed actor-noun name is listed under `Open:`. No spec or fix round renames a name the user chose or a kept one: its actor-noun Fail is never a fix goal and goes to `Open:` (steps 9d, 9g, and 9h do not count it), while step 9j still counts it.
 
 - Candidates: 2–4, each from a different source so no one source dominates: the user's (or current) name, the job's words, the closest sibling role suffix in the scope, the user's domain words. Gather evidence read-only first: Glob the scope's agents dir, Grep the purpose.
-- Hard rules (`agent-checklist.md` `## Frontmatter`, `docs-snapshot.md` `## Format`), plus unique in the scope. A candidate that fails one is dropped and listed with its rule, never scored.
+- Hard rules (`agent-checklist.md` `## Frontmatter`, `docs-snapshot.md` `## Format`), plus unique in the scope. A candidate that fails one is dropped and listed with its rule, never scored. The actor-noun form is not a drop rule.
 - A requested action or gerund name is a scored candidate beside its actor form; it is never silently kept or renamed.
 
 | Criterion                                                                        | Weight |
@@ -108,19 +109,19 @@ Propose the name as a weighted question. Always in create (the user's name is a 
 | Short to @-mention                                                               | 10     |
 
 - Score each candidate 1–5 per criterion on the `grill.md` anchors, with evidence (`file:line`, a sibling name, a user quote, or a bundled fact); no evidence → mark it "unverified". The criteria above are the default criteria, weights fixed integers summing to 100. Total = Σ(weight × score) / 5; Recommended only on the highest total.
-- Unbiased: same criteria and evidence for every candidate; never raise a score for its source (the user's name gets no bonus, the skill's own pick none either). Close call (top two ≤5 apart) → no Recommended, say "close call", and the user picks; run the `grill.md` sensitivity check. `--yes` has no one to pick → `Result: stopped`, `Stopped: 5: close call`, nothing written.
+- Unbiased: same criteria and evidence for every candidate; never raise a score for its source (the user's name gets no bonus, the skill's own pick none either). Close call (top two ≤5 apart) → no Recommended, say "close call", and the user picks; run the `grill.md` sensitivity check. `--yes` has no one to pick → `Result: stopped`, `Stopped: 5: close call`, nothing written, except where the current name is kept (above).
 - One question after the printed score table: the Recommended name first (none on a close call; options then alphabetical) with the option descriptions per `grill.md` and both top totals; each option's `preview` holds its breakdown (criterion, weight, score, evidence). Other → hard-rule check, scored the same way, shown once more. Record the name and its total.
 
 ## Model and effort
 
-Asked in every create and update (improve: only when a violation touches them); a question the input already answers is skipped. Ground each recommendation:
+Asked in every create; in update and improve only when the request or a violation touches them; a question the input already answers is skipped. Ground each recommendation:
 
 1. Take the job, tools, and return shape from the items. Glob the target scope's agents directory, Grep `^model:`, `^effort:` in the siblings, and sort each sibling into a role by its `description`.
 2. Siblings of the same role agree → recommend that value and cite it ("matches 6 sibling analyzers"). None, or they disagree → use the tables.
-3. The job fits two rows → recommend the row for its hardest step, and say it was a close call.
+3. The job fits two rows → recommend the row for its hardest step, which decides for this question even when its total trails by more than 5 (an exception to `grill.md` `## Recommend`), and name the other row; totals 5 or fewer apart follow `grill.md` `## Recommend` (`--yes` then takes the hardest step's row and lists the close call under `Open:`).
 4. Every reason cites a job, tool, or sibling fact and names the deciding criterion; never recommend from the name alone. Update: recommend the current value when the evidence supports it.
 
-Criteria: reasoning depth, cost of a miss, context size, spawn frequency and latency, tool power, sibling consensus; a downstream gate that catches a miss favors the lower level.
+Criteria: reasoning depth, cost of a miss, context size, spawn frequency and latency, tool power, sibling consensus; a downstream gate that catches a miss favors the lower level. Weights: integers summing to 100, set from the job and printed before any option is scored (`grill.md` `## Weights`).
 
 | Model | Pick for | Trade-off |
 | --- | --- | --- |

@@ -17,7 +17,7 @@ from typing import Any, NoReturn
 
 LABEL = "parse-pr-ref"
 USAGE = "usage: parse_pr_ref.py <pr-url | owner/repo#N | number> [--remote <origin url>]"
-OWNER = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
+OWNER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}")
 REPO = re.compile(r"[A-Za-z0-9._-]{1,100}")
 NUMBER = re.compile(r"[1-9][0-9]{0,8}")
 REMOTE_SCP = re.compile(r"git@github\.com:([^/\s]+)/([^/\s]+?)(?:\.git)?/?")

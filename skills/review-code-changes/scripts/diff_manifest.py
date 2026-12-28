@@ -78,7 +78,10 @@ def _is_sensitive(path: str) -> bool:
 
 
 def parse_diff(text: str) -> list[dict[str, Any]]:
-    """Parse unified diff text into files with new-side hunks; binary, deleted, and unsafe paths carry a `skip`."""
+    """Parse unified diff text into files with new-side hunks; binary, unsafe, and too-large ones carry a `skip`.
+
+    A deleted file carries `deleted` and is reviewed from its removed lines; a rename carries `oldPath`.
+    """
     files = []
     for section in (s for s in SECTION_SPLIT.split(text) if s.startswith("diff --git ")):
         lines = section.split("\n")
@@ -88,6 +91,7 @@ def parse_diff(text: str) -> list[dict[str, Any]]:
         plus = re.search(r"^\+\+\+ (?:b/)?(.+?)\t?$", section, re.MULTILINE)
         minus = re.search(r"^--- (?:a/)?(.+?)\t?$", section, re.MULTILINE)
         renamed = re.search(r"^rename to (.+)$", section, re.MULTILINE)
+        renamed_from = re.search(r"^rename from (.+)$", section, re.MULTILINE)
         binary = re.search(
             r"^Binary files (?:/dev/null|a/(.+?)) and (?:/dev/null|b/(.+?)) differ$", section, re.MULTILINE
         )
@@ -109,15 +113,25 @@ def parse_diff(text: str) -> list[dict[str, Any]]:
             if m:
                 new_lines = 1 if m.group(2) == "" else int(m.group(2))
                 hunks.append({"id": f"{path}:{m.group(1)}", "newStart": int(m.group(1)), "newLines": new_lines})
+        old_path = renamed_from.group(1) if renamed_from else None
         skip = None
         if binary:
             skip = "binary"
-        elif deleted:
-            skip = "deleted"
-        elif not is_safe_path(path):
+        elif not is_safe_path(path) or (old_path is not None and not is_safe_path(old_path)):
             skip = "unsafe path"
-        files.append({"path": path, "hunks": hunks, "lines": len(lines), "skip": skip})
+        elif deleted and len(section) > MAX_FILE_BYTES:
+            skip = "oversized"
+        file = {"path": path, "hunks": hunks, "lines": len(lines), "skip": skip}
+        if deleted:
+            file["deleted"] = True
+        if old_path is not None:
+            file["oldPath"] = old_path
+        files.append(file)
     return files
+
+
+def _manifest_entry(file: dict[str, Any]) -> dict[str, Any]:
+    return {key: file[key] for key in ("path", "hunks", "deleted", "oldPath") if key in file}
 
 
 def make_batches(files: Sequence[dict[str, Any]]) -> list[list[str]]:
@@ -270,12 +284,12 @@ def _real_inside(d: Deps, root: str, src: str) -> bool:
 
 
 def _copy_files(d: Deps, root: str, dest_dir: str, files: list[dict[str, Any]]) -> None:
-    """Copy each non-skipped file from the working tree into `<dest_dir>/<path>`.
+    """Copy each non-skipped, non-deleted file from the working tree into `<dest_dir>/<path>`.
 
     A symlink or oversized file becomes skipped; the sensitive check is defence in depth (callers filter first).
     """
     for f in files:
-        if f["skip"]:
+        if f["skip"] or f.get("deleted"):
             continue
         if _is_sensitive(f["path"]):
             f["skip"] = "sensitive"
@@ -286,7 +300,7 @@ def _copy_files(d: Deps, root: str, dest_dir: str, files: list[dict[str, Any]]) 
             continue
         try:
             st = d.lstat(src)
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError):
             f["skip"] = "deleted"
             continue
         if not st.is_file:
@@ -454,6 +468,9 @@ def scope(argv: Sequence[str], d: Deps) -> dict[str, Any]:
             kept.append(section)
             parsed.append(file)
     patch = "".join(kept)
+    # A path can be both deleted and present (`git rm --cached` keeping the file, or a type change); keep the latter.
+    present = {f["path"] for f in parsed if not f.get("deleted")}
+    parsed = [f for f in parsed if not (f.get("deleted") and f["path"] in present)]
     parsed.sort(key=lambda f: f["path"])
     _copy_files(d, root, os.path.join(scratch, "head"), parsed)
     files = [f for f in parsed if not f["skip"]]
@@ -469,7 +486,10 @@ def scope(argv: Sequence[str], d: Deps) -> dict[str, Any]:
         "sinceStatus": since_status,
         "scratch": scratch,
         "sha256": _sha256(patch),
-        "files": [{"path": f["path"], "hunks": f["hunks"]} for f in files],
+        "files": [_manifest_entry(f) for f in files],
+        "presentDeletions": [
+            f["path"] for f in files if f.get("deleted") and _exists(d, os.path.join(root, f["path"]))
+        ],
         "batches": batches,
         "skipped": skipped,
     }
@@ -506,7 +526,7 @@ def snapshot(argv: Sequence[str], d: Deps) -> dict[str, Any]:
 def _exists(d: Deps, path: str) -> bool:
     try:
         d.lstat(path)
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
         return False
     return True
 
@@ -582,7 +602,7 @@ def delta(argv: Sequence[str], d: Deps) -> dict[str, Any]:
     out = {
         "round": int(round_arg),
         "sha256": _sha256(patch),
-        "files": [{"path": f["path"], "hunks": f["hunks"]} for f in files],
+        "files": [_manifest_entry(f) for f in files],
         "batches": batches,
         "skipped": _skipped(excluded, parsed),
     }
@@ -602,16 +622,20 @@ def verify(argv: Sequence[str], d: Deps) -> dict[str, Any]:
     git = _make_git(d, root)
     manifest = json.loads(d.read_text(os.path.join(scratch, "manifest.json")))
     head = git(["rev-parse", "HEAD"]).stdout.strip()
-    reviewed = {f["path"] for f in manifest["files"]}
+    reviewed = {f["path"]: f for f in manifest["files"]}
     drifted: list[dict[str, str]] = []
     for p in _read_paths(d, opts["--paths"]):
         if not is_safe_path(p):
             drifted.append({"path": p, "reason": "unsafe path"})
             continue
         before: bytes | None = None
-        with contextlib.suppress(FileNotFoundError):
+        with contextlib.suppress(FileNotFoundError, IsADirectoryError, NotADirectoryError):
             before = d.read_bytes(os.path.join(scratch, "head", p))
         if before is None and p not in reviewed:
+            continue
+        if before is None and reviewed[p].get("deleted"):
+            if p not in manifest.get("presentDeletions", []) and _exists(d, os.path.join(root, p)):
+                drifted.append({"path": p, "reason": "recreated since review"})
             continue
         src = _inside(root, p)
         try:

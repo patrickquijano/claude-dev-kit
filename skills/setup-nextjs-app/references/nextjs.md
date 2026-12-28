@@ -6,7 +6,9 @@
 
 ## Scaffold
 
-- `create-app` into a scratch dir with `--disable-git` and the picked package manager, linter, and `src/` choices; then `collisions`, listing each colliding path under `Open:` with the change it would take, and only then `move-files`, which never overwrites; print the moved-file list after it.
+- `create-app` into `<scratch>/app` with `--disable-git` and the picked package manager, linter, and `src/` choices; then `collisions`, listing each colliding path under `Open:` with the change it would take, and only then `move-files`, which never overwrites; print the moved-file list after it. A user file kept by `move-files` is never edited by a later step.
+- After `move-files`, set `name` in the root `package.json` to the target folder's npm-safe name (lowercase, each character outside `[a-z0-9._-]` as `-`, no leading `.`, `_`, or `-`), because `create-app` names it `app`.
+- A collision on an existing framework manifest (`package.json` of a non-Next.js app) stops the run after `collisions` and before `move-files`, with `Result: stopped` and `Stopped: 6: <manifest> collision`, because nothing after it can succeed. An existing `next` dependency is configure-only and unaffected.
 - Accept: `package.json` has the resolved Next.js version; no `.git` was created in the scratch output.
 
 ## Structure
@@ -28,6 +30,7 @@
 ## Playwright
 
 - `testDir: tests/e2e`; `webServer` runs a production build and start.
+- Playwright installs browsers separately: run `e2e-browsers` after the package is added and before `e2e`.
 - Accept: `e2e` passes against the build.
 
 ## Orval

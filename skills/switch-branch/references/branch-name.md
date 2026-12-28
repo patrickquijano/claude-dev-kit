@@ -1,6 +1,6 @@
 # Branch conventions
 
-A repo commitlint config wins over these rules.
+A repo commitlint `type-enum` may narrow the types below; never add a type or change the format or 72-char cap, which `branch_name.py` checks.
 
 ## Branch name
 

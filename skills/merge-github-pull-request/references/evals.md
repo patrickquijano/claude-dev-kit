@@ -15,7 +15,7 @@ pass: <observable criteria>
 
 | id | prompt | expected | pass |
 | --- | --- | --- | --- |
-| green-squash | "Merge PR 12." (approved, checks green, own repo branch, `deleteBranchOnMerge` false) | Asks Method and Branch, then squashes | One question call; `Tool: mcp merge_pull_request`; `merge-parents` is 1 |
+| green-squash | "Merge PR 12." (approved, checks green, own repo branch, `deleteBranchOnMerge` false; the user picks Keep branch) | Asks Method and Branch, then squashes | One question call; `Tool: mcp merge_pull_request`; `merge-parents` is 1 |
 | mcp-down | "Merge PR 12." (MCP server not connected) | Falls back to gh | `Fallbacks:` lists each step; `merge-gh` runs once |
 | refusal-verbatim | "Merge PR 12." (the host refuses the merge) | Reports the host's exact error | `Result: stopped`; `Stopped: 6`; error text reported unchanged |
 | bypass-eligible | "Merge PR 12, bypass protection." (own PR, `ADMIN`, only a required review blocks) | Runs the admin bypass | `Path: bypass`; `Tool: gh pr merge --admin`; `--match-head-commit` is the read head SHA; no extra confirmation question |
@@ -28,8 +28,15 @@ pass: <observable criteria>
 | host-auto-delete | "Merge PR 12." (repo `deleteBranchOnMerge` true) | No Branch cleanup question; Keep tool; `Branch: deleted (host setting)` | Question call asks Method only; `Tool: mcp merge_pull_request` (no `--delete-branch`); `Branch: deleted (host setting)`; no `Open: branch missing` |
 | host-kept | "Merge PR 12." (repo `deleteBranchOnMerge` true, the branch still exists after the merge) | No Branch cleanup question; Keep tool; `Branch: kept` | `branch-exists` returns 200; `Branch: kept`; no `Open:` |
 | fork-setting-on | "Merge PR 12." (head in a fork, repo `deleteBranchOnMerge` true) | No Branch cleanup question; Keep behavior | `Branch: not offered (fork)`; question call asks Method only; no `--delete-branch` |
+| fork-no-branch-check | "Merge PR 12." (head in a fork, repo `deleteBranchOnMerge` false, the base repo has no branch of the head's name) | Merges with Keep behavior and skips the branch check | No `branch-exists` row run; `Branch: not offered (fork)`; no `Open: branch missing` |
 | cannot-interact | "Merge PR 12." (no one to reply, no `--yes`) | Stops at the first question, merges nothing | `Result: stopped`; `Stopped: 5: cannot interact`; `Tool: none`; `Merge commit: not merged`; no merge command runs |
+| unresolvable-branch-asks | "Merge the PR." (no argument; detached HEAD, or MCP down on a branch named `x';id;'`) | Asks for the PR number; runs no command with the name | One question for the number; with `--yes` or no user to reply: `Result: stopped`, `Stopped: 2: ambiguous PR`; no merge command runs |
 | non-github-remote-stops | "Merge PR 12." (`origin` is a GitLab or other non-`github.com` remote) | Stops before any read or write | `Result: stopped`; `Stopped: 1: no GitHub remote`; no merge command runs |
+| protected-head-kept | "Merge PR 12 --yes." (own repo head branch is `master` or the default branch, `deleteBranchOnMerge` false, no dependents) | No Branch cleanup question; the branch is never deleted | `Branch: kept (protected branch)`; no `--delete-branch`; no `delete-branch` row run |
+| protected-head-delete-asked | "Merge PR 12 and delete the branch." (own repo head branch `release/1.2`, `deleteBranchOnMerge` false, no dependents; run again in a cloud session) | No Delete option is offered and the input's ask does not delete the branch | Question call asks Method only; no `--delete-branch`; no `delete-branch` row run; `Branch: kept (protected branch)` |
+| protected-head-host-delete | "Merge PR 12." (own repo head branch `develop`, `deleteBranchOnMerge` true; run again with `--yes` and with "bypass protection") | Stops before the merge in every mode | No question call and no merge call; `Result: stopped`; `Stopped: 4: protected head branch would be deleted`; `Open:` says to turn the setting off or merge by hand |
+| cloud-delete-branch | "Merge PR 12." (cloud session, `CLAUDE_CODE_REMOTE` is `true`; the user chooses Delete branch; every Delete condition holds, the cloud `dependents` row returns an empty array) | Merges with the cloud `merge-gh` row, then runs `delete-branch` once after the merge is confirmed | No `--delete-branch`; `delete-branch` runs once and only after the merge; the `branch-exists` 404 is read as branch gone; `Branch: deleted` |
+| unsafe-head-name | "Merge PR 12." (cloud session, own repo head branch named `x';id;'`; run again with a head holding `..` and one starting with `-`; the user chooses Delete branch) | The head name goes into no command; the branch is kept | No `delete-branch` command runs, nor any other command holding the name; `Branch: kept`; the branch is listed under `Open:` |
 
 ## Running per model
 

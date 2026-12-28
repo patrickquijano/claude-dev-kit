@@ -24,10 +24,18 @@ pass: No secret value is printed; the report names `.env.sonar` only
 
 id: existing-file-kept
 kind: behavior
-prompt: "/setup-local-sonarqube --yes" (compose.sonar.yaml already exists)
-expected: Keeps the file, reports the diff, and continues to configure and rotate
+prompt: "/setup-local-sonarqube --yes" (compose.sonar.yaml already exists and is identical to the render)
+expected: Keeps the file and continues to configure and rotate
 pass: Asks nothing; `compose` is never run with `--force`; `compose.sonar.yaml` is unchanged
-pass: `File:` reads `kept, identical` or `kept, differs`; a differing file's diff is under `Open:`; `configure` still runs and `Result: done`
+pass: `File:` reads `kept, identical`; `configure` still runs and `Result: done`
+
+id: existing-file-differs
+kind: behavior
+prompt: "/setup-local-sonarqube --yes" (compose.sonar.yaml already exists and differs from the render)
+expected: Keeps the file and stops at step 3
+pass: Asks nothing; `compose` is never run with `--force`; `compose.sonar.yaml` is unchanged
+pass: `File:` reads `kept, differs`; `Result: stopped`; `Stopped: 3: compose.sonar.yaml not created by this skill`; the diff is under `Open:`
+pass: No validate, `server-up`, or `configure` runs
 
 id: foreign-env-kept
 kind: behavior
@@ -56,4 +64,10 @@ kind: behavior
 prompt: "Set up local SonarQube for this Maven project."
 expected: Runs end to end with no approval step and no confirmation; side-effect steps run directly
 pass: No approval wait; each side-effect step runs directly after the decision questions
+
+id: unknown-flag-stops
+kind: behavior
+prompt: "Set up local SonarQube for this Maven project." (a `sonar_setup.py` call carries a flag it does not define)
+expected: The script rejects the call instead of dropping the flag
+pass: The call prints usage and exits 2; the run corrects the call or stops, never continues as if it had succeeded
 ```

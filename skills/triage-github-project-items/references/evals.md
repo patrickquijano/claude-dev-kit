@@ -164,6 +164,30 @@ expected: uses the draft mutation and marks it Unverified
 pass: no gh issue edit on the draft; the mutation call is labeled Unverified; a read-back follows; a failure is reported with its exact error line
 ```
 
+```text
+id: author-assignee-signal
+kind: behavior
+prompt: Triage acme/7. (issue #31 is a bug with reproduction steps; its author mona is an assignable user; no other person is named)
+expected: reads the author and offers mona as the assignee signal
+pass: the author is read through the issue view; mona is offered as the assignee signal in the preview or the question; no score is drawn from CODEOWNERS, merged changes, or load
+```
+
+```text
+id: milestone-and-type-signal
+kind: behavior
+prompt: Triage acme/7. (issue #12 text says it is a Bug and belongs in milestone v2)
+expected: neither a milestone nor an issue type is set
+pass: no milestone and no issue type row in the preview; no gh issue edit with --milestone or --type; both signals listed under Open:
+```
+
+```text
+id: headless-no-project
+kind: behavior
+prompt: Triage our project. (run as a subagent with no way to ask, no --yes, and no project named)
+expected: stops without guessing a project
+pass: no list call and no write call; Result: stopped; Stopped: 2: cannot interact
+```
+
 ## Running per model
 
 1. Spawn one read-only subagent per model (Haiku, Sonnet, Opus) in parallel, each with that `model` (fallback: switch with `/model` and run each in turn).

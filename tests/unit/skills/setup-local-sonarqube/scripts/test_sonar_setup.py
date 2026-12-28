@@ -670,14 +670,23 @@ class TestMain:
         assert (code, io.out) == (2, [])
         assert "usage" in io.err[0]
 
-    def test_ignores_unknown_extra_arguments(self):
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["detect", "--root", ROOT, "--bogus", "x"],
+            ["compose", "--root", ROOT, "--forse"],
+            ["detect", "--root", ROOT, "extra"],
+        ],
+    )
+    def test_prints_usage_and_returns_2_for_an_unknown_flag_or_extra_argument(self, argv):
         # Arrange
         io = Sink()
         deps = mod.Deps(**repo_stubs(["pom.xml"]), **io.stubs())
         # Act
-        code = mod.main(["detect", "--root", ROOT, "--bogus", "x"], deps)
+        code = mod.main(argv, deps)
         # Assert
-        assert code == 0
+        assert (code, io.out) == (2, [])
+        assert "usage" in io.err[0]
 
     def test_raises_the_missing_root_error_for_the_entry_boundary(self):
         # Arrange
@@ -1454,6 +1463,54 @@ class TestConfigure:
         # Act / Assert
         with pytest.raises(RuntimeError, match="sonarqube port not published"):
             mod.configure(ROOT, fake.deps)
+
+    @pytest.mark.parametrize(
+        ("stack", "project", "token_type"),
+        [("maven", "created", "PROJECT_ANALYSIS_TOKEN"), ("gradle", None, "GLOBAL_ANALYSIS_TOKEN")],
+    )
+    def test_main_passes_the_chosen_stack_to_detect_in_an_ambiguous_repo(self, stack, project, token_type):
+        # Arrange
+        io = Sink()
+        # The gradle build does not apply org.sonarqube, so only the maven choice yields a project.
+        fake = FakeServer(setup={"files": ["pom.xml", "build.gradle"]})
+        deps = dataclasses.replace(fake.deps, **io.stubs())
+        # Act
+        code = mod.main(["configure", "--root", ROOT, "--stack", stack], deps)
+        # Assert
+        res = json.loads(io.out[0])
+        assert (code, res["project"], res["tokenType"]) == (0, project, token_type)
+
+    def test_rejects_a_stack_other_than_maven_or_gradle(self):
+        # Arrange
+        fake = FakeServer()
+        # Act / Assert
+        with pytest.raises(ValueError, match="--stack must be maven or gradle"):
+            mod.configure(ROOT, fake.deps, stack="cli")
+        assert fake.calls == []
+
+    def test_takes_the_stack_by_keyword(self):
+        # Arrange
+        fake = FakeServer(setup={"files": ["pom.xml", "build.gradle"]})
+        # Act
+        res = mod.configure(ROOT, fake.deps, stack="maven")
+        # Assert
+        assert res["project"] == "created"
+
+    def test_rejects_a_positional_stack(self):
+        # Arrange
+        fake = FakeServer()
+        # Act / Assert
+        with pytest.raises(TypeError):
+            mod.configure(ROOT, fake.deps, "maven")
+        assert fake.calls == []
+
+    def test_usage_mentions_the_configure_stack_option(self):
+        # Arrange
+        io = Sink()
+        # Act
+        mod.main([], mod.Deps(**io.stubs()))
+        # Assert
+        assert "configure --root <dir> [--stack <maven|gradle>]" in io.err[0]
 
     def test_main_passes_root_only_and_prints_the_result_json(self):
         # Arrange

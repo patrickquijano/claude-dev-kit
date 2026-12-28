@@ -16,7 +16,7 @@ Conditional detail for the steps of `SKILL.md`. Commands: `commands.md`.
 ## Pre-flight
 
 - Parse arguments; only `--yes` is known, anything else is ignored.
-- Before any write, the printed plan names each effect: `compose.sonar.yaml` and `.vscode/tasks.json` written (an existing tasks file is merged by label), the server started when it is not running, the admin password set on a first run, the analysis token revoked and regenerated (a rerun rotates the old one), `.env.sonar` and the `.gitignore` entry written. An existing `compose.sonar.yaml` is kept and diffed against the render; a `.env.sonar` without the skill's first-line marker is checked with Glob and never overwritten.
+- Before any write, the printed plan names each effect: `compose.sonar.yaml` and `.vscode/tasks.json` written (an existing tasks file is merged by label), the server started when it is not running, the admin password set on a first run, the analysis token revoked and regenerated (a rerun rotates the old one), `.env.sonar` and the `.gitignore` entry written. An existing `compose.sonar.yaml` is kept and diffed against the render; a `.env.sonar` without the skill's first-line marker is never overwritten: `configure` detects it, so never read the file.
 - Nothing is written before `compose` runs; it is the only step that writes, and it writes only `compose.sonar.yaml` (an existing one is kept) and `.vscode/tasks.json` under `<root>`; `configure` later writes `.env.sonar` and the `.gitignore` entry.
 
 ## Plan
@@ -54,9 +54,10 @@ Runs once, right after the root check.
 
 ## Configure
 
-- `.env.sonar` exists and its first line does not start with `# Written by setup-local-sonarqube` → `Env: skipped (.env.sonar not created by this skill)`; `Open:` names it, no token is revoked or written. `configure` enforces the same check and returns `stop` = `.env.sonar not created by this skill`.
+- `configure` returns `stop` = `.env.sonar not created by this skill` (the `.env.sonar` rule in `## Pre-flight`) → `Env: skipped (.env.sonar not created by this skill)`, listed under `Open:`.
 - Skip with `Env: skipped (no Docker)` or `Env: skipped (validation failed)`; a `compose` `stop` for an unsupported stack still configures (server-only, global token).
 - `server-state` empty → run `server-up` (`Server state: stopped` at the end); an id → leave the server running (`Server state: left running (was running)`). `server-up` non-zero exit → `Env: skipped (server did not start)` and `Open:` gets the first stderr line.
+- `--stack` is passed to `configure` only when a stack `ask` was answered (by the user, or by `--yes` taking `maven`), with the same value `compose` was re-run with; with no `ask`, pass no `--stack`.
 - `configure` reads the host port from the running container (`docker compose port`), waits for `UP`, sets the admin password (first run) or reuses `SONAR_ADMIN_PASSWORD` from `.env.sonar`, creates the project when the stack has a key, then revokes and regenerates the token named `cdk-setup-local-sonarqube` (project token, or global for a server-only file). A rerun rotates it.
 - `stop` = `server not UP (<status>)` or `admin password unknown` → no `.env.sonar` change; `Env: skipped (<stop>)` and `Open:` gets the stop with the reset hint `docker compose -f compose.sonar.yaml down -v` (deletes the server data).
 - Run `server-stop` when this skill started the server, including after a `configure` stop or error. Volumes stay, so the password and token survive.
@@ -64,7 +65,7 @@ Runs once, right after the root check.
 
 ## Running it
 
-Give these steps in the report, none run by this skill. The server starts only when used:
+Give these steps in the report, none run by this skill. The server starts only when used; a server-only file (`Services: sonarqube`) has no scanner, so omit step 1:
 
 1. Scan: `docker compose -f compose.sonar.yaml run --rm scanner`, or VS Code Terminal → Run Task → `sonar: scan`. It starts the server, waits for it to be healthy, and scans with the token from `.env.sonar`; no prompt. The repo is mounted read-only (the cli scanner scans it in place; Maven and Gradle scan a copy).
 2. Browse results: `sonar: start` (or `docker compose -f compose.sonar.yaml up -d --wait sonarqube`), then open `SONAR_HOST_URL` from `.env.sonar` (default `http://localhost:9000`). `SONAR_PORT` in the shell or `.env` changes the host port; if it changed since setup, `docker compose -f compose.sonar.yaml port sonarqube 9000` shows the current one. Log in as `admin` with `SONAR_ADMIN_PASSWORD` from `.env.sonar`.

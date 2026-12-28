@@ -1,6 +1,6 @@
 # Questions
 
-How the skill asks about a missing or ambiguous fact. One question per round; at most 5 rounds, then the rest goes under `Open:`.
+How the skill asks about a missing or ambiguous fact. One question per round; at most 5 rounds; then a required field still missing → `Result: stopped`, `Stopped: 5: missing <field>`, no write; the rest goes under `Open:`.
 
 ## Contents
 

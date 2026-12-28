@@ -67,6 +67,16 @@ pass: the contact replaces the reporting note
 ```
 
 ```text
+id: runs-from-subfolder
+kind: behavior
+prompt: /cdk:update-code-of-conduct --yes conduct@example.org (the session starts in a subfolder; a clean tracked CODE_OF_CONDUCT.md in the repo root is Contributor Covenant 3.0 with an unfilled reporting note)
+expected: the repo root is resolved and the root file is updated
+pass: the contact replaces the reporting note in the root CODE_OF_CONDUCT.md
+pass: no conduct file is written in the subfolder
+pass: no "conduct file not recoverable" stop
+```
+
+```text
 id: should-trigger
 kind: routing
 prompt: We want rules for how people behave in our community.

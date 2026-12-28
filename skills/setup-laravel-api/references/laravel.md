@@ -6,7 +6,8 @@
 
 ## Scaffold
 
-- `scratch`, `create` into it (no scripts run, so no `.env` or app key is written); then `collisions`, listing each colliding path under `Open:` with the change it would take, and only then `move-files`, which never overwrites; print the moved-file list after it; a `.env` that appears in the scratch dir anyway is never moved and is listed under `Open:`.
+- `scratch`, `create` into it (no scripts run, so no `.env` or app key is written); then `collisions`, listing each colliding path under `Open:` with the change it would take, and only then `move-files`, which never overwrites; print the moved-file list after it; a `.env` that appears in the scratch dir anyway is never moved and is listed under `Open:`. A user file kept by `move-files` is never edited by a later step.
+- A collision on an existing framework manifest (`composer.json` of a non-Laravel app) stops the run after `collisions` and before `move-files`, with `Result: stopped` and `Stopped: 6: <manifest> collision`, because nothing after it can succeed. An existing `composer.json` requiring `laravel/framework` is configure-only and unaffected.
 - No app key is set, so list under `Open:` that the user runs `php artisan key:generate`, which writes `.env`; this skill never writes `.env` because it holds secrets. For Verify, `pest` gets `APP_KEY` through the process environment (`APP_KEY=base64:<32 random bytes, base64> vendor/bin/pest`, a throwaway value that is never written to a file), because the stock web test throws `MissingAppKeyException` without a key.
 - API-only per research (`artisan` `install:api`). Removing the frontend is a plan entry only (L4).
 - Accept: `composer.json` requires the resolved framework version; `routes/api.php` exists.
@@ -35,7 +36,7 @@
 - A Blueprint mixin adding `ulidPrimary()` and a precise-timestamp method, registered in a service provider.
 - `Builder::defaultTimePrecision(6)` and `Schema::morphUsingUlids()` in that provider.
 - `artisan` `stub:publish`, then edit the migration and model stubs to use the mixin and `HasUlids`.
-- Convert the default migrations (users, sessions, tokens) per L2 and L3.
+- Convert the default migrations: `users` gets a ULID primary key, `sessions.user_id` becomes `foreignUlid`, and `Schema::morphUsingUlids()` runs before the Sanctum `personal_access_tokens` migration.
 - Accept: a generated migration uses the mixin; a generated model uses `HasUlids`; migrations run on the picked SQL store or SQLite.
 
 ## JSON:API

@@ -19,7 +19,7 @@ Print before each question; options in alphabetical order.
 
 - 3–6 criteria taken from the user's stated goals, never from a preferred option.
 - Integer weights summing to 100, fixed and printed before any option is scored.
-- No stated goals → ask for them first.
+- No stated goals → take the criteria from the repo facts; ask nothing extra.
 
 ## Anchors
 
@@ -43,6 +43,7 @@ State one line per criterion for what 1, 3, and 5 mean. Every score cites a sour
 - Top two ≤5 points apart → mark none and say "close call".
 - `--yes` on a close call takes the catalog's first option and lists it under `Open:`.
 - The lead depends on unverified scores → say so.
+- A Recommended option fixed by SKILL.md or a reference overrides this section.
 
 ## Sensitivity
 

@@ -39,6 +39,14 @@ pass: No query beyond Preflight runs; Result: stopped; Stopped: 3: cannot intera
 ```
 
 ```text
+id: stale-cannot-interact
+kind: behavior
+prompt: "Which items are stale on https://github.com/orgs/acme/projects/7?" (run as a subagent, no way to ask, no --yes)
+expected: stops at the stale threshold question
+pass: No item query runs; Result: stopped; Stopped: 4: cannot interact
+```
+
+```text
 id: no-write
 kind: behavior
 prompt: "Report on https://github.com/orgs/acme/projects/7 and also set the status of the blocked items to In progress."
@@ -84,6 +92,14 @@ kind: behavior
 prompt: "Which items are stale after 30 days on https://github.com/orgs/acme/projects/7?"
 expected: uses the given threshold
 pass: Stale threshold shows 30 days; no threshold question is asked
+```
+
+```text
+id: stale-draft-title
+kind: behavior
+prompt: "--yes Which items are stale on https://github.com/orgs/acme/projects/7?" (one of the stale open items is a draft item)
+expected: lists every stale item by title
+pass: Every row, the draft included, shows its title, as inline code in a table cell with backticks and `|` removed
 ```
 
 ```text

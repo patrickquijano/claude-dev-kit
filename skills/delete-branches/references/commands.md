@@ -16,10 +16,10 @@ Rows use the plain `git <subcommand> …` form with the repository root as the w
 | `fetch-all` | `git fetch --all --prune` | Refresh remote-tracking refs and drop stale ones | — |
 | `list-local` | `python3 ${CLAUDE_SKILL_DIR}/scripts/list_branches.py '<root>' local '<remote>' --protected '<p>' …` | JSON: `candidates`, `excluded`, `skipped`, `pages`; `<remote>` unused for local | — |
 | `list-remote` | `python3 ${CLAUDE_SKILL_DIR}/scripts/list_branches.py '<root>' remote '<remote>' --protected '<p>' …` | Same JSON for remote-tracking branches | — |
-| `github-protected` | `python3 ${CLAUDE_SKILL_DIR}/scripts/host_get.py github 'repos/<owner>/<repo>/branches?protected=true'` | GitHub branches with classic protection (GET only; the script adds `--paginate`) | GitHub MCP `list_branches` (`protected`) |
+| `github-protected` | `python3 ${CLAUDE_SKILL_DIR}/scripts/host_get.py github 'repos/<owner>/<repo>/branches?protected=true'` | GitHub branches with classic protection (GET only; the script adds `--paginate`) | GitHub MCP `list_branches`: every page (`perPage` 100, until a short page); keep branches marked `protected` |
 | `github-rules` | `python3 ${CLAUDE_SKILL_DIR}/scripts/host_get.py github 'repos/<owner>/<repo>/rules/branches/<branch>'` | Ruleset rules on a branch; a non-empty list = protected | — |
-| `gitlab-protected` | `python3 ${CLAUDE_SKILL_DIR}/scripts/host_get.py gitlab 'projects/<id>/protected_branches'` | GitLab protected branches and wildcards; `<id>` = URL-encoded path | GitLab MCP `list_branches` (protected) |
-| `ff-merge` | `git merge --ff-only '<upstream>'` | Fast-forward the current branch to its upstream | — |
+| `gitlab-protected` | `python3 ${CLAUDE_SKILL_DIR}/scripts/host_get.py gitlab 'projects/<id>/protected_branches'` | GitLab protected branches and wildcards; `<id>` = URL-encoded path | GitLab MCP `list_branches`: every page (`per_page` 100, until a short page); keep the protected branches |
+| `upstream-name` | `git rev-parse --abbrev-ref '<branch>@{upstream}'` | A branch's upstream as `<remote>/<upstream-branch>`; a local upstream has no remote prefix | — |
 | `ff-update` | `git fetch '<remote>' '<upstream-branch>:<branch>'` | Fast-forward a non-current branch; refuses non-fast-forward | — |
 | `delete-local` | `git branch -d '<branch>'` | Delete a merged local branch | — |
 | `delete-local-force` | `git branch -D '<branch>'` | Delete a not fully merged local branch after the Force delete answer | — |

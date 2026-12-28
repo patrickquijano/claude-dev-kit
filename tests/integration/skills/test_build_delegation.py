@@ -406,8 +406,10 @@ class TestBuildSubagentAllowedTools:
             r"^allowed-tools: Read Glob Grep Edit\(\*\*\/\*\.bak\) AskUserQuestion "
             r"WebFetch\(domain:code\.claude\.com\) Bash\(claude plugin validate \*\) Bash\(claude --version\) "
             r"Bash\(python3 --version\) Bash\(python3 \$\{CLAUDE_SKILL_DIR\}\/scripts\/check_agent\.py \*\) "
-            r"Bash\(claude --print < \*\) Bash\(claude --print\) Bash\(claude --debug --print \"hi\"\) "
-            r"Bash\(claude --debug --print \"hi\" 2>&1\) Bash\(grep -i \"does not recognize or apply\"\)$",
+            r"Bash\(claude --print < \*\) Bash\(claude --print\) "
+            r"Bash\(claude --debug-file /dev/stderr --print \"hi\"\) "
+            r"Bash\(claude --debug-file /dev/stderr --print \"hi\" 2>&1\) "
+            r"Bash\(grep -i \"does not recognize or apply\"\)$",
             text,
         )
         # Assert
@@ -722,7 +724,7 @@ class TestBuildSubagentDependenciesBackupsBatchAndNamespace:
         template = _read("build-subagent", "assets/agent.template.md")
         # Act
         checklist_limit = _m(r"^- Description: ≤400 chars \(a house limit; the docs advise ≤200\);", checklist)
-        rubric_limit = _m(r"^\| A3 \| 6 \| `description` ≤400 \(S\)", rubric)
+        rubric_limit = _m(r"^\| A3 \| `description` ≤400 \(S\)", rubric)
         template_limit = re.search(r"# ≤400 chars, no skill or agent names", template)
         # Assert
         assert checklist_limit, "agent-checklist.md limit wrong"
@@ -884,6 +886,38 @@ def test_build_skill_applies_the_audit_fail_rows_with_no_ask():
     rule = _m(r"^ +c\. At least one Fail row .*→ invoke cdk:implement-spec with no ask\b", text)
     # Assert
     assert rule, "step 8c can pause to ask before the fix round"
+
+
+def test_build_skill_skips_the_spec_only_when_the_target_has_the_project_rules_bullet():
+    # Arrange
+    text = _read("build-skill", "SKILL.md")
+    evals = _read("build-skill", "references/evals.md")
+    # Act
+    rule = _m(
+        r"^5\. \*\*Spec\.\*\* An improve run with .*the `Project rules:` bullet in the target's Rules.*"
+        r"has nothing flagged: skip to step 7",
+        text,
+    )
+    row = _m(r"^\| clean-improve-no-rules-bullet \|.*does not skip to step 7 \|$", evals)
+    # Assert
+    assert rule, "step 5 can skip a target without the Project rules bullet"
+    assert row, "clean-improve-no-rules-bullet eval missing"
+
+
+def test_build_skill_excludes_an_allowed_field_o1_fail_from_the_fix_loop():
+    # Arrange
+    text = _read("build-skill", "SKILL.md")
+    evals = _read("build-skill", "references/evals.md")
+    # Act
+    rule = _m(
+        r"^ +c\. .*An O1 Fail only from allowed fields \(7d\) is excluded from 8c, 8g, and 8h; "
+        r"list it under `Open:`\.$",
+        text,
+    )
+    row = _m(r"^\| allowed-field-o1-only \|.*the O1 Fail is listed under `Open:` \|$", evals)
+    # Assert
+    assert rule, "an allowed-field O1 Fail can start a fix round"
+    assert row, "allowed-field-o1-only eval missing"
 
 
 def test_build_workflow_skill_lists_the_records_gaps_first_on_open():

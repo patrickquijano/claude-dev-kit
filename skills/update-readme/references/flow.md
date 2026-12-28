@@ -8,7 +8,7 @@ Conditional detail for the workflow steps.
 
 ## Pre-flight
 
-- Search case-insensitively for `README.*` in the root, `.github/`, `.gitlab/`, and `docs/`.
+- Search case-insensitively for `README` and `README.*` in the root, `.github/`, `.gitlab/`, and `docs/`.
   - One found → edit it in place; never relocate it.
   - Several found → AskUserQuestion which one, the root file Recommended.
   - None → say so and create it at the root.
@@ -29,7 +29,7 @@ AskUserQuestion unavailable but a user can reply → ask the pending question as
 The template, length, and layout questions share one format.
 
 - 2–4 options, each with a percent weight; weights sum to 100; the highest is first and marked Recommended.
-- Each option has a justification of at most 2 sentences: one advantage, one drawback, and a cited source key.
+- Each option has a justification of at most 2 sentences: one advantage and one drawback; the template question also cites its source key.
 - State: "Weights are heuristic scores from detected signals, not measured data." Length questions say "Line limits are community heuristics, not measured data."
 - Then stop and wait for the answer.
 
@@ -54,4 +54,4 @@ Build the Spec brief per SKILL.md Rules (memory lookup and the shared fields: no
 
 ## Leftovers
 
-After the loop ends (pass, or cap reached), list each row of the last scorer return's `Deductions` in `Open:` as `ID (lost pts) file:line: fix`, plus each implement-spec `Open:` item as `<ID>: reason`, and print each scorer `Waived:` row under `Waived:`. Pass with no deductions and no implement-spec `Open:` items → `Open: none`. Do not re-enter the loop or edit further; score-only never writes.
+After the loop ends (pass, or cap reached), list each row of the last scorer return's `Deductions` in `Open:` as `ID (lost pts) file:line: fix`, plus each implement-spec `Open:` item as `<ID>: reason`, and print each scorer `Waived:` row under `Waived:`. `Open:` also keeps every item this run already listed under it (kept syntax, verify failure, `--yes` assumption, script exit, no memory dir); `Open: none` only when there is none. Do not re-enter the loop or edit further; score-only never writes.

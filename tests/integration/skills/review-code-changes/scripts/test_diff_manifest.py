@@ -302,3 +302,73 @@ class TestMnemonicPrefix:
         out = run("scope", "--root", str(root), "--scratch", scratch_dir(root, "m1"))
         # Assert
         assert [f["path"] for f in out["files"]] == ["staged.txt", "sub/new.txt", "tracked.txt"]
+
+
+class TestDeletionsRenamesAndSensitiveOnlyChanges:
+    def test_reviews_a_deletion_only_change_and_verifies_it_stays_deleted(self, tmp_path):
+        # Arrange
+        repo = make_clean_repo(tmp_path)
+        (repo / "a.txt").unlink()
+        scratch = scratch_dir(repo, "del")
+        scoped = run("scope", "--root", str(repo), "--scratch", scratch)
+        paths = Path(scratch) / "paths.txt"
+        paths.write_text("a.txt\n")
+        # Act
+        out = run("verify", "--root", str(repo), "--scratch", scratch, "--paths", str(paths))
+        # Assert
+        assert [[[f["path"], f["deleted"]] for f in scoped["files"]], scoped["skipped"], out["ok"]] == [
+            [["a.txt", True]],
+            [],
+            True,
+        ]
+        assert "-x" in (Path(scratch) / "diff.patch").read_text()
+        assert not (Path(scratch) / "head" / "a.txt").exists()
+
+    def test_verifies_a_deletion_whose_ignored_file_stayed_on_disk(self, tmp_path):
+        # Arrange
+        repo = make_clean_repo(tmp_path)
+        git(repo, "rm", "-q", "--cached", "a.txt")
+        (repo / ".git" / "info").mkdir(exist_ok=True)
+        (repo / ".git" / "info" / "exclude").write_text("a.txt\n")
+        scratch = scratch_dir(repo, "cached")
+        scoped = run("scope", "--root", str(repo), "--scratch", scratch)
+        paths = Path(scratch) / "paths.txt"
+        paths.write_text("a.txt\n")
+        # Act
+        out = run("verify", "--root", str(repo), "--scratch", scratch, "--paths", str(paths))
+        # Assert
+        assert [scoped["presentDeletions"], out["ok"], out["drifted"]] == [["a.txt"], True, []]
+
+    def test_reports_drift_when_a_deleted_file_appears_after_scope(self, tmp_path):
+        # Arrange
+        repo = make_clean_repo(tmp_path)
+        (repo / "a.txt").unlink()
+        scratch = scratch_dir(repo, "back")
+        run("scope", "--root", str(repo), "--scratch", scratch)
+        paths = Path(scratch) / "paths.txt"
+        paths.write_text("a.txt\n")
+        (repo / "a.txt").write_text("x\n")
+        # Act
+        out = run("verify", "--root", str(repo), "--scratch", scratch, "--paths", str(paths))
+        # Assert
+        assert out["drifted"] == [{"path": "a.txt", "reason": "recreated since review"}]
+
+    def test_records_both_sides_of_a_rename(self, tmp_path):
+        # Arrange
+        repo = make_clean_repo(tmp_path)
+        git(repo, "mv", "a.txt", "b.txt")
+        # Act
+        out = run("scope", "--root", str(repo), "--scratch", scratch_dir(repo, "mv"))
+        # Assert
+        assert [[f["path"], f["oldPath"]] for f in out["files"]] == [["b.txt", "a.txt"]]
+
+    def test_leaves_a_sensitive_only_change_with_nothing_to_review(self, tmp_path):
+        # Arrange
+        repo = make_clean_repo(tmp_path)
+        (repo / ".env").write_text("A=1\n")
+        scratch = scratch_dir(repo, "env")
+        # Act
+        out = run("scope", "--root", str(repo), "--scratch", scratch)
+        # Assert
+        assert [out["files"], out["skipped"]] == [[], [{"path": ".env", "reason": "sensitive"}]]
+        assert "A=1" not in (Path(scratch) / "diff.patch").read_text()
