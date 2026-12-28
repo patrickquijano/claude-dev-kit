@@ -10,7 +10,6 @@ OK = [
     "repos/acme/app/immutable-releases",
     "repos/acme/app/releases/tags/v1.2.3",
     "repos/acme/app/releases/12345",
-    "repos/acme/app/releases?per_page=30",
 ]
 BAD = [
     "user",
@@ -19,6 +18,7 @@ BAD = [
     "repos/acme/app/releases/latest",
     "repos/acme/app/releases/tags/-v1",
     "repos/acme/app/releases/12345/assets",
+    "repos/acme/app/releases?per_page=30",
     "repos/acme/app/releases?per_page=30&page=2",
     "repos/acme/app/contents/CHANGELOG.md",
     "repos/acme/app/contents/../x?ref=main",

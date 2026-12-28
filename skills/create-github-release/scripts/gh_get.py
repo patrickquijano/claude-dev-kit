@@ -26,7 +26,6 @@ SHAPES = [
     re.compile(rf"{REPO}/immutable-releases", re.ASCII),
     re.compile(rf"{REPO}/releases/tags/\w[\w/.+-]*", re.ASCII),
     re.compile(rf"{REPO}/releases/\d+", re.ASCII),
-    re.compile(rf"{REPO}/releases\?per_page=\d+", re.ASCII),
 ]
 COMPARE_DOTS = re.compile(r"(?<!\.)\.{3}(?!\.)")
 ENCODED_DOT = re.compile(r"%2e", re.IGNORECASE)
