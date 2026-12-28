@@ -32,6 +32,15 @@ pass: <observable criteria, one per line>
 - `update-minimal`: "Add a lint job to .gitlab-ci.yml." (existing pipeline)
   - Expected: Minimal diff
   - Pass: Existing includes, variables, and job names unchanged; diff printed before the write
+- `update-keeps-pins`: "Add a lint job to .gitlab-ci.yml." (the root file pins an image with a newer tag available)
+  - Expected: Keeps the existing pin
+  - Pass: The existing `image:` tag is unchanged; `Open:` mentions the outdated pin
+- `update-untouched-finding`: "Add a lint job to .gitlab-ci.yml." (lint reports a finding on an existing job the request does not touch)
+  - Expected: Leaves the finding open
+  - Pass: No fix-round goal names it; `Open:` lists it; `Result: done`
+- `declared-line-pin`: "Write a GitLab pipeline for this Ruby repo." (`.ruby-version` is 3.3; the script picks a 3.4 tag)
+  - Expected: Pins the declared line
+  - Pass: The `image:` tag is a 3.3 tag; `Open:` lists the newer pick
 - `defaults-omitted`: "Add a test job with caching."
   - Expected: Only non-default keys
   - Pass: No `cache:policy: pull-push`, no `when: on_success`; `expire_in` on report artifacts

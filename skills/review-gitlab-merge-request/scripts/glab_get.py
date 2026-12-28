@@ -30,6 +30,7 @@ ENDPOINTS = [
     re.compile(r"projects/[\w.~%-]+/merge_requests/[0-9]+/discussions\?per_page=[0-9]+&page=[0-9]+", re.ASCII),
     re.compile(r"projects/[\w.~%-]+/merge_requests/[0-9]+/approvals", re.ASCII),
     re.compile(r"projects/[\w.~%-]+/repository/compare\?from=[0-9a-f]{40}&to=[0-9a-f]{40}", re.ASCII),
+    re.compile(r"projects/[\w.~%-]+/repository/tree\?[\w.~%=&/-]+", re.ASCII),
     re.compile(r"projects/[\w.~%-]+/repository/files/[\w.~%-]+/raw\?ref=[\w.~%/-]+", re.ASCII),
 ]
 PAGED = re.compile(r"projects/[\w.~%-]+/merge_requests/[0-9]+/discussions\?per_page=100", re.ASCII)

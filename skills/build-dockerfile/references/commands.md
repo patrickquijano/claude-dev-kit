@@ -5,6 +5,8 @@
 | `python-version` | `python3 --version` | Python 3.12+ present (the skill scripts need it) |
 | `repo-root` | `git rev-parse --show-toplevel` | Repo root; fail falls back to cwd (preloaded in Context) |
 | `docker-check` | `command -v docker` | Whether docker is installed |
+| `real-path` | `realpath '<Dockerfile or its directory>'` | Resolve symlinks before the target bound check |
+| `link-check` | `ls -ld '<path>'` | Tell a dangling symlink (listed) from a missing path |
 | `build-check` | `docker build --check -f <Dockerfile> <context>` | Build checks only, no image (run by the reviewer, or inline when it is unavailable) |
 | `hadolint-probe` | `command -v hadolint` | Whether hadolint is installed; no output → `not installed` |
 | `hadolint-lint` | `hadolint <Dockerfile>` plus the `--ignore` flags in practices.md `## Packages` | Lint, when installed (run by the reviewer, or inline when it is unavailable) |

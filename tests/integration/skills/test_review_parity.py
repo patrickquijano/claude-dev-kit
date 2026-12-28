@@ -443,6 +443,118 @@ class TestReviewTwinsReviewDeletions:
         assert results == [True, False, True]
 
 
+class TestReviewAuditFixes:
+    def test_local_review_cites_a_secret_bearing_deleted_file_by_path_without_downgrading_it(self):
+        # Arrange
+        review = read("skills", "review-code-changes", "references", "review.md")
+        rule = (
+            "A deleted file whose name or removed lines look secret-bearing is never quoted: cite its path only. That"
+            " path is its evidence, so no line or quote is required and the finding is not downgraded for lack of one."
+        )
+        # Act
+        found = rule in review
+        # Assert
+        assert found
+
+    def test_local_review_keeps_a_lineless_secret_bearing_deletion_as_a_finding(self):
+        # Arrange
+        review = read("skills", "review-code-changes", "references", "review.md")
+        skill_md = read("skills", "review-code-changes", "SKILL.md")
+        # Act
+        results = [
+            "A secret-bearing deleted file cited by path only (next bullet) needs no `line` and stays" in review,
+            "name the file and line (a secret-bearing deleted file: the path only)." in skill_md,
+        ]
+        # Assert
+        assert results == [True, True]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_keeps_a_path_only_secret_bearing_deletion_through_the_re_read(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        # Act
+        results = [
+            "its quoted lines in `diff.patch`; a secret-bearing one: its path)" in analyze,
+            "its path and removed lines, or the path alone when secret-bearing)" in skill_md,
+        ]
+        # Assert
+        assert results == [True, True]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_defines_the_no_user_rule_it_refers_to(self, twin):
+        # Arrange
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        rule = (
+            r"^- No-user rule: .*No user to reply \(headless\) and no `--yes` → write nothing further, `Result:"
+            r" stopped`, `Stopped: <step>: cannot interact`\."
+        )
+        # Act
+        found = matches(rule, skill_md, re.MULTILINE)
+        # Assert
+        assert found
+
+    def test_github_re_review_requests_changes_unless_changes_are_already_requested(self):
+        # Arrange
+        post = read("skills", "review-github-pull-request", "references", "post.md")
+        rule = "or `DISMISSED` (`threads.md` `## Mode`) is not `CHANGES_REQUESTED`, even with no new thread"
+        own = "never for this reason alone on Self's own PR"
+        stale = "while an own approval stands"
+        # Act
+        results = [rule in post, own in post, stale in post]
+        # Assert
+        assert results == [True, True, False]
+
+    def test_gitlab_judges_discussions_only_after_the_script_and_re_judges_every_open_own_one(self):
+        # Arrange
+        skill_md = read("skills", "review-gitlab-merge-request", "SKILL.md")
+        # Act
+        results = [
+            matches(r"- 3a\. .*all others ignored\)\.$", skill_md, re.MULTILINE),
+            matches(r"- 3c\. .*to judge each discussion as fixed", skill_md),
+            "re-judges the own gating discussions still open" in skill_md,
+        ]
+        # Assert
+        assert results == [True, True, True]
+
+    def test_gitlab_lists_the_rule_files_with_a_granted_command(self):
+        # Arrange
+        skill_md = read("skills", "review-gitlab-merge-request", "SKILL.md")
+        commands = read("skills", "review-gitlab-merge-request", "references", "commands.md")
+        analyze = read("skills", "review-gitlab-merge-request", "references", "analyze.md")
+        # Act
+        results = [
+            matches(r"^allowed-tools: .*mcp__plugin_gitlab_gitlab__list_repository_tree", skill_md, re.MULTILINE),
+            matches(r"^\| `repo-tree` \|.*repository/tree\?path=\.claude/rules&ref=<sha>", commands, re.MULTILINE),
+            "`repo-tree` lists `.claude/rules`" in analyze,
+        ]
+        # Assert
+        assert results == [True, True, True]
+
+    def test_gitlab_stops_on_a_classifier_exit_1_and_applies_rules_by_hand_only_when_the_script_is_missing(self):
+        # Arrange
+        threads = read("skills", "review-gitlab-merge-request", "references", "threads.md")
+        # Act
+        results = [
+            "stops the run under `Errors:`; never apply the rules by hand to that file" in threads,
+            "Script file missing (never a run that exited non-zero) → apply the same rules by hand." in threads,
+        ]
+        # Assert
+        assert results == [True, True]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_names_the_re_review_scope_without_pointing_at_an_undefined_one(self, twin):
+        # Arrange
+        threads = read("skills", twin["skill"], "references", "threads.md")
+        # Act
+        results = [
+            "**re-review**: the scope is the changes since the last reviewed SHA" in threads,
+            "scope as above" in threads,
+        ]
+        # Assert
+        assert results == [True, False]
+
+
 class TestGitlabReviewRequiresGlab:
     def test_resolve_reference_requires_glab_auth_when_the_mcp_check_passes(self):
         # Arrange

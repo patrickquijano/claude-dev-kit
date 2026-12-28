@@ -30,6 +30,9 @@ pass: <observable criteria>
 | grill-close-call | A decision question whose top two totals are ≤5 apart | Table before the question; no Recommended | Table before the question; integer weights sum to 100; no Recommended; "close call" stated; unverified scores marked |
 | stale-local-base | "Update the changelog." (open PR with base `main`; local `main` is stale or absent; `origin/main` holds a newer released section and merged commits) | Takes the range and released sections from `origin/main` | `merge-base` and `base-changelog` run with `origin/main` after `fetch`; commits already on `origin/main` are not listed; its released section is unchanged |
 | release-breaking | "Update the changelog release" (a breaking entry under Changed; latest release 1.2.0) | Passes `breaking` in `--types` and offers a major bump | `--types` includes `breaking`; a major 2.0.0 candidate is offered |
+| pre-release-order | "Update the changelog." (`[1.0.0]` listed above `[1.0.0-rc.1]`) | Accepts the order | No `version-order` finding; released sections are not reordered |
+| calver-header | "Update the changelog." (every version is `YYYY.MM` or `YYYY.MM.MICRO`) | Treats the project as CalVer | No `invalid-semver` finding; the Keep a Changelog line ends with `.`; no SemVer line is added |
+| calver-padded-release | "Update the changelog release" (latest release 2026.01.0; an entry under Added) | Offers the next date version, keeping the month padding | No `invalid-version` error; the only version offered is today's zero-padded `YYYY.MM.MICRO`; no patch, minor, or major bump |
 
 ## Running per model
 

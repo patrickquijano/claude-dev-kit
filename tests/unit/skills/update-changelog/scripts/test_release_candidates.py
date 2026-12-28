@@ -67,6 +67,106 @@ class TestCandidates:
         # Assert
         assert [result["ok"], result["errors"][0]["code"]] == [False, "invalid-version"]
 
+    @pytest.mark.parametrize(
+        ("latest", "today", "expected"),
+        [
+            ("2026.01.0", "2026-03-15", ["calver:2026.03.0"]),
+            ("2026.09.3", "2026-09-30", ["calver:2026.09.4"]),
+            ("2026.1.2", "2026-01-31", ["calver:2026.1.3"]),
+            ("2026.1.2", "2026-03-01", ["calver:2026.3.0"]),
+            ("2026.09.3", "2026-10-01", ["calver:2026.10.0"]),
+            ("2026.12.5", "2026-12-29", ["calver:2026.12.6"]),
+            ("2025.03.4", "2026-03-01", ["calver:2026.03.0"]),
+        ],
+    )
+    def test_offers_only_the_next_date_version_for_a_calver_latest(self, latest, today, expected):
+        # Arrange
+        types = ["Removed", "Added"]
+        # Act
+        result = mod.candidates(latest, types, today)
+        # Assert
+        assert (result["latest"], bumps(result)) == (latest, expected)
+
+    @pytest.mark.parametrize(
+        ("latest", "today", "expected"),
+        [
+            ("2026.01", "2026-03-15", ["calver:2026.03"]),
+            ("2026.3", "2026-04-01", ["calver:2026.4"]),
+            ("2026.03", "2026-03-15", ["calver:2026.03.1"]),
+        ],
+    )
+    def test_handles_a_two_part_calver_latest(self, latest, today, expected):
+        # Arrange
+        types = ["Fixed"]
+        # Act
+        result = mod.candidates(latest, types, today)
+        # Assert
+        assert (result["latest"], bumps(result)) == (latest, expected)
+
+    @pytest.mark.parametrize(
+        ("latest", "today", "expected"),
+        [
+            ("2026.12.1", "2027-01-05", ["calver:2027.01.0", "calver:2027.1.0"]),
+            ("2026.10", "2027-09-05", ["calver:2027.09", "calver:2027.9"]),
+        ],
+    )
+    def test_offers_both_month_forms_when_the_padding_is_unknowable(self, latest, today, expected):
+        # Arrange
+        types = ["Removed"]
+        # Act
+        result = mod.candidates(latest, types, today)
+        # Assert
+        assert bumps(result) == expected
+
+    def test_says_which_month_form_each_of_two_calver_candidates_is(self):
+        # Arrange
+        latest, types = "2026.11.0", []
+        # Act
+        result = mod.candidates(latest, types, "2027-02-01")
+        # Assert
+        assert [c["reason"] for c in result["candidates"]] == [
+            "next CalVer version for today, zero-padded month",
+            "next CalVer version for today, unpadded month",
+        ]
+
+    def test_drops_a_suffix_from_a_calver_latest(self):
+        # Arrange
+        latest, types = "2026.03.1-rc.1", ["Fixed"]
+        # Act
+        result = mod.candidates(latest, types, "2026-03-15")
+        # Assert
+        assert (result["latest"], bumps(result)) == ("2026.03.1", ["calver:2026.03.2"])
+
+    @pytest.mark.parametrize("today", [None, "", "2026-3-15", "2026-13-01", "20260315", "2026-03-15T00:00"])
+    def test_rejects_a_missing_or_malformed_today_for_a_calver_latest(self, today):
+        # Arrange
+        latest, types = "2026.01.0", ["Fixed"]
+        # Act
+        result = mod.candidates(latest, types, today)
+        # Assert
+        assert [result["ok"], result["errors"][0]["code"]] == [False, "invalid-today"]
+
+    @pytest.mark.parametrize(
+        ("latest", "expected"),
+        [("1.2.3", ["patch:1.2.4"]), ("2026.13.0", ["patch:2026.13.1"]), (None, ["initial:0.1.0", "initial:1.0.0"])],
+    )
+    def test_ignores_today_without_a_calver_latest(self, latest, expected):
+        # Arrange
+        types = ["Fixed"]
+        # Act
+        result = mod.candidates(latest, types, "not-a-date")
+        # Assert
+        assert bumps(result) == expected
+
+    @pytest.mark.parametrize("latest", ["1.02.0", "1999.01.0", "3000.01.0", "2026.00.0", "2026.001.0", "2026.01.01"])
+    def test_rejects_a_zero_padded_part_outside_a_calver_month(self, latest):
+        # Arrange
+        types = ["Fixed"]
+        # Act
+        result = mod.candidates(latest, types)
+        # Assert
+        assert [result["ok"], result["errors"][0]["code"]] == [False, "invalid-version"]
+
     def test_offers_only_patch_when_nothing_breaks_or_adds(self):
         # Arrange
         latest, types = "2.0.0", ["Fixed", ""]
@@ -84,13 +184,29 @@ class TestCandidates:
         assert result["candidates"][0]["reason"] == "Added change while the major version is 0"
 
 
-def run(argv):
+def run(argv, today="2026-03-15"):
     logs, errors = [], []
-    code = mod.main(argv, mod.Deps(logs.append, errors.append))
+    code = mod.main(argv, mod.Deps(logs.append, errors.append, lambda: today))
     return code, logs, errors
 
 
 class TestMain:
+    def test_uses_the_injected_today_for_a_calver_latest(self):
+        # Arrange
+        argv = ["candidates", "--latest", "2026.01.0", "--types", "Removed"]
+        # Act
+        code, logs, _errors = run(argv)
+        # Assert
+        assert [code, json.loads(logs[0])["candidates"][0]["version"]] == [0, "2026.03.0"]
+
+    def test_exits_1_for_a_calver_latest_with_a_malformed_today(self):
+        # Arrange
+        argv = ["candidates", "--latest", "2026.01.0"]
+        # Act
+        code, _logs, _errors = run(argv, today="today")
+        # Assert
+        assert code == 1
+
     def test_prints_candidates_json_and_exits_0(self):
         # Arrange
         argv = ["candidates", "--latest", "1.0.0", "--types", "Added,Fixed"]

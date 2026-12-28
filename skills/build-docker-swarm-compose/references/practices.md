@@ -4,7 +4,7 @@ Sources are Docker docs unless noted. **Required** = always applied; **Recommend
 
 Critical rules, restated from `SKILL.md`:
 
-- Every service drops all capabilities (`cap_drop: [ALL]`; update mode: `flow.md` `## Draft`) and adds back only a capability the input, a user answer, or the image's official docs (fetched at run time) state it needs. Unverifiable need → ask, recommended: none; `--yes` adds none and lists it under `Open:` as untested.
+- Every service drops all capabilities (`cap_drop: [ALL]`; update mode: `flow.md` `## Draft`, and always on a service the run adds) and adds back only a capability the input, a user answer, or the image's official docs (fetched at run time) state it needs. Unverifiable need → ask, recommended: none; `--yes` adds none and lists it under `Open:` as untested.
 - Every image is pinned to the most specific stable tag from a Docker Hub lookup at run time, never `latest`, never from memory.
 - Every top-level secret and config keeps a stable snake_case key and sets `name: <key>_${<KEY_UPPER>_SHA12:?err}`; services reference only the key.
 - Never read, print, or hash a secret file; the hash command is printed for the user to run.
@@ -71,7 +71,7 @@ Deploy command: `docker stack deploy -c <file> <stack>` from a manager; repeat `
 
 ## Hardening
 
-Update mode writes only the hardening values the input asks for and lists each missing Required one under `Open:` (`flow.md` `## Draft`).
+Update mode writes only the hardening values the input asks for and lists each missing Required one under `Open:` (`flow.md` `## Draft`). A service the run adds is hardened as in create mode.
 
 Required:
 

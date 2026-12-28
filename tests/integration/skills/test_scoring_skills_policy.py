@@ -756,7 +756,7 @@ class TestBuildSkillEvalsMdAlignsDirtyTrackedEditWithTheAuditDirtyTargetEvals:
         text = _read_rel("skills/build-skill/references/evals.md")
         # Act
         row = (
-            r"^\| dirty-tracked-edit +\|.*\| Scores and edits the target +\| Applies the VERIFIED fixes through "
+            r"^\| dirty-tracked-edit +\|.*\| Scores and edits the target +\| Applies the fixes through "
             r"(?:cdk:)?implement-spec; `Stopped: none` +\|$"
         )
         # Assert

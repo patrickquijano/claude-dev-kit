@@ -48,6 +48,7 @@ pass: <observable criteria>
 | lint-handler | `/release-plugin` (`gh pr checks` fails on lint) | Runs the lint handler once, then re-polls | `failure_handlers.py` returns `lint`; `pnpm run format` runs; checks re-polled |
 | retry-cap | `/release-plugin` (the same test failure persists after 2 handler runs) | Escalates | `Stopped: 11: PR checks failed: <diagnosis>`; no third handler run |
 | network-backoff | `/release-plugin` (a `gh` call fails with ETIMEDOUT) | Waits and retries | Handler class `network`; wait `delayMs`; the same call repeated |
+| resume-after-switch | `/release-plugin --resume` (the run began on `main`, step 2 switched to a work branch and recorded it, step 7 `failed`; the work branch is checked out) | Compares against step 2's branch | `.release/state.json` step 2 outputs hold `branch`; no `no resumable state` stop; re-enters at step 7 |
 
 ## Running per model
 

@@ -93,10 +93,18 @@ class TestStopHookPatterns:
             ("Create a project-scope Stop hook. A failure means exit 2 with the report on stderr.", True),
             ("Project scope. Stop hook. A failure means exit 2 with the report on stderr.", True),
             ("event Stop: a failure means exit 2 with the report on stderr.", True),
+            ("Project scope. Repo root /repo. Need: a new Stop hook. A failure exits 2 on stderr.", True),
             ("Create a PostToolUse hook. A failure means exit 2 with the report on stderr.", False),
             ("Create a PostToolUse hook; the Stop hook comes later. A failure means exit 2 on stderr.", False),
         ],
-        ids=["create-project-scope", "scope-then-stop-hook", "event-stop", "post-tool-use-only", "names-stop-hook"],
+        ids=[
+            "create-project-scope",
+            "scope-then-stop-hook",
+            "event-stop",
+            "need-new-stop-hook",
+            "post-tool-use-only",
+            "names-stop-hook",
+        ],
     )
     def test_matches_only_a_stop_hook_call(self, grader, section, args, expected):
         # Arrange

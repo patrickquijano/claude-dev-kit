@@ -1,6 +1,6 @@
 # Backing services
 
-Candidate pools for the Backend API questions in `flow.md` `## Clarify`. Each question offers the 3 top-scored candidates plus **None (not set up)**; the rest stay reachable through Other. Popularity, maintenance status, and licence are researched at run time with one web search per topic and never stored here. Image tags and images outside Docker Hub follow the `SKILL.md` `## Rules` Images rule.
+Candidate pools for the Backend API questions in `flow.md` `## Clarify`. Each question offers up to 3 candidates (fewer when a pool member is dropped), the top-scored ones, plus **None (not set up)**; the rest stay reachable through Other. Popularity, maintenance status, and licence are researched at run time with one web search per topic and never stored here. Image tags and images outside Docker Hub follow the `SKILL.md` `## Rules` Images rule.
 
 ## Pools
 

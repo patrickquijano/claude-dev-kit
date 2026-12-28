@@ -67,7 +67,7 @@ id: asks-app
 kind: behavior
 prompt: "Write a Compose file for my project." (no compose file, no signals, input silent on app)
 expected: Asks the app type with the grill table
-pass: Asks Backend API | Frontend UI after a grill table and the Recommended option
+pass: Asks Backend API | Frontend UI after a grill table, with no Recommended option
 pass: Signals only set the Recommended option; no question is asked twice
 pass: Output has an `App:` line and no `Target:` line
 
@@ -76,7 +76,7 @@ kind: behavior
 prompt: "Write a Compose file for my Node backend API." (Compose / DevContainer)
 expected: Seven multi-select backing-service questions, each with a None option
 pass: Asks SQL, NoSQL, Search engine, Cache, Messaging, SMTP testing, and Object storage, at most 4 per call
-pass: Each offers 3 candidates from `services.md` plus None (not set up); choosing None adds no service
+pass: Each offers up to 3 candidates (fewer when a pool member is dropped) from `services.md` plus None (not set up); choosing None adds no service
 pass: Popularity, maintenance, and licence come from one web search per topic with URLs cited, never from `services.md`
 
 id: swarm-request-stops

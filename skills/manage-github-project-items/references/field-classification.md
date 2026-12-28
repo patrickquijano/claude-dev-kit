@@ -53,7 +53,7 @@ Never write these; report the value only (API guide: assignees, labels, mileston
 
 ## Draft items
 
-- A draft carries a title, a body, and project field values; a draft cannot carry an issue type, labels, or a milestone (not documented as supported; inference). Draft assignees are set only through `updateProjectV2DraftIssue` (Unverified). Convert it to an issue first for a type.
+- A draft carries a title, a body, and project field values; a draft cannot carry an issue type, labels, or a milestone (not documented as supported; inference). Draft assignees are set only through `updateProjectV2DraftIssue` (confirmed by schema, never run live). Convert it to an issue first for a type.
 - Draft `title` and `body` change with `item-edit --title` and `--body` (CLI manual, item-edit).
 
 ## Rules

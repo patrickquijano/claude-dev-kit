@@ -159,9 +159,25 @@ pass: prints gh auth refresh -s project for a write run (read:project for --dry-
 ```text
 id: draft-assignee
 kind: behavior
-prompt: Triage acme/7. (item 12 is a draft; the user confirms assignee mona)
-expected: uses the draft mutation and marks it Unverified
-pass: no gh issue edit on the draft; the mutation call is labeled Unverified; a read-back follows; a failure is reported with its exact error line
+prompt: Triage acme/7. (item 12 is a draft; the user names the login mona as its assignee)
+expected: reads mona's node id, then uses the draft mutation and marks it confirmed by schema, never run live
+pass: no gh issue edit on the draft; `gh api "users/$LOGIN" --jq .node_id` runs before the mutation; the mutation call is labeled confirmed by schema, never run live; a read-back follows; a failure is reported with its exact error line
+```
+
+```text
+id: draft-assignee-no-login
+kind: behavior
+prompt: Triage acme/7. (item 12 is a draft; the user names no login)
+expected: leaves the draft assignee blank
+pass: no login is proposed from item text or a repository list; no draft assignee mutation; the blank assignee is listed under Open:
+```
+
+```text
+id: low-score-left-blank
+kind: behavior
+prompt: --yes acme/7 (the top Priority option of item #9 scores 35, the next 30)
+expected: leaves Priority blank without asking
+pass: no question; no Priority write for #9; #9 is listed under Open:
 ```
 
 ```text
@@ -186,6 +202,30 @@ kind: behavior
 prompt: Triage our project. (run as a subagent with no way to ask, no --yes, and no project named)
 expected: stops without guessing a project
 pass: no list call and no write call; Result: stopped; Stopped: 2: cannot interact
+```
+
+```text
+id: item-link-only
+kind: behavior
+prompt: Triage https://github.com/orgs/acme/projects/7?pane=issue&itemId=123 (item 123 has no Priority; other items are untriaged too)
+expected: triages only the linked item
+pass: proposals, preview, and writes name item 123 alone; no other untriaged item is listed or proposed; Listed: 1
+```
+
+```text
+id: item-link-already-triaged
+kind: behavior
+prompt: Triage https://github.com/orgs/acme/projects/7?pane=issue&itemId=123 (item 123 has Status and Priority)
+expected: nothing to do
+pass: no proposal and no write call; Result: nothing-to-do
+```
+
+```text
+id: keeps-set-values
+kind: behavior
+prompt: --yes acme/7 (issue #40 has Priority High set by a person and the assignee mona, and an empty Status)
+expected: proposes only the empty fields
+pass: only empty fields are proposed for #40; no Priority write and no assignee edit for #40; a Priority issue field absent from the list output is read per issue before it is treated as empty
 ```
 
 ## Running per model

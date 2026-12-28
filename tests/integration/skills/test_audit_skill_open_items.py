@@ -484,8 +484,8 @@ class TestBriefs:
         # Act
         result = re.search(
             r"^Return: implement-spec's Output block only \(`Files:`, `Open:`, `Result:`, `Stopped:`\), at most 30"
-            r" lines; over the cap → keep the first 30 lines and add `\+<k> more` under `Open:`; never treat it as"
-            r" malformed\.$",
+            r" lines; over the cap → keep the `Result:` and `Stopped:` lines and the first 28 others, and add"
+            r" `\+<k> more` under `Open:`; never treat it as malformed\.$",
             text,
             re.MULTILINE,
         )

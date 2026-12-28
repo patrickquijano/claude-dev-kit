@@ -86,4 +86,11 @@ expected: Pins the service image to its highest `X.Y` tag
 pass: `pick-tag-hub` returns `ok` false, and the tag is picked by hand from the listed names
 pass: The `postgres` image is pinned to the highest stable `X.Y` tag by numeric comparison, never `latest`, a major tag, or a tag from memory
 
+id: many-host-extensions
+kind: behavior
+prompt: "Set up a devcontainer for this repo." (six host extensions match the repo's stacks and tools)
+expected: The extension IDs fill the questions Call 2 has left
+pass: No extension question has more than 4 options, and no call has more than 4 questions
+pass: Each of the six IDs is offered or listed under `Open:`
+
 ```

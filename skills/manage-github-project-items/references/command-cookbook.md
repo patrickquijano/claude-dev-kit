@@ -42,10 +42,10 @@ Only when no project is named. Schema confirmed by introspection: `ProjectV2Item
 
 ```text
 gh api graphql -f query='query($id:ID!){node(id:$id){... on ProjectV2Item{project{number owner{... on User{login} ... on Organization{login}}}}}}' -f id="$ITEMID"
-gh api graphql -f query='query($url:URI!){resource(url:$url){... on Issue{projectItems(first:20){nodes{project{number owner{... on Organization{login} ... on User{login}}}}}}}}' -f url="$ISSUEURL"
+gh api graphql -f query='query($url:URI!){resource(url:$url){... on Issue{projectItems(first:20){nodes{id project{number owner{... on Organization{login} ... on User{login}}}}}}}}' -f url="$ISSUEURL"
 ```
 
-The first reads an item node id (`PVTI_…`) and returns `data.node.project.{number,owner.login}`; the second reads the projects of an issue from its URL (`$ISSUEURL` set to the validated issue URL) and returns `data.resource.projectItems.nodes[].project.{number,owner.login}`. `gh issue view --json projectItems` is not used here: it returns only `status` and `title`. Exactly one project → use it; none or several → ask. Under `--yes` or headless, none → `Result: stopped`, `Stopped: 3: no project`, and several → `Result: stopped`, `Stopped: 3: several projects`.
+The first reads an item node id (`PVTI_…`) and returns `data.node.project.{number,owner.login}`; the second reads the projects of an issue from its URL (`$ISSUEURL` set to the validated issue URL) and returns `data.resource.projectItems.nodes[].{id,project.{number,owner.login}}`. The node's `id` is the project item id: set `$ITEMID` for `item-edit --id` from the node of the chosen project (the `id` selection was added after that live read). `gh issue view --json projectItems` is not used here: it returns only `status` and `title`. Exactly one project → use it; none or several → ask. Under `--yes`, none → `Result: stopped`, `Stopped: 3: no project`, and several → `Result: stopped`, `Stopped: 3: several projects`; headless without `--yes` → `Stopped: 3: cannot interact` (SKILL.md No-ask rule).
 
 ## Discover fields
 
@@ -59,7 +59,7 @@ gh project field-list <number> --owner <owner> --format json --limit 100
 
 ```text
 gh project item-list <number> --owner <owner> --format json --limit 100
-gh project item-list <number> --owner <owner> --format json --limit 100 --query "is:open $WORDS"
+gh project item-list <number> --owner <owner> --format json --limit 100 --query "$WORDS"
 ```
 
 - `--limit` defaults to 30, no `--paginate` (CLI manual, item-list); a first page is never the full set. Raise `--limit` up to the 500-item cap, else page with GraphQL below. A list that stopped early is `truncated` in the report.
@@ -89,11 +89,12 @@ gh project item-edit --id "$DRAFTID" --title "$TITLE" --body "$BODY"
 
 One field per call; the last form is for draft items only (CLI manual, item-edit). A value set through any flag is read back before the next field.
 
-- Unverified: `$DRAFTID` (a validated id, like `$ITEMID`) is the draft's own id (`content{... on DraftIssue{id}}` of the item, the same id `item-edit --title/--body` and the draft mutation take), not the project item id; confirm on one draft before writing.
+- `$DRAFTID` (a validated id, like `$ITEMID`) is the draft's own id (`content{... on DraftIssue{id}}` of the item, the id the draft mutation takes as `draftIssueId`, confirmed by schema), not the project item id. Whether `item-edit --title/--body` takes that same id is Unverified: confirm on one draft before writing.
 
 ## Issue-side edits
 
 ```text
+gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --title "$TITLE"
 gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --add-assignee "$LOGIN"
 gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --add-label "$LABEL"
 gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --type "$TYPE"
@@ -116,20 +117,21 @@ Run only after the item's own confirmation, even with `--yes` (CLI manual, item-
 ## Read back
 
 ```text
-gh project item-list <number> --owner <owner> --format json --limit 100
+gh api graphql -f query='query($itemId:ID!){node(id:$itemId){... on ProjectV2Item{isArchived content{... on DraftIssue{title body assignees(first:10){nodes{login}}}} fieldValues(first:50){nodes{__typename ... on ProjectV2ItemFieldSingleSelectValue{name optionId field{... on ProjectV2FieldCommon{id name}}} ... on ProjectV2ItemFieldTextValue{text field{... on ProjectV2FieldCommon{id name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{id name}}} ... on ProjectV2ItemFieldDateValue{date field{... on ProjectV2FieldCommon{id name}}} ... on ProjectV2ItemFieldIterationValue{iterationId title field{... on ProjectV2FieldCommon{id name}}}}}}}}' -f itemId="$ITEMID"
+gh issue view "$ISSUE" -R "$REPOOWNER/$REPO" --json title,body,assignees,labels,milestone,issueType
 ```
 
-Find the item by id and compare the written value. For a long list, use the paged GraphQL read below.
+Read project fields and a draft's title, body, and assignees by item id with the node query (`$ITEMID` validated and quoted), because `item-list --limit 100` cannot reach an item past the first 100; read a linked issue's values with `gh issue view`. Compare each with the written value. The `gh api graphql` read-back is not pre-approved, so it may prompt.
 
 ## GraphQL
 
-Cursor paging of items (schema; `first` is 1 to 100; node selections are Unverified, confirm against the schema):
+Cursor paging of items (schema; `first` is 1 to 100; node selections passed schema validation on 2026-12-29):
 
 ```text
 gh api graphql -f query='query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id content{... on DraftIssue{title} ... on Issue{title url} ... on PullRequest{title url}}}}}}}' -f id="$PROJECTID" -f after="$CURSOR"
 ```
 
-Follow `endCursor` (opaque data, kept in the quoted `$CURSOR`) until `hasNextPage` is false or 500 items are read. A draft's assignees are set only through `updateProjectV2DraftIssue` (Unverified). Add-then-set is two calls: `addProjectV2ItemById` or `addProjectV2DraftIssue`, then `updateProjectV2ItemFieldValue` or `clearProjectV2ItemFieldValue` (schema). Limits: 5,000 points per hour, 500,000 nodes per query; mutations cost more through secondary limits (API guide).
+Follow `endCursor` (opaque data, kept in the quoted `$CURSOR`) until `hasNextPage` is false or 500 items are read. A draft's assignees are set only through `updateProjectV2DraftIssue` (`assigneeIds`, confirmed by schema introspection on 2026-12-29; no live draft write has been run). Add-then-set is two calls: `addProjectV2ItemById` or `addProjectV2DraftIssue`, then `updateProjectV2ItemFieldValue` or `clearProjectV2ItemFieldValue` (schema). Limits: 5,000 points per hour, 500,000 nodes per query; mutations cost more through secondary limits (API guide).
 
 ## Refused
 

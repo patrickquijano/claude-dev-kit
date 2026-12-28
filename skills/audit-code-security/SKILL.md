@@ -27,7 +27,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
 - No gate (a question that only approves the next step). The one safety stop is step 1: a run directory not ignored by git → `Result: stopped`, because run files would land in the user's diff. The step 5 trust question (5a.1) is not a gate.
 - Never hunt or verify under `.cdk-security-audit/`; it holds run files, not source. Never Read, Grep, or list a `scope.json` `sensitive` path, and never run a repo-wide Grep (name explicit unit paths).
 - Never commit, push, switch or create a branch, stash, or `reset --hard`; the user commits afterwards.
-- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The script is run, never read, because only its output is needed and reading it spends context. `ledger` and `findings` exiting 1 with `ok: false` JSON is a check result to act on, not a stop; any other non-zero exit → `Result: stopped`, `Stopped: <step>: <first stderr line>`.
+- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The script is run, never read, because only its output is needed and reading it spends context. `ledger` and `findings` exiting 1 with `ok: false` JSON is a check result to act on, not a stop until step 9; any other non-zero exit → `Result: stopped`, `Stopped: <step>: <first stderr line>`.
 - The audit covers the whole repo, unlike a review of one branch diff. Confirmed findings are fixed only on a `Fix now` answer (step 5), never under `--yes`; `needs_validation` and deferred items are only reported, never fixed.
 - Spawn the `cdk:security-reviewer` subagent (fallback: a read-only subagent that does that mode's security work) with the brief in `${CLAUDE_SKILL_DIR}/references/phases.md`; each spawn has an inline fallback (same work with Read, Glob, Grep). Never Explore or general-purpose, because their tool sets include shell or write access beyond read-only and the audit phases must not edit source.
 - Invoke the `cdk:implement-spec` skill (fallback: run the implement-spec skill) for every source fix (steps 5 and 7); steps 4, 5c, 6, and 7 write `findings.json` directly.
@@ -59,27 +59,28 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
      - 4b.2. Still mismatched, or any `needs_validation` mismatch → `rejected` with `refutation: evidence not found at <file:line>`, `severity: null`, empty `fix` and `regression_test`, and `fix_status: not_applicable`.
    - 4c. Write `<run>/findings.json`, copying `root`, `head`, `profile`, and `range` from `scope.json`.
 5. **Fix.** No `confirmed` finding → skip to step 6 with `fix_status: not_applicable` on every record.
+   - A confirmed finding inside a CI or hook file (such as `.github/workflows/`, `.gitlab-ci.yml`, `.husky/`, `.claude/hooks/`, `.github/actions/`, `.gitlab/ci/`, `.claude/settings.json`) is never fixed here: leave it out of `fix-spec.md` and `open-items-spec.md`, set its `fix_status: open` in `findings.json`, and list it under `Open:` with its `file:line` and `fix` for the user to apply. No confirmed finding left to fix → skip steps 5a-5d (no spec, no ask) and 7, and go to step 6.
    - 5a. Write `<run>/fix-spec.md` from the confirmed findings: a fix and a regression test each (`findings.md`). Follow the `findings.md` Fix-spec format. Each section's `File:` must be a `scope.json` `files` entry, and the fix adds no commands, dependencies, or CI, hook, or config changes. Set `Target directory:` and one `Write scope:` line (the sections' files and test files) so implement-spec limits its writes.
-   - 5a.1. Ask once, showing each confirmed finding's `file:line`, `fix`, and `regression_test`: `Fix now` (recommended; runs the project's own checks) or `Report only` (skip 5b-5d and step 7; set `fix_status: open` on each confirmed id in `findings.json`; the reason goes under `Open:`). `--yes` takes `Report only` and lists `step 5 skipped: --yes never runs the project's own checks; rerun and answer Fix now` under `Open:`.
+   - 5a.1. Ask once, showing each confirmed finding outside CI and hook files with its `file:line`, `fix`, and `regression_test`: `Fix now` (recommended; runs the project's own checks) or `Report only` (skip 5b-5d and step 7; set `fix_status: open` on each confirmed id in `findings.json`; the reason goes under `Open:`). `--yes` takes `Report only` and lists `step 5 skipped: --yes never runs the project's own checks; rerun and answer Fix now` under `Open:`.
    - 5b. Invoke the `cdk:implement-spec` skill with the absolute path of `fix-spec.md`.
-   - 5c. Record `fix_status` per id from its result: `fixed` for a met goal, `open` for the rest; update `findings.json`.
+   - 5c. Record `fix_status` per id from its result: `fixed` for a met goal whose regression-test path is in the Write scope, `open` for the rest; update `findings.json`.
    - 5d. `Result: cancelled`, or a stop for `needs input`, `no input`, `cannot interact`, or `write outside scope` → its `Stopped:` line goes to `Open:`, unmet ids stay `open`, skip step 7. Any other stop → statuses per 5c.
 6. **Findings schema check.** Run `findings`.
    - **Round limit.** Iterate at most 3 rounds; at the start of each round list the open findings and the fixes, then apply them; then report what is left. Here the round's targets are the failed checks (rule id, record id, message).
    - 6a. Write fixes in `<run>/findings.json`, changing only the fields the failed checks (rule id, record id, message) name.
    - 6b. Re-run `findings`.
    - Put leftovers after 3 rounds under `Open:`.
-7. **Address open items.** Skip when none, when step 5a.1 chose `Report only`, or when step 5d says so (then list each `open` id under `Open:`). Open items are confirmed findings still `open` or changed by step 6.
+7. **Address open items.** Skip when none, when step 5a.1 chose `Report only`, or when step 5d says so (then list each `open` id under `Open:`). Open items are confirmed findings still `open` or changed by step 6, never one in a CI or hook file (step 5).
    - **Round limit.** Iterate at most 1 round; at the start of each round list the open findings and the fixes, then apply them; then report what is left.
    - Write `<run>/open-items-spec.md` (same format as `fix-spec.md`).
    - Invoke the implement-spec skill once more with its absolute path.
-   - Record `fix_status` per id from its result (`fixed` for a met goal) in `findings.json`, then re-run `findings`.
+   - Record `fix_status` per id from its result (as in 5c) in `findings.json`, then re-run `findings`.
    - This call ends with `Result: cancelled` or a stop reason step 5d lists → its `Stopped:` line goes to `Open:`, unmet ids stay `open`, and nothing is invoked again; the record and `findings` re-run above still happen. Any other stop → statuses from its result.
    - Put leftovers under `Open:`.
 8. **Reports.** Use `${CLAUDE_SKILL_DIR}/assets/report-templates.md` and show the fix status of each finding.
    - 8a. Write `<run>/REPORT.md`: the REPORT section, then one FINDINGS-DETAIL section per confirmed finding. Its `Not hunted:` line lists the out-of-scope, `sensitive`, `no source`, and deferred units' paths.
    - 8b. Write `<run>/NEEDS-VALIDATION.md`: one NEEDS-VALIDATION section per such finding.
-9. **Output.** Print the Output. Done when `findings` and `ledger` exit 0, every confirmed id is `fixed` or under `Open:`, and `REPORT.md` and `NEEDS-VALIDATION.md` exist.
+9. **Output.** Print the Output. Done when `findings` and `ledger` exit 0, every confirmed id is `fixed` or under `Open:`, and `REPORT.md` and `NEEDS-VALIDATION.md` exist. A `ledger` or `findings` that still exits non-zero after its retries does not end the run early; here it ends `Result: stopped`, `Stopped: 9: <rule ids> still failing`.
 
 ## Files
 
@@ -105,7 +106,7 @@ Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
 
-`stopped` covers a safety stop, a failed command, and cannot interact; there is no `cancelled`.
+`stopped` covers a safety stop, a failed command, a `ledger` or `findings` still failing at step 9, and cannot interact; there is no `cancelled`.
 
 Example:
 

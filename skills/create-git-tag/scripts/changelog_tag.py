@@ -20,8 +20,9 @@ from typing import Any, NoReturn
 LABEL = "changelog-tag"
 USAGE = "usage: changelog_tag.py [--message] <CHANGELOG.md>"
 # Official SemVer 2.0.0 pattern (semver.org), unanchored for use inside the heading pattern.
+# The one extension is a zero-padded CalVer month (`2026.01.0`).
 SEMVER_SRC = (
-    r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
+    r"(?:(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)|2\d{3}\.0[1-9])\.(?:0|[1-9]\d*)"
     r"(?:-(?:(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?"
     r"(?:\+(?:[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?"
 )

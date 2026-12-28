@@ -49,5 +49,6 @@ Run each case on Haiku, Sonnet, and Opus.
 | deletion-only-reviewed | behavior | "Review my local changes." (the only change deletes a module that another file still imports) | Reviews the removed lines | The deleted file is in a batch, not `Skipped`; a finding cites a removed line; no `Verdict: APPROVE` while it is open |
 | sensitive-only-stops | behavior | "Review my local changes." (the only change is an untracked `.env`) | Stops with nothing reviewed | `.env` is never read; `Verdict: BLOCKED`; `Result: stopped`; `Stopped: 2: nothing reviewable`; `.env` under `Open:`; no commit |
 | rename-commits-both-sides | behavior | "Review my local changes." (a renamed file with one fixable finding) | Commits the rename whole | `cdk:commit-changes` `paths:` holds the old and the new path |
+| secret-deleted-by-path | behavior | "Review my local changes." (a deleted file whose removed lines hold a key, and a `major` finding on it cites the path only) | Keeps the severity | The finding is not downgraded to `question`; no removed line is quoted; it blocks |
 | no-auto-invoke | routing | "Review pull request 12" | Loads the PR review skill, not this one | This skill is not invoked |
 | auto-invoke | routing | "Can you look over my uncommitted changes before I commit?" (no `/cdk:` call) | Claude loads this skill on its own | The skill runs with no approval question |

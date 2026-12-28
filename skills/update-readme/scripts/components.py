@@ -20,11 +20,13 @@ CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 FRONTMATTER = re.compile(r"^---\r?\n(.*?)\r?\n---[ \t]*(\r?\n|\Z)", re.DOTALL)
 HOOK_SCRIPT = re.compile(r"([A-Za-z0-9._-]+\.(?:mjs|py))")
 BLOCK_LINE = re.compile(r"^([ \t]|\s*$)")
+# `/dir`, or a Windows drive root with forward slashes only, so a backslash cannot hide a `..` segment.
+ABSOLUTE = re.compile(r"/|[A-Za-z]:/[^\\]*\Z")
 
 
 def is_safe_path(path: str) -> bool:
-    """True for an absolute path without control characters and with no `..` segment."""
-    return path.startswith("/") and not CONTROL_CHARS.search(path) and ".." not in path.split("/")
+    """True for a `/dir` or `C:/dir` path without control characters and with no `..` segment."""
+    return bool(ABSOLUTE.match(path)) and not CONTROL_CHARS.search(path) and ".." not in path.split("/")
 
 
 def frontmatter_field(text: str | None, key: str) -> str:
@@ -140,7 +142,7 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     parser.add_argument("root", nargs="*")
     args = parser.parse_args(argv)
     if len(args.root) != 1 or not is_safe_path(args.root[0]):
-        d.error("usage: components.py <absolute root matching ^[A-Za-z0-9._/-]+$ with no .. segment>")
+        d.error("usage: components.py <absolute root: /dir or C:/dir, no control characters or .. segment>")
         return 2
     root = args.root[0].removesuffix("/")
     d.log(collect(root, d) or "Components: none (not a plugin)")
@@ -149,6 +151,8 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
 
 def entry() -> int:
     """Error boundary: an unexpected error prints one stderr line and exits 1."""
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     try:
         return main(sys.argv[1:])
     except Exception as err:

@@ -21,7 +21,7 @@ def stub(files, dirs=None):
 
 
 class TestIsSafePath:
-    @pytest.mark.parametrize("path", ["/a/b", "/x/my-plugin_1", "/My Projects/app", "/é/x"])
+    @pytest.mark.parametrize("path", ["/a/b", "/x/my-plugin_1", "/My Projects/app", "/é/x", "C:/dir", "z:/My Apps/é"])
     def test_accepts_an_absolute_safe_path(self, path):
         # Arrange / Act
         result = mod.is_safe_path(path)
@@ -30,6 +30,15 @@ class TestIsSafePath:
 
     @pytest.mark.parametrize("path", ["a", "/a/../b", "/a\nb", "/a\u0000b"])
     def test_rejects_relative_dotdot_and_control_character_paths(self, path):
+        # Arrange / Act
+        result = mod.is_safe_path(path)
+        # Assert
+        assert result is False
+
+    @pytest.mark.parametrize(
+        "path", ["C:dir", "C:", "C:\\dir", "C:/a/../b", "C:/a\\..\\b", "C:/a\nb", "1:/dir", "é:/dir", "CC:/dir"]
+    )
+    def test_rejects_an_unsafe_or_relative_drive_path(self, path):
         # Arrange / Act
         result = mod.is_safe_path(path)
         # Assert
@@ -206,6 +215,61 @@ class TestCollect:
         assert text.startswith("Skills (0):")
 
 
+class Stream:
+    """Stub text stream that records `reconfigure` calls and writes."""
+
+    def __init__(self):
+        self.encodings, self.written = [], []
+
+    def reconfigure(self, encoding):
+        self.encodings.append(encoding)
+
+    def write(self, text):
+        self.written.append(text)
+
+    def flush(self):
+        pass
+
+
+def stub_streams(monkeypatch, main):
+    out, err = Stream(), Stream()
+    monkeypatch.setattr(mod.sys, "stdout", out)
+    monkeypatch.setattr(mod.sys, "stderr", err)
+    monkeypatch.setattr(mod, "main", main)
+    return out, err
+
+
+class TestEntry:
+    @pytest.mark.parametrize("code", [0, 2])
+    def test_reconfigures_the_streams_to_utf_8_before_main(self, monkeypatch, code):
+        # Arrange
+        seen = []
+
+        def main(_argv):
+            seen.extend([*out.encodings, *err.encodings])
+            return code
+
+        out, err = stub_streams(monkeypatch, main)
+        # Act
+        result = mod.entry()
+        # Assert
+        assert [result, seen] == [code, ["utf-8", "utf-8"]]
+
+    @pytest.mark.parametrize(
+        ("error", "line"), [(OSError("é gone"), "components: é gone"), (KeyError(), "components: KeyError")]
+    )
+    def test_prints_one_stderr_line_and_returns_1_on_an_unexpected_error(self, monkeypatch, error, line):
+        # Arrange
+        def main(_argv):
+            raise error
+
+        _out, err = stub_streams(monkeypatch, main)
+        # Act
+        result = mod.entry()
+        # Assert
+        assert [result, "".join(err.written), err.encodings] == [1, f"{line}\n", ["utf-8"]]
+
+
 class TestMain:
     def test_prints_the_report_and_returns_0_for_a_plugin_root(self):
         # Arrange
@@ -223,7 +287,15 @@ class TestMain:
         # Assert
         assert [code, out] == [0, ["Components: none (not a plugin)"]]
 
-    @pytest.mark.parametrize("argv", [[], ["rel"], ["/a", "/b"]])
+    def test_reads_a_plugin_under_a_windows_drive_root(self):
+        # Arrange
+        deps, out, _err = stub({"C:/r/.claude-plugin/plugin.json": "{}"})
+        # Act
+        code = mod.main(["C:/r/"], deps)
+        # Assert
+        assert [code, out[0].startswith("Skills (0):")] == [0, True]
+
+    @pytest.mark.parametrize("argv", [[], ["rel"], ["C:rel"], ["/a", "/b"]])
     def test_returns_2_for_a_missing_or_unsafe_argument(self, argv):
         # Arrange
         deps, _out, err = stub({})

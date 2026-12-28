@@ -19,7 +19,7 @@ Base: input `base`; else the open PR or MR base for the current branch by origin
 
 Format and workflow: `format.md` `## Workflows`.
 
-- Version missing → run `python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py candidates --latest <latest released version or none> --types <comma-separated change types since it, no spaces, plus breaking when any of those entries is breaking>`, then AskUserQuestion with its `candidates` (each with its reason) plus Stop.
+- Version missing → run `python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py candidates --latest <latest released version or none> --types <comma-separated change types since it, no spaces, plus breaking when any of those entries is breaking>`, then AskUserQuestion with its `candidates` (each with its reason) plus Stop. A CalVer latest release gets the next date version (`YYYY.MM[.MICRO]` for today), not a patch, minor, or major bump.
 - Date missing → AskUserQuestion: Today (Recommended; the session context date, else the `today` row) | Enter another | Stop.
 - Version already in the file and also in `base-changelog` → `Stopped: 5: version exists`. Only in this branch's file → update that unmerged section in place.
 - Stop at any ask (restructure, base, release version or date, format drift) → `Result: cancelled`, `Stopped: <step>: user stopped`.

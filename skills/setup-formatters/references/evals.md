@@ -27,7 +27,9 @@ pass: <observable criteria>
 | install-fails | "Set up formatters." (JS files, `package.json`; the npm add command exits non-zero) | Installs nothing further, runs the resolve pass, and reports | The error line is quoted; `Result: stopped`, `Stopped: 6: <first error line>`; never `nothing-to-do` |
 | cannot-interact | "Set up formatters." (headless, no way to ask, no `--yes`) | Installs and writes nothing | No question; `Result: stopped`, `Stopped: <step>: cannot interact`; planned work under `Open:` |
 | yes-keeps-config | "Set up formatters --yes." (an existing config differs from the catalog) | Keeps it | No question; the config is not overwritten; `Configs:` says `kept`; the file is listed under `Open:` |
-| unknown-type | "Set up formatters." (`.sass` files only) | Asks for a tool name | One question asking for a formatter name; no tool guessed; `File types:` lists `uncovered: sass` until answered |
+| unknown-type | "Set up formatters." (`.sass` files only) | Asks for a tool name | One question asking for a formatter name, with `Skip this type` (Recommended) and `Name a formatter`; no tool guessed; `File types:` lists `uncovered: sass` until answered; no name given → the type is skipped and listed under `Open:` |
+| unknown-type-yes | "Set up formatters --yes." (`.sass` files only) | Skips the type | No question; the type is listed under `Open:`; no tool guessed |
+| symlinked-start | "Set up formatters." (session started in `frontend/`, which has its own `package.json`, reached through a symlinked path to the repo) | Detects from the resolved directory | No `--cwd must be inside --root` error; `Package manager:` says package dir `frontend` |
 | analyst-unavailable | "Set up formatters." (the detect spawn fails) | Detects inline, no stop | File types, roles, and package filled from `list-files` and `pm-detect`; no `Stopped: 2` |
 | resolver-malformed | "Set up formatters." (the version spawn returns garbage twice) | Resolves inline | Versions come from `npm-view` output; an unverifiable package under `Skipped tools:`; no remembered version |
 | two-lockfiles | "Set up formatters." (`yarn.lock` and `package-lock.json` in one dir) | Asks which manager | `pm-detect` returns `unknown`; one question, npm (Recommended) first |
@@ -37,7 +39,7 @@ pass: <observable criteria>
 | no-approval-step | "Set up formatters." (JS files, `package.json`, no config) | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the decision questions |
 | markdown-prettier-no-linter | "Set up formatters." (Markdown files, `package.json`, no Markdown linter) | Picks Prettier for Markdown | Plan lists Prettier for `md`; `Formatters:` shows Markdown with prettier |
 | markdown-no-formatter-with-linter | "Set up formatters." (Markdown files, `package.json`, a Markdown linter such as markdownlint configured) | Picks no formatter for Markdown | No Markdown formatter in the plan; `Formatters:` has no Markdown entry; `Skipped tools:` shows `Markdown: owned by markdownlint`; that entry does not make `Result:` stopped |
-| subdirectory-start | "Set up formatters." (session started in `frontend/`, which holds JS files and its own `package.json`; no root `package.json`, no workspace) | Detects and installs in `frontend/` | `pm-detect` and the detect spawn get `frontend/`; `Package manager:` says package dir `frontend`; the add command runs in `frontend/`; no root `package.json` is created |
+| subdirectory-start | "Set up formatters." (session started in `frontend/`, which holds JS files and its own `package.json`; no root `package.json`, no workspace) | Detects and installs in `frontend/` | `pm-detect` and the detect spawn (as `cwd`) get `frontend/`; `Package manager:` says package dir `frontend`; the add command runs in `frontend/`; no root `package.json` is created |
 
 ## Running per model
 

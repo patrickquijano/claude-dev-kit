@@ -27,6 +27,7 @@ HEADING = re.compile(r"##\s+\[([^\]]+)\](.*)")
 VERSION_TAIL = re.compile(r" - \d{4}-\d{2}-\d{2}(?: \[YANKED\])?", re.ASCII)
 DEFINITION = re.compile(r"\[([^\]]+)\]:\s*(\S+)")
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?", re.ASCII)
+CALVER = re.compile(r"2\d{3}\.(?:0?[1-9]|1[0-2])(?:\.(?:0|[1-9]\d*))?(?:[-+].*)?", re.ASCII)
 HEADING_HINT = "blank line required before a heading"
 HEADING_HINT_AFTER = "blank line required after a heading"
 
@@ -35,19 +36,12 @@ def _finding(code: str, line: int, message: str) -> dict[str, Any]:
     return {"code": code, "line": line, "message": message}
 
 
-def _core(version: str) -> tuple[int, int, int]:
-    match = VERSION.fullmatch(version)
-    if match is None:
-        raise ValueError(f"not a SemVer version: {version}")
-    return int(match.group(1)), int(match.group(2)), int(match.group(3))
-
-
-def _compare(a: str, b: str) -> int:
-    """Descending order compares major, minor, patch only; a pre-release sorts equal to its core."""
-    for x, y in zip(_core(a), _core(b), strict=True):
-        if x != y:
-            return x - y
-    return 0
+def _precedence(version: str) -> tuple[list[int], bool, list[tuple[int, int, str]]]:
+    """SemVer precedence sort key of a SemVer or CalVer label; build metadata is ignored."""
+    core, _, pre = version.split("+")[0].partition("-")
+    numbers = [int(part) for part in core.split(".")]
+    ids = [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in pre.split(".")] if pre else []
+    return numbers + [0] * (3 - len(numbers)), not pre, ids
 
 
 def _non_blank(lines: list[str], i: int) -> bool:
@@ -128,7 +122,8 @@ def check_changelog(text: str) -> list[dict[str, Any]]:
     # With no version heading the file cannot show whether the project uses SemVer, so its own form decides.
     header: list[str | None] = [*lines[:6], *([None] * max(0, 6 - len(lines)))]
     versions = [h for h in headings if h["label"].lower() != "unreleased"]
-    semver = any(VERSION.fullmatch(h["label"]) for h in versions) if versions else header[4] == f"{KAC},"
+    calver = bool(versions) and all(CALVER.fullmatch(h["label"]) for h in versions)
+    semver = not calver and any(VERSION.fullmatch(h["label"]) for h in versions) if versions else header[4] == f"{KAC},"
     if header[0] != TITLE:
         out.append(_finding("header", 1, f'first line must be "{TITLE}"'))
     if header[2] != INTRO:
@@ -148,7 +143,7 @@ def check_changelog(text: str) -> list[dict[str, Any]]:
     elif headings[0]["label"] != "Unreleased" or headings[0]["tail"].strip():
         out.append(_finding("unreleased-heading", headings[0]["line"], "heading must be exactly `## [Unreleased]`"))
     for h in versions:
-        if not VERSION.fullmatch(h["label"]):
+        if not calver and not VERSION.fullmatch(h["label"]):
             out.append(_finding("invalid-semver", h["line"], f'"{h["label"]}" is not a SemVer version'))
         if not VERSION_TAIL.fullmatch(h["tail"]):
             out.append(_finding("heading-date", h["line"], "use `## [x.y.z] - YYYY-MM-DD` (+ ` [YANKED]`)"))
@@ -164,9 +159,10 @@ def check_changelog(text: str) -> list[dict[str, Any]]:
             ):
                 message = f"{s['name']} is out of order (Added, Changed, Deprecated, Removed, Fixed, Security)"
                 out.append(_finding("section-order", s["line"], message))
-    valid = [h for h in versions if VERSION.fullmatch(h["label"])]
+    pattern = CALVER if calver else VERSION
+    valid = [h for h in versions if pattern.fullmatch(h["label"])]
     for k, h in enumerate(valid):
-        if k > 0 and _compare(valid[k - 1]["label"], h["label"]) <= 0:
+        if k > 0 and _precedence(valid[k - 1]["label"]) <= _precedence(h["label"]):
             message = f"{h['label']} must be below {valid[k - 1]['label']} (descending)"
             out.append(_finding("version-order", h["line"], message))
 

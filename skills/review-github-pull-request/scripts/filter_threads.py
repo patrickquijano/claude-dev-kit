@@ -123,7 +123,7 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
 
     A resolved own gating thread is judged unless `self` resolved it. An open one is judged when the PR author spoke
     last (unless `self` is the PR author), the comment predates the head, it is outdated, or `self` answered an author
-    reply.
+    reply. A thread of an unknown shape raises ValueError.
     """
     judged: list[dict[str, Any]] = []
     unjudged: list[Any] = []
@@ -131,10 +131,12 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
     nongating: list[Any] = []
     ignored = 0
     for t in nodes:
-        resolved = bool(t.get("isResolved"))
+        comments = _dig(t, "comments", "nodes")
+        if not isinstance(comments, list) or "isResolved" not in t:
+            raise ValueError("unknown review thread shape: need an object with isResolved and a comments.nodes list")
+        resolved = bool(t["isResolved"])
         if resolved and _same(_dig(t, "resolvedBy", "login"), self_login):
             continue
-        comments = _first(_dig(t, "comments", "nodes"), [])
         first = comments[0] if comments else None
         severity = parse_severity(_dig(first, "body"))
         has_marker = marker in str(_first(_dig(first, "body"), ""))

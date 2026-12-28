@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.3] - 2026-12-29
+
+### Added
+
+- `/cdk:build-dockerfile` writes, updates, or reviews a Dockerfile you name, such as `Dockerfile.dev`, not only the app's `Dockerfile`.
+
+### Changed
+
+- `/cdk:audit-code-security` no longer fixes findings in CI or hook files; it lists them under `Open:` for you to apply.
+- The GitHub and GitLab review skills also send their older open, undisputed blocking threads to the fix step.
+- `/cdk:build-docker-swarm-compose` hardens services it adds to an existing stack as it does new ones; existing services stay unchanged.
+- `/cdk:build-docker-compose` reads other files your request names to collect service details, but never `.env*` or secret files.
+- `/cdk:build-github-workflow` and `/cdk:build-gitlab-ci` updates list findings on untouched lines under `Open:` instead of fixing them.
+- `/cdk:build-gitlab-ci` keeps images on the project's declared version line and lists newer picks under `Open:`.
+- `/cdk:build-github-action` ends with `Result: stopped` when installing dependencies fails.
+- Audit fix rounds in `/cdk:build-skill` and `/cdk:build-subagent` stay in the target and keep its name, job, and scope.
+- `/cdk:build-subagent` no longer asks for a scope when your path names the file, and stops under `--yes` on an ambiguous target.
+- `/cdk:triage-github-project-items` proposes values only for empty fields and never changes existing ones, including assignees.
+- `/cdk:triage-github-project-items` asks when the top option scores 40 to 59, or 40 or more with a close second.
+- `/cdk:triage-github-project-items` assigns a draft item only to a login you name.
+- The duplicate search of `/cdk:manage-github-project-items` includes closed items on the board.
+
+### Fixed
+
+- Builder skills that write through `/cdk:implement-spec` continue to validation and their report after it returns.
+- Skills that shorten a long `/cdk:implement-spec` report keep its `Result:` and `Stopped:` lines.
+- `/cdk:build-docker-compose` and `/cdk:build-docker-swarm-compose` keep the file path you name, and review mode stops when it is missing.
+- `/cdk:build-github-action` updates a standalone action's README and CHANGELOG only after the last fix round.
+- `/cdk:audit-code-security` no longer loses files from large repositories when its recon report is long.
+- `/cdk:audit-code-security` ends as stopped when its ledger or findings checks still fail after retries.
+- `/cdk:review-github-pull-request` requests changes again when a blocking finding remains but its latest review does not.
+- `/cdk:review-gitlab-merge-request` reads the merge request's `.claude/rules/` files at its head commit.
+- `/cdk:review-gitlab-merge-request` and `/cdk:open-gitlab-merge-request` check GitLab access for the URL's host when it differs from `origin`.
+- The GitHub and GitLab review skills stop on unreadable review threads instead of misclassifying them.
+- `/cdk:review-code-changes` also commits files that its accepted fixes deleted or renamed.
+- `/cdk:open-gitlab-merge-request` lists every changed file when the GitLab MCP result is truncated.
+- `/cdk:create-git-tag` and `/cdk:create-github-release` recognize CalVer versions with a zero-padded month, such as `2026.01.0`.
+- `/cdk:update-changelog` suggests the next date version for a CalVer project, accepts its changelog, and checks pre-release order.
+- `/cdk:triage-github-project-items` triages only the linked item when you give it a board item link.
+- `/cdk:manage-github-project-items` verifies writes to items beyond the first 100 on a board.
+- `/cdk:refine-github-project-backlog` skips the issue search, and says so under `Open:`, when no GitHub `origin` exists.
+- `/cdk:setup-linters` detects the monorepo package from the directory you start in.
+- `/cdk:setup-formatters` and `/cdk:setup-linters` find the right package when the start directory is reached through a symlink.
+- `/cdk:setup-formatters` and `/cdk:setup-linters` let you skip a file type with no known tool, and skip it under `--yes`.
+- `/cdk:setup-graphify` adds `.gitignore` negations again when a later `graphify-out/*` line would override them.
+- `/cdk:setup-spec-kit` no longer stops headless runs with nothing to ask, or reports `nothing-to-do` after a failed extension plan.
+- `/cdk:upgrade-dependencies` no longer stops headless runs without `--yes` when no question is needed.
+- `/cdk:setup-devcontainer` lists extensions that do not fit its question limit under `Open:`.
+- `/cdk:update-editorconfig` reads file names with non-ASCII characters correctly.
+- `/cdk:update-readme` works with Windows drive paths and writes component output as UTF-8.
+
+### Security
+
+- `/cdk:build-dockerfile` refuses unsafe Dockerfile paths, including symlinks that resolve outside the repository.
+- The review skills cite deleted files that may hold secrets by path only, never quoting their contents.
+- `/cdk:review-gitlab-merge-request` rejects a merge request URL with unsafe characters before using it in a command.
+
 ## [0.17.2] - 2026-12-28
 
 ### Added
@@ -1112,7 +1169,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.2...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.3...HEAD
+[0.17.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.16.4...v0.17.0

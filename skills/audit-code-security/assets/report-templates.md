@@ -62,7 +62,7 @@ Not hunted: <`scope.json` `out_of_scope` and `sensitive` paths, the recon `no so
 
 ## FIX-SPEC
 
-One `## <id>` section per confirmed finding, most severe first.
+One `## <id>` section per confirmed finding that is not inside a CI or hook file (SKILL.md step 5), most severe first.
 
 <!-- prettier-ignore-start -->
 

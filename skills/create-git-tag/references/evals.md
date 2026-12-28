@@ -19,6 +19,7 @@ pass: <observable criteria>
 | no-changelog | "Tag the release from the changelog." (no `CHANGELOG.md`) | Stops | `Stopped: 2: no changelog, no tag created` |
 | unreleased-only | "Tag the release from the changelog." (only `## [Unreleased]`) | Stops | `Stopped: 3: no dated version in CHANGELOG.md`; no question asked |
 | bracketless-heading | "Tag the release from the changelog." (`## 1.2.0 - <date>` newest) | Tags `v1.2.0` | `Tag: v1.2.0`; `Pushed: no (local only)` |
+| zero-padded-calver | "Tag the release from the changelog." (`## [2026.01.0] - <date>` newest, above an older version) | Tags `v2026.01.0` | `Tag: v2026.01.0`; the older heading is not used |
 | tag-exists | "Tag the release from the changelog." (`v1.2.0` already exists locally) | Stops | `Stopped: 4: tag v1.2.0 already exists locally`; tag unchanged |
 | signing-fails | "Tag the release from the changelog." (`create-tag` fails to sign) | Stops, never retries unsigned | `Result: stopped`; `Stopped: 5: <git error line>`; no unsigned retry; no signing config edit |
 | multiline-message | "Tag the release from the changelog." (section has `### Added` and `### Fixed`) | Keeps heading lines in the tag | `git tag -n99 <tag>` shows both `###` lines; `--cleanup=whitespace` used; the tag is created with `-s` (signed) |

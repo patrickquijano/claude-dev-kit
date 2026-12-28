@@ -155,7 +155,9 @@ def stale_sections(text: str, files: Sequence[str]) -> list[dict[str, Any]]:
 
 
 def _run(file: str, args: Sequence[str]) -> str:
-    result = subprocess.run([file, *args], capture_output=True, text=True, timeout=15, check=False)
+    result = subprocess.run(
+        [file, *args], capture_output=True, encoding="utf-8", errors="replace", timeout=15, check=False
+    )
     if result.returncode != 0:
         raise RuntimeError(f"{file} exited {result.returncode}: {result.stderr.strip()}")
     return result.stdout
@@ -216,8 +218,9 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
         }
         d.log(_dump({"ok": False, "errors": [error]}))
         return 1
-    listing = d.run("git", ["-C", args.root, "ls-files", "--cached", "--others", "--exclude-standard"])
-    files = [line for line in listing.split("\n") if line]
+    # -z keeps git from quoting and octal-escaping non-ASCII names.
+    listing = d.run("git", ["-C", args.root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+    files = [name for name in listing.split("\0") if name]
     sections = stale_sections(text, files)
     d.log(_dump({"ok": True, "errors": [], "sections": sections, "stale": [s["glob"] for s in sections if s["stale"]]}))
     return 0

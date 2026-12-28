@@ -8,6 +8,7 @@
 | `auth-status` | `gh auth status` | Authenticated `gh` session | — |
 | `origin` | `git remote get-url origin` | Host check, must be `github.com` (preloaded in Context) | — |
 | `branch` | `git branch --show-current` | Current branch for the branch match (preloaded in Context) | — |
+| `status` | `git status --porcelain` | Clean-tree check; empty = clean | — |
 | `repo-view` | `gh repo view --json nameWithOwner,url` | Owner and repo of the working directory | — |
 | `self` | `python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py user` | Login of the reviewer: read `.login` from the JSON | `mcp__plugin_github_github__get_me` |
 | `pr-resolve-url` | `gh pr view <url> --json number,url,state,isDraft,headRefOid` | Resolve a PR URL or number to its repo, state, and head | `mcp__plugin_github_github__pull_request_read` |

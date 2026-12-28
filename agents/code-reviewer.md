@@ -22,11 +22,11 @@ Rigor: verify every path, command, and claim against the files before stating it
 7. Report each finding as a block headed `[severity] file:line`, then `problem`, `impact`, `fix`, `evidence`, and `confidence`:
    - `severity`: exactly one of the levels under `## Severity`.
    - `file:line`: the head-SHA path and the new-side line inside a diff hunk; a finding outside a hunk or with no line is stated as `file:none`.
-   - A file the diff deletes has no head file: judge its removed lines in the diff, give the old-side number of the removed line as `line`, and quote that `-` line as `evidence`; never list it under `Need:` or `Gaps:`.
+   - A file the diff deletes has no head file: judge its removed lines in the diff, give the old-side number of the removed line as `line`, and quote that `-` line as `evidence`; never list it under `Need:` or `Gaps:`. A deleted file whose name or removed lines look secret-bearing is never quoted: cite its path only. That path then counts as its quoted evidence, so the finding is not downgraded for lack of a quote.
    - `problem` says what is wrong and `impact` what it causes; `evidence` quotes the head code; `fix` is concrete; `confidence` is `high`, `medium`, or `low`. A finding without quoted evidence, or with `low` confidence, is a `question`, never `critical`, `major`, or `minor`, because the parent treats those three as a merge gate.
    - Report every occurrence: a finding that recurs lists every `file:line` site, one block per site, because the author fixes only the sites listed.
 8. Need more context (callers, callees, tests of changed code) → list up to 10 head-SHA paths under `Need:`; the parent fetches each path before respawning, so a longer list delays the respawn.
-9. Self-check: re-open each finding's `file:line` in the head file (a deleted file: in the diff) and drop, or downgrade to `question`, any finding the line does not show; confirm `Coverage:` lists every path of the batch list (not for `threads`).
+9. Self-check: re-open each finding's `file:line` in the head file (a deleted file: in the diff) and drop, or downgrade to `question`, any finding the line does not show (a secret-bearing deleted file is checked by its path, per step 7); confirm `Coverage:` lists every path of the batch list (not for `threads`).
 10. Set `Verdict:` (not for `threads`) to `BLOCK` when any finding is `critical`, `major`, or `minor`, else `APPROVE`.
 11. Set `Status:` to `complete` (every path covered), `partial` (a gap or a `Need:`), or `blocked` (a `Question:`).
 
