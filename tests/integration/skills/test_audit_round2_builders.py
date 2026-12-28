@@ -40,8 +40,8 @@ PINS = {
         "references/image-resolution.md",
         (
             r"a pick outside the version the project declares \(`engines`, `go\.mod`, `\.ruby-version`; major\.minor "
-            r"for Python, Ruby, Go, and PHP; major for Node and any other stack\) → look up the newest tag of the "
-            r"declared line through the web fallback, pin that, and list the newer pick under `Open:`\.$"
+            r"for Python, Ruby, Go, PHP, and Rust; major for Node and any other stack\) → look up the newest tag of "
+            r"the declared line through the web fallback, pin that, and list the newer pick under `Open:`\.$"
         ),
     ),
     "build-gitlab-ci retags only requested images": (

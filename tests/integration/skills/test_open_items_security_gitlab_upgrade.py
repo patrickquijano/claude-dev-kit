@@ -1,11 +1,11 @@
 """Policy tests for the audit-code-security, GitLab MR, and upgrade-dependencies open items."""
 
 import re
-from pathlib import Path
 
 import pytest
+from support import ROOT
 
-SKILLS = Path(__file__).resolve().parents[3] / "skills"
+SKILLS = ROOT / "skills"
 M = re.MULTILINE
 GITLAB_SKILLS = ["open-gitlab-merge-request", "review-gitlab-merge-request"]
 
@@ -19,7 +19,8 @@ PINS = {
         "audit-code-security/SKILL.md",
         (
             r"^   - A confirmed finding inside a CI or hook file \(such as `\.github/workflows/`, "
-            r"`\.gitlab-ci\.yml`, `\.husky/`, `\.claude/hooks/`\) is never fixed here: leave it out of "
+            r"`\.gitlab-ci\.yml`, `\.husky/`, `\.claude/hooks/`, `\.github/actions/`, `\.gitlab/ci/`, "
+            r"`\.claude/settings\.json`\) is never fixed here: leave it out of "
             r"`fix-spec\.md` and `open-items-spec\.md`, set its `fix_status: open` in `findings\.json`, "
             r"and list it under `Open:` with its `file:line` and `fix` for the user to apply\."
         ),

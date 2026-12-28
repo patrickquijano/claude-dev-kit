@@ -62,6 +62,8 @@ Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
 
+Done when `check_workflows.py` prints JSON and no finding is left beyond those step 6 exempts. No JSON, or a finding left after the fix rounds → `Result: stopped`, `Stopped: 6: <reason>`; `verified: false` or an unresolved step 3 value stays under `Unverified:` and does not block `done`. In update mode, a finding on a line or job the request does not touch is not counted as left: it is listed under `Open:` and does not block `done`.
+
 Example (new CI workflow):
 
 ```text
@@ -77,5 +79,3 @@ Next: commit the workflow
 Result: done
 Stopped: none
 ```
-
-Done when `check_workflows.py` prints JSON and no finding is left beyond those step 6 exempts. No JSON, or a finding left after the fix rounds → `Result: stopped`, `Stopped: 6: <reason>`; `verified: false` or an unresolved step 3 value stays under `Unverified:` and does not block `done`. In update mode, a finding on a line or job the request does not touch is not counted as left: it is listed under `Open:` and does not block `done`.

@@ -121,7 +121,7 @@ gh api graphql -f query='query($itemId:ID!){node(id:$itemId){... on ProjectV2Ite
 gh issue view "$ISSUE" -R "$REPOOWNER/$REPO" --json title,body,assignees,labels,milestone,issueType
 ```
 
-Read project fields and a draft's title, body, and assignees by item id with the node query (`$ITEMID` validated and quoted), because `item-list --limit 100` cannot reach an item past the first 100; read a linked issue's values with `gh issue view`. Compare each with the written value.
+Read project fields and a draft's title, body, and assignees by item id with the node query (`$ITEMID` validated and quoted), because `item-list --limit 100` cannot reach an item past the first 100; read a linked issue's values with `gh issue view`. Compare each with the written value. The `gh api graphql` read-back is not pre-approved, so it may prompt.
 
 ## GraphQL
 

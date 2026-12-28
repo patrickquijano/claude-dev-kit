@@ -7,7 +7,7 @@ Pin every `image:` and `services:` entry to an exact tag found now, never a reca
 - List the image's tags; keep full `X.Y.Z` tags (plus the variant suffix, such as `-alpine` or `-slim`, when one is wanted).
 - Drop pre-release tags: patterns seen in that image's own tags, such as `rc`, `alpha`, `beta`, `nightly`, `dev`, `preview`.
 - Keep the variant the stack file names; never switch variants unasked.
-- Pick the highest `X.Y.Z` by numeric order. Take the script's pick; a pick outside the version the project declares (`engines`, `go.mod`, `.ruby-version`; major.minor for Python, Ruby, Go, and PHP; major for Node and any other stack) → look up the newest tag of the declared line through the web fallback, pin that, and list the newer pick under `Open:`.
+- Pick the highest `X.Y.Z` by numeric order. Take the script's pick; a pick outside the version the project declares (`engines`, `go.mod`, `.ruby-version`; major.minor for Python, Ruby, Go, PHP, and Rust; major for Node and any other stack) → look up the newest tag of the declared line through the web fallback, pin that, and list the newer pick under `Open:`.
 
 ## Fallback order
 

@@ -1,7 +1,5 @@
-import re
-
 import pytest
-from support import ROOT
+from support import ROOT, eval_case
 
 COMPOSE = "skills/build-docker-compose"
 SWARM = "skills/build-docker-swarm-compose"
@@ -86,16 +84,49 @@ RULE_PINS = {
     "dockerfile-symlink-check-command": (
         f"{DOCKERFILE}/references/flow.md",
         (
-            "For a named target, run `real-path` on it (on its parent directory when it does not exist yet) "
-            "and apply the bound to what it prints."
+            "For every target, the default included, run `real-path` on its single-quoted path "
+            "(one holding `'` or a newline is unsafe) and apply the bound to what it prints."
+        ),
+    ),
+    "dockerfile-missing-target-checks-ancestor": (
+        f"{DOCKERFILE}/references/flow.md",
+        (
+            "A path `real-path` fails on does not exist only when `link-check` also reports no such file: "
+            "then apply only the root and `.git/` bounds to its nearest existing ancestor."
+        ),
+    ),
+    "dockerfile-gnu-dangling-link": (
+        f"{DOCKERFILE}/references/flow.md",
+        (
+            "A target `link-check` shows as a link (`->`) to a missing file is dangling, "
+            "even where `real-path` succeeds (GNU)."
+        ),
+    ),
+    "dockerfile-resolved-name-and-place": (
+        f"{DOCKERFILE}/references/flow.md",
+        (
+            "The resolved file name must also be `Dockerfile`, `Dockerfile.*`, or `*.Dockerfile`, "
+            "and the resolved path outside `.git/`."
+        ),
+    ),
+    "dockerfile-unresolvable-is-unsafe": (
+        f"{DOCKERFILE}/references/flow.md",
+        (
+            "A symlink that resolves outside the root, an existing entry that cannot be resolved "
+            "(a dangling symlink included), any other `real-path` failure, or a wrong resolved name or place "
+            "is an unsafe path, handled as above."
         ),
     ),
     "dockerfile-real-path-row": (
         f"{DOCKERFILE}/references/commands.md",
         (
-            "| `real-path` | `realpath <Dockerfile or its directory>` | "
-            "Resolve symlinks before the named-target bound check |"
+            "| `real-path` | `realpath '<Dockerfile or its directory>'` | "
+            "Resolve symlinks before the target bound check |"
         ),
+    ),
+    "dockerfile-link-check-row": (
+        f"{DOCKERFILE}/references/commands.md",
+        ("| `link-check` | `ls -ld '<path>'` | Tell a dangling symlink (listed) from a missing path |"),
     ),
     "swarm-named-file-keeps-path": (
         "skills/build-docker-swarm-compose/references/flow.md",
@@ -109,7 +140,8 @@ RULE_PINS = {
         f"{COMPOSE}/references/flow.md",
         (
             "A named compose file keeps that path, even against `## File names` "
-            "(a `.yml` name is noted under `Open:`); else"
+            "(a `.yml` name is noted under `Open:`), unless the user chose Rename for it (then `compose.yaml`); "
+            "with no named file, name it"
         ),
     ),
     "dockerfile-mode-follows-target": (
@@ -162,6 +194,8 @@ STALE_PINS = [
     (f"{COMPOSE}/references/grill.md", "No stated goals → ask for them first."),
     (f"{COMPOSE}/references/flow.md", "Read no other path."),
     (f"{DOCKERFILE}/references/flow.md", "Dockerfile exists in the app dir → update"),
+    (f"{DOCKERFILE}/references/flow.md", "For a named target, run `real-path`"),
+    (f"{COMPOSE}/references/flow.md", "(a `.yml` name is noted under `Open:`); else"),
 ]
 
 
@@ -169,13 +203,15 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def eval_case(skill, case_id):
-    pattern = rf"^id: {re.escape(case_id)}\n(?:.+\n)+"
-    match = re.search(pattern, read(f"{skill}/references/evals.md"), re.MULTILINE)
-    return match.group(0) if match else ""
-
-
 class TestDockerAuditFixes:
+    def test_build_dockerfile_allows_realpath(self):
+        # Arrange
+        lines = read(f"{DOCKERFILE}/SKILL.md").splitlines()
+        # Act
+        found = any(line.startswith("allowed-tools: ") and "Bash(realpath *)" in line for line in lines)
+        # Assert
+        assert found, "allowed-tools lacks Bash(realpath *)"
+
     @pytest.mark.parametrize(("path", "sentence"), RULE_PINS.values(), ids=RULE_PINS.keys())
     def test_states_the_rule(self, path, sentence):
         # Arrange
