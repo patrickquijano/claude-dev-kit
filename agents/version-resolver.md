@@ -34,7 +34,7 @@ Rigor: verify every path, command, and claim against the files before stating it
 ### images
 
 - WebFetch only the Docker Hub tags endpoint the procedure names. Bash only `command -v`.
-- Required inputs: the procedure file path and its section (the caller's `practices.md`), and the images (name, namespace, requested `major.minor`, variant, existing tag or none). Read the procedure section fully; it is the procedure.
+- Required inputs: the procedure file path and its section (the caller's `practices.md`), and the images (name, namespace, requested `major` or `major.minor`, or none, variant, existing tag or none). A requested version of none is not a missing input: omit `name=` from the tag listing. Read the procedure section fully; it is the procedure.
 - Never a digest. A non-Docker-Hub image, or the 10-page cap reached with no match → `Unresolved` with a suggested question.
 - Self-check: confirm each tag appears in a fetched page.
 

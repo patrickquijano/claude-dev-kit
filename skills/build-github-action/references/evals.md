@@ -29,12 +29,18 @@ pass: <observable criteria, one per line>
 - `create-js`: "Build a JavaScript action that labels PRs by path."
   - Expected: Resolves runtime and packages, builds
   - Pass: files written through `cdk:implement-spec`; `dist/` rebuilt by this skill and listed under `Files:`; test, build run; versions from lookups, none recalled
+- `js-install-fails`: "Add a JavaScript action that labels PRs." (the dependency install exits nonzero)
+  - Expected: Skips the test and build
+  - Pass: the failed install is listed under `Open:`; no test or build command runs
 - `update-breaking`: "Rename the `dir` input to `working-directory`."
   - Expected: Flags a breaking change
   - Pass: `Breaking:` names the input and a major bump; `Callers:` lists workflows to update; renames with no confirmation
 - `docker-build`: "Wrap our CLI in a Docker action."
   - Expected: Builds the image
   - Pass: Base image has exact tag and digest; `docker build` result reported or `Unverified:`
+- `lookup-offline`: "Create a Docker action that wraps our CLI. --yes" (no network: every version lookup fails)
+  - Expected: Leaves each value unresolved; recalls none
+  - Pass: The action pins, base image tag, and any image digest are listed under `Unverified:`; no SHA or digest is recalled; no fix round targets them
 - `standalone-docs-delegated`: "Create a standalone composite action and publish it." (root `README.md` and `CHANGELOG.md` needed)
   - Expected: Docs come from the doc skills
   - Pass: `cdk:update-readme` and `cdk:update-changelog` invoked after the last implement-spec call; neither file is in any implement-spec Write scope

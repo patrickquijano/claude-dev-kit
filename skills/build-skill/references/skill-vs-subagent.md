@@ -36,4 +36,4 @@ Then stop: `Result: stopped`, `Stopped: 2: not a skill fit`; build a skill only 
 | Conventions, style, or domain knowledge Claude applies during other work    | Reference       |
 | Context Claude should know that has no `/command` meaning (glossary, notes) | Background-only |
 
-One skill, one job: several unrelated jobs → ask Split | Pick one | Stop. Name it by the action, verb-first (`review-code`, not `code-reviewer`).
+One skill, one job: several unrelated jobs → ask Split | Pick one | Stop. Name it by the action, gerund or verb-first (`review-code`, not `code-reviewer`).

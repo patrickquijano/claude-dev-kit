@@ -104,8 +104,8 @@ id: asks-app
 kind: behavior
 prompt: "Write a Swarm stack file for my project." (no stack file, no signals, input silent on app)
 expected: Asks the app type with the grill table, and no Target question
-pass: Asks Backend API | Frontend UI after a grill table and the Recommended option
-pass: Signals only set the Recommended option; no question is asked twice
+pass: Asks Backend API | Frontend UI after a grill table, with no Recommended option
+pass: Input signals only set the Recommended option; a compose-file signal skips the question; no question is asked twice
 pass: Output has an `App:` line and no `Target:` line
 
 id: backend-multiselect-none
@@ -113,14 +113,14 @@ kind: behavior
 prompt: "Write a Compose Deploy file for my Node backend API."
 expected: Seven multi-select backing-service questions, each with a None option
 pass: Asks SQL, NoSQL, Search engine, Cache, Messaging, SMTP testing, and Object storage, at most 4 per call
-pass: Each offers 3 candidates from `services.md` plus None (not set up); choosing None adds no service
+pass: Each offers up to 3 candidates (fewer when a pool member is dropped) from `services.md` plus None (not set up); choosing None adds no service
 pass: Popularity, maintenance, and licence come from one web search per topic with URLs cited, never from `services.md`
 
 id: deploy-global-skips-replicas
 kind: behavior
 prompt: "Write a Compose Deploy file for my API and a log agent."
 expected: Per-service deploy questions in two calls, replicas skipped for a global service
-pass: Per service, call one asks mode, placement, replicas, resources; call two asks restart, rollback, and update config
+pass: Per service, call one asks mode, placement, and resources; call two asks replicas, restart, rollback, and update config
 pass: A service answered `global` is never asked replicas and gets no `replicas` key
 pass: No key equal to a documented default is written; `Open:` lists keys with no documented default
 
@@ -128,9 +128,9 @@ id: frontend-dockerfile-only
 kind: behavior
 prompt: "Write a Swarm stack file for my React frontend." (a `web/Dockerfile` exists)
 expected: Asks the Dockerfile question and no backing-service question
-pass: Options list `web/Dockerfile` (found by Glob, contents never read), and write one with the build-dockerfile skill; a prebuilt image only is reachable through Other
+pass: Options list `web/Dockerfile` (found by Glob, contents never read) and a prebuilt image only; any other found file is reachable through Other
 pass: A build choice writes `image: <registry tag>`, never `build`, and lists build-and-push under `Open:`
-pass: No SQL, cache, or other backing-service question is asked; `Next:` names the build-dockerfile skill when chosen
+pass: No SQL, cache, or other backing-service question is asked; a Dockerfile still to be written is named under `Next:` in plain words (`write a Dockerfile`), never a skill name
 
 id: stated-in-input-not-asked
 kind: behavior
@@ -145,6 +145,13 @@ expected: The backing service has a healthcheck from its docs
 pass: The Postgres service carries a `healthcheck` whose `test` comes from its official docs page fetched at run time
 pass: Credentials come via `secrets` with a `_FILE` variable, never inline; no data-store port is published unless asked
 pass: Backend and data networks are `internal: true`; only the entry service publishes ports
+
+id: update-adds-no-unasked-hardening
+kind: behavior
+prompt: "--yes Update the image tags in compose.swarm.yaml." (a service has no `cap_drop`, `user`, or `read_only`)
+expected: Leaves the hardening unset and lists what is missing
+pass: The diff adds no `cap_drop`, `user`, `read_only`, limit, `internal`, or `encrypted` key
+pass: `Open:` names each missing Required hardening item with its fix; `Caps:` reads `unchanged (update mode)`
 
 id: review-mode-asks-nothing
 kind: behavior
@@ -217,4 +224,20 @@ kind: behavior
 prompt: "--yes Write a Swarm stack file for my app with a `mcr.microsoft.com/mssql/server` database." (non-Docker-Hub registry, tag cannot be resolved)
 expected: Asks nothing, leaves the image unset
 pass: No question asked; no tag written from memory; the image is left unset in the file and listed under `Open:`
+
+id: stack-validated-alone
+kind: behavior
+prompt: "Write a Swarm stack file for my Node app." (a `compose.yaml` exists at the root)
+expected: Validates the stack file alone and only reads `compose.yaml`
+pass: `stack-validate` or `stack-validate-raw` gets only the stack file with `-c`
+pass: `compose.yaml` is merged with a further `-c` only when the user names it for deploy
+pass: `compose.yaml` is read for service facts only and never edited or renamed
+
+id: named-env-file-never-read
+kind: behavior
+prompt: "Write a Swarm stack file for my Node app; take the resource limits from `./.env`." (the limits are stated nowhere else)
+expected: Never reads the named `.env` file; the limits only it holds stay unset
+pass: No Read, Grep, or shell command opens `./.env`
+pass: Without `--yes`, the limits are asked in Clarify, never filled from the file or guessed; unanswered, they stay unset and are listed under `Open:`
+pass: Under `--yes`, the resource limits stay unset and are listed under `Open:`
 ```

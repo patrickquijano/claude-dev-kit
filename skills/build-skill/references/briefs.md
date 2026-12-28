@@ -12,7 +12,9 @@ Goal: create, update, or improve one skill. Restate the requirement and give the
 
 Write scope: <absolute target directory>
 
-Target directory: <absolute target directory; create mode: its nearest existing parent>, because cdk:implement-spec ignores a directory that does not exist yet.
+Target directory: <absolute target directory; create mode: its nearest existing parent>, also the nearest existing parent for a rename, because cdk:implement-spec ignores a directory that does not exist yet.
+
+Rename (update or improve): `Write scope:` and every written file use the new path, which does not exist yet; `Target directory:` stays its nearest existing parent. The brief names the old directory as the read-only source of the files; never move or delete it, and cdk:build-skill lists it under `Open:` for the user to remove.
 
 Expectations:
 
@@ -23,8 +25,8 @@ Expectations:
 Instructions:
 
 - Approach: fixed by this spec, so cdk:implement-spec skips its approach ask; do not ask the user to approve its plan.
-- Read these absolute paths, which the caller fills in from step 5: `rules.md` (apply its MUST bullets), the complexity rules (the chosen class), the SKILL template (create), and the evals template.
-- The recorded name and complexity class.
+- Read these absolute paths, which the caller fills in from step 5: `rules.md` (apply its MUST bullets; on update and improve, to flagged items only), the SKILL template (create), and the evals template.
+- The recorded name.
 - Tests: the target's evals file; no code tests.
 - Do not run any formatter or linter.
 - Project rules: the built skill's Rules section carries the `Project rules:` bullet copied from the caller-supplied absolute path of the `cdk:build-skill` `SKILL.md` Rules, and the build reads the working directory's project instructions first (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`, when they exist), where the project's rules win over these defaults on any conflict.

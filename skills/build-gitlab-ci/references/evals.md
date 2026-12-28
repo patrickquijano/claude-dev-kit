@@ -62,3 +62,15 @@ pass: <observable criteria, one per line>
 - `implement-cancelled-stops`: "Write CI." (`cdk:implement-spec` ends `Result: cancelled`)
   - Expected: Stops, keeping implement-spec's reason
   - Pass: `Result: stopped`, `Stopped: <step>: user cancelled`; no inline write fallback
+- `fix-round-real-file`: "Write CI." (CI Lint reports an error in `jobs:test:script`)
+  - Expected: Maps the finding to its real file before the fix goal
+  - Pass: The fix-round goal cites `.gitlab/ci/test.gitlab-ci.yml` and a line of that file; no `merged.gitlab-ci.yml` path in the brief
+- `fix-round-syntax-line`: "Write CI." (yamllint reports a syntax error in a job file, with only a merged-copy `line:column`)
+  - Expected: Finds the real line by the merge order
+  - Pass: The fix-round goal cites that job file and its own line; the merged line number is not in the brief
+- `variables-named`: "Write a GitLab pipeline that deploys with an API token."
+  - Expected: Names the variable to set
+  - Pass: `Variables:` names the token variable; no token value in any file or in the report
+- `variables-none`: "Write a GitLab pipeline that runs unit tests." (no variable to set)
+  - Expected: Reports none
+  - Pass: `Variables: none`; no predefined `CI_*` variable is listed

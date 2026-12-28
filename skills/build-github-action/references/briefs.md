@@ -10,16 +10,18 @@ The text passed to `cdk:implement-spec`. build-github-action writes the what; im
 
 Goal: create or update one custom GitHub Action: `action.yml`, scripts, the test workflow, and a local action's README, exactly as the step 6 printout shows them.
 
-Write scope: <absolute action directory>, <absolute path of its test workflow>, <absolute README path, local action only>
+Write scope: <absolute action directory> (standalone: each printed file's path, `src/` and test files included, never the repo root), <absolute path of its test workflow>, <absolute README path, local action only>
 
 Target directory: <absolute repo root>
 
 Approach: fixed to the printed files (new files in full, existing files as the printed diff), so implement-spec builds its plan inline and asks no approach question.
 
+Unverified: <every value left unresolved in step 4, with its file, or `none`>
+
 Expectations:
 
-- numbered goals, one per file, each with checkable acceptance criteria: the `action.yml` content equals the printed file or diff; every composite `run:` has `shell:`; inputs reach scripts through `env:`; every remote `uses:` is a full SHA plus `# vX.Y.Z`; a Docker base image has an exact tag and digest.
-- non-goals: every path outside the write scope; a standalone action's root README and CHANGELOG (written by `cdk:update-readme` and `cdk:update-changelog`); renaming or removing an input, output, or the action directory unless the printout lists it under `Breaking:`; the JavaScript `dist/` rebuild (this skill runs it); publishing, tagging, pushing; secrets in any file.
+- numbered goals, one per file, each with checkable acceptance criteria: the `action.yml` content equals the printed file or diff; every composite `run:` has `shell:`; inputs reach scripts through `env:`; every remote `uses:` not listed under `Unverified:` is a full SHA plus `# vX.Y.Z`; a Docker base image not listed under `Unverified:` has an exact tag and digest.
+- non-goals: every path outside the write scope; a standalone action's root README and CHANGELOG (written by `cdk:update-readme` and `cdk:update-changelog`); renaming or removing an input, output, or the action directory unless the printout lists it under `Breaking:`; the JavaScript `dist/` rebuild (this skill runs it); publishing, tagging, pushing; secrets in any file; filling in, resolving, or recalling a value listed under `Unverified:`.
 
 Instructions:
 

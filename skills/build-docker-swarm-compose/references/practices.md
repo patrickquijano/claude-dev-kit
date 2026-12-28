@@ -1,10 +1,10 @@
 # Practices
 
-Sources are Docker docs unless noted. **Required** = always applied; **Recommended** = applied only when the input or a user answer asks for it, else skipped with a reason. The target is always Compose Deploy (Swarm stack, `docker stack deploy`). `dclint` rule names are from <https://github.com/zavoloklom/docker-compose-linter/blob/main/docs/rules.md>.
+Sources are Docker docs unless noted. **Required** = always applied; **Recommended** = applied only when the input or a user answer asks for it, else not applied; list it under `Skipped practices:` only when a finding's fix needed it. The target is always Compose Deploy (Swarm stack, `docker stack deploy`). `dclint` rule names are from <https://github.com/zavoloklom/docker-compose-linter/blob/main/docs/rules.md>.
 
 Critical rules, restated from `SKILL.md`:
 
-- Every service drops all capabilities (`cap_drop: [ALL]`) and adds back only a capability the input, a user answer, or the image's official docs (fetched at run time) state it needs. Unverifiable need → ask, recommended: none; `--yes` adds none and lists it under `Open:` as untested.
+- Every service drops all capabilities (`cap_drop: [ALL]`; update mode: `flow.md` `## Draft`) and adds back only a capability the input, a user answer, or the image's official docs (fetched at run time) state it needs. Unverifiable need → ask, recommended: none; `--yes` adds none and lists it under `Open:` as untested.
 - Every image is pinned to the most specific stable tag from a Docker Hub lookup at run time, never `latest`, never from memory.
 - Every top-level secret and config keeps a stable snake_case key and sets `name: <key>_${<KEY_UPPER>_SHA12:?err}`; services reference only the key.
 - Never read, print, or hash a secret file; the hash command is printed for the user to run.
@@ -24,7 +24,7 @@ Deploy command: `docker stack deploy -c <file> <stack>` from a manager; repeat `
 - **Required** secrets: `file:` or `external: true`; secrets sourced from `environment` are not supported by `stack deploy` (<https://docs.docker.com/reference/compose-file/secrets/>).
 - **Required** `deploy` keys limited to `replicas`, `placement` (`constraints`, `preferences`), `update_config` and `rollback_config` (`parallelism`, `delay`, `failure_action`, `order`, `monitor`, `max_failure_ratio`), `restart_policy` (`condition` of `none`, `on-failure`, or `any`; `delay`, `max_attempts`, `window`), `resources` (`limits`, `reservations`), `endpoint_mode`, `labels`, `mode` (<https://docs.docker.com/reference/compose-file/deploy/>).
 - **Required** `rollback_config.failure_action` is `continue` or `pause`; `update_config.failure_action` may also be `rollback` (same page).
-- **Required** an unset `restart_policy` falls back to the service `restart` field; set `deploy.restart_policy` instead (same page).
+- **Required** never write the service `restart` field, which an unset `restart_policy` falls back to; set `deploy.restart_policy` only for a value that differs from its default (same page).
 - **Required** long-syntax port `mode` is `ingress` (default, load-balanced) or `host` (published on every node) (<https://docs.docker.com/reference/compose-file/services/>).
 - **Required** the stack file name follows File names; services are named for the role and keep their short names, since the stack name is the prefix (<https://docs.docker.com/reference/cli/docker/stack/deploy/>; naming itself is our convention, no official one exists).
 - **Required** env handling: `${VAR:?err}` for mandatory values and `${VAR:-default}` for defaults, `$$` for a literal `$` (<https://docs.docker.com/reference/compose-file/interpolation/>); `docker stack config --skip-interpolation` only when piping its output to `stack deploy` or in `stack-validate-raw`, so `$${1}` is not interpolated twice (<https://docs.docker.com/reference/cli/docker/stack/config/>); no secret values in `environment`.
@@ -53,7 +53,7 @@ Deploy command: `docker stack deploy -c <file> <stack>` from a manager; repeat `
 ## Defaults
 
 - **Required** never write a key whose value equals its documented default; a key the syntax requires (`type`, `target`) stays (<https://docs.docker.com/reference/compose-file/services/>, <https://docs.docker.com/reference/compose-file/deploy/>, <https://docs.docker.com/reference/compose-file/networks/>).
-- **Required** confirmed defaults, omitted when equal: `restart: no`; port `protocol: tcp`; Swarm port `mode: ingress`; `read_only: false`; `env_file` `required: true`; `internal: false`; `attachable: false`; `external: false`; `healthcheck` `interval: 30s`, `timeout: 30s`, `retries: 3`, `start_period: 0s`; Swarm `replicas: 1`; secret `target: /run/secrets/<source>`.
+- **Required** confirmed defaults, omitted when equal: port `protocol: tcp`; Swarm port `mode: ingress`; `read_only: false`; `env_file` `required: true`; `internal: false`; `attachable: false`; `external: false`; `healthcheck` `interval: 30s`, `timeout: 30s`, `retries: 3`, `start_period: 0s`; Swarm `replicas: 1`; secret `target: /run/secrets/<source>`.
 - **Required** Compose Deploy defaults, omitted when equal (<https://docs.docker.com/reference/compose-file/deploy/>): `mode: replicated`; `restart_policy` `condition: any`, `delay: 0`; `rollback_config` and `update_config` `failure_action: pause`, `monitor: 0s`, `order: stop-first`; `rollback_config` `delay: 0s`, `max_failure_ratio: 0`. Keys with no documented default (`parallelism`, `endpoint_mode`) follow the next item.
 - **Required** a default not listed here and not confirmed on the reference pages → keep the key as stated and list it under `Open:`; never judge it from memory.
 
@@ -61,9 +61,9 @@ Deploy command: `docker stack deploy -c <file> <stack>` from a manager; repeat `
 
 - **Required** every `image:` pinned to the most specific tag: `<X.Y.Z>` or `<X.Y.Z>-<variant>`; never `latest`, `stable`, a major tag, a `major.minor` tag unless the image publishes no `X.Y.Z` tag, a bare variant such as `-alpine`, or no tag. `dclint` rule `service-image-require-explicit-tag` rejects `latest`, `stable`, and no tag. Format `[registry/][project/]image[:tag|@digest]` (<https://docs.docker.com/reference/compose-file/services/>).
 - **Required** resolve the tag at run time, Docker Hub images only, never from memory (<https://docs.docker.com/reference/api/hub/latest/operations/ListRepositoryTags/>):
-  - List `https://hub.docker.com/v2/namespaces/<namespace; library for official>/repositories/<repo>/tags?page_size=100&name=<major.minor>` with WebFetch (the endpoint answered in a local test).
+  - List `https://hub.docker.com/v2/namespaces/<namespace; library for official>/repositories/<repo>/tags?page_size=100&name=<requested version>` (the request is a `major` or `major.minor`; none → omit `name=`) with WebFetch (the endpoint answered in a local test).
   - Page through `next` until null, at most 10 pages; cap reached with no match → ask the user.
-  - Keep tags matching `^\d+\.\d+\.\d+(-<variant>)?$`; an image that publishes only `X.Y` tags (no `X.Y.Z` form in the listing) → use the highest `^\d+\.\d+(-<variant>)?$` tag, the most specific one it offers. This drops `latest`, `stable`, short tags, and `-rc`, `-beta`, `-alpha` forms. The variant matches the image the app needs (default: none, else the repo's slim form).
+  - Keep tags matching `^\d+\.\d+\.\d+(-<variant>)?$`; an image that publishes only `X.Y` tags (no `X.Y.Z` form in the listing) → use the highest `^\d+\.\d+(-<variant>)?$` tag, the most specific one it offers. This drops `latest`, `stable`, short tags, and `-rc`, `-beta`, `-alpha` forms. The variant matches the image the app needs (default: none, else the repo's slim form). With a requested version, keep only tags whose leading version parts equal it (`16` keeps `16.x`, never `1.16`).
   - Take the highest by numeric major, minor, patch comparison, not by `last_updated`; the API documents no sort order.
   - A tag already in an existing file that matches the pattern stays; resolve only new or non-exact ones.
 - **Required** another registry, a failed lookup, or an unverifiable version → ask the user (recommended: the tag they name); `--yes`: leave the image unset and list it under `Open:`; never fall back to a remembered tag.
@@ -71,11 +71,13 @@ Deploy command: `docker stack deploy -c <file> <stack>` from a manager; repeat `
 
 ## Hardening
 
+Update mode writes only the hardening values the input asks for and lists each missing Required one under `Open:` (`flow.md` `## Draft`).
+
 Required:
 
 - `cap_drop: [ALL]` on every service. `cap_add` only per the critical capability rule above; name the source in `Open:` or in the Output `Caps:` line.
 - `read_only: true` with each writable path as a long-syntax `type: tmpfs` mount (or a named volume for data). A declined `read_only` goes under `Skipped practices:`.
-- `user:` set to a non-root `uid:gid` the image's docs state, else asked (recommended: the image's documented non-root user). An image that must start as root gets its documented capabilities, usually those its entrypoint needs to drop privileges, only from docs fetched at run time.
+- `user:` set to a non-root `uid:gid` the image's docs state, else asked (recommended: the image's documented non-root user). An image that must start as root gets its documented capabilities, usually those its entrypoint needs to drop privileges, only from docs fetched at run time. `--yes` adds none, even a documented one, and lists the service under `Open:` as untested.
 - Never write `privileged`, `devices`, `network_mode`, `pid`, `ipc`, `userns_mode`, or a bind mount of the Docker socket or `/`.
 - Never write `security_opt`: `docker stack deploy` ignores it (docker/cli unsupported list: <https://github.com/docker/cli/blob/master/cli/compose/types/types.go>), so `no-new-privileges` cannot be set this way (recorded under Gaps). `cap_drop`, `cap_add`, `read_only`, `init`, `user`, and `sysctls` are mapped by docker/cli (<https://github.com/docker/cli/blob/master/cli/compose/convert/service.go>).
 - No published port on a data store unless asked; only the entry service publishes ports.
@@ -127,7 +129,7 @@ A schema finding on a key the Required items allow (for example `deploy`) → re
 
 ## Gaps
 
-- The full list of keys `docker stack deploy` ignores is not documented in the pages read: only `build`, `links`, and `extends` are confirmed. `depends_on` is not stated for Swarm, so do not claim it is ignored and set no `depends_on` condition; `container_name` and `restart` are not stated for Swarm, so do not claim they are ignored, and prefer the Swarm-native form (`deploy.restart_policy`, no `container_name`).
+- The full list of keys `docker stack deploy` ignores is not documented in the pages read: only `build`, `links`, and `extends` are confirmed. `depends_on` is not stated for Swarm, so do not claim it is ignored and set no `depends_on` condition (`docker stack config` rejects the long form, `services.<name>.depends_on: must be a list`, verified locally, so write the short list form); `container_name` and `restart` are not stated for Swarm, so do not claim they are ignored, never write `restart` (`deploy.restart_policy` is the Swarm-native form), and prefer no `container_name`.
 - `security_opt` is ignored by `docker stack deploy`, so `no-new-privileges` cannot be set in the stack file; the gap is reported under `Open:`.
 - The minimum Docker Engine version for service `cap_drop`, and the stack-deploy conversion of `tmpfs` long-syntax mounts, are not confirmed in the pages read: write them and list them under `Open:`.
 - The Swarm secret and config name length limit is unverified (conservative cap 64).

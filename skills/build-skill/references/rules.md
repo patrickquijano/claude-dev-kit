@@ -19,6 +19,7 @@ MUST
 - Portable frontmatter only (name, description, license, compatibility, metadata, allowed-tools). Claude Code-only fields (context, agent, disable-model-invocation, etc.) are allowed but the skill must be marked Claude Code-only, with a warning that claude.ai/API uploads reject unknown keys.
 - Body under 500 lines. Detail goes in references/ or scripts/, one level deep. References over 100 lines get a table of contents.
 - Critical rules at the top (compaction keeps only the start).
+- R11, round limit: add it to every loop the skill has, and none to a skill without a loop; gates and safety stops follow the **Bypass flag** bullet. Text: `**Round limit.** Iterate at most <n> rounds; at the start of each round list the open findings and the fixes, then apply them; then report what is left.`
 - Do not set `disable-model-invocation` or `user-invocable` unless the user asks; keep an existing value as-is; keep least-privilege `allowed-tools`.
 - `context: fork` only for explicit task skills. The body must hold everything the task needs; set `background: false` if the result is needed this turn.
 - Paths: ${CLAUDE_SKILL_DIR}, forward slashes.
@@ -107,7 +108,6 @@ Same name at several levels: enterprise over personal (user) over project; plugi
 ## Fallbacks
 
 - No web → label rules "bundled snapshot", never guess.
-- No Python 3.12+ → walk the manual checklist below.
 - Unknown plugin dir → ask.
 - Missing frontmatter → treat as a create.
 - Name collision → warn (plugin skills are namespaced with the plugin name).
@@ -115,7 +115,7 @@ Same name at several levels: enterprise over personal (user) over project; plugi
 
 ## Manual checklist
 
-Mirrors `scripts/validate_skill.py`; the bracketed code is the `rule` field it reports. Walk every line against the target, quote the evidence, and re-check after each fix (3 rounds at most).
+Mirrors `scripts/validate_skill.py`; the bracketed code is the `rule` field it reports.
 
 1. [F1] `name`: kebab-case a-z0-9, ≤64 chars, equals the folder, no "anthropic" or "claude". [F1] No leading, trailing, or consecutive hyphens, no XML tags; gerund or verb-first form; a vague name (a whole name or a part: `helper`, `helpers`, `util`, `utils`, `misc`) is a warning (`name-vague`). [F8] Not actor-named: the last part ends in -er, -or, -ist, or -ant and the first part is not a leading verb (warning, not an error). A gerund first part (-ing) counts as a leading verb.
 2. [F3] `description`: present, ≤400 chars (count), no XML tags, names no skill or subagent; with `when_to_use` ≤400.
