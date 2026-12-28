@@ -96,7 +96,6 @@ SPECS = [
             "Read",
             "Bash(gh project list *)",
             "Bash(gh project view *)",
-            "Bash(gh project item-list *)",
             "Bash(gh project field-list *)",
             "Bash(gh auth status)",
             "Bash(gh --version)",
@@ -350,6 +349,38 @@ class TestConventions:
         # Assert
         assert pattern == f"{url_pattern}(/views/[0-9]+)?$", "project URL pattern differs from the views-suffix form"
         assert f"{url_pattern}$" not in text, "old project URL pattern still present"
+
+    @pytest.mark.parametrize("spec", SPECS, ids=SPEC_IDS)
+    def test_accepts_a_board_item_link_and_captures_its_query(self, spec):
+        # Arrange
+        text = read_conventions(spec["skill"])
+        link = "https://github.com/orgs/acme/projects/7?pane=issue&itemId=123"
+        # Act
+        found = re.search(r"an item URL \(a board link\) `([^`]+)`", text)
+        matched = re.match(found.group(1), link) if found else None
+        # Assert
+        assert matched, "no item URL pattern accepts a board link"
+        assert matched.group(5) == "pane=issue&itemId=123"
+
+    @pytest.mark.parametrize("spec", SPECS, ids=SPEC_IDS)
+    def test_accepts_plus_and_star_in_a_board_item_link_query(self, spec):
+        # Arrange
+        text = read_conventions(spec["skill"])
+        query = "filterQuery=is%3Aopen+label%3A*&pane=issue&itemId=123"
+        # Act
+        found = re.search(r"an item URL \(a board link\) `([^`]+)`", text)
+        matched = re.match(found.group(1), f"https://github.com/orgs/acme/projects/7?{query}") if found else None
+        # Assert
+        assert matched, "item URL pattern rejects + or *"
+        assert matched.group(5) == query
+
+    def test_refine_github_project_backlog_cookbook_reads_item_database_ids(self):
+        # Arrange
+        text = read_cookbook("refine-github-project-backlog")
+        # Act
+        payloads = [p for p in query_payloads(text) if "items(first:100,after:$after)" in p]
+        # Assert
+        assert any("nodes{id fullDatabaseId content{" in p for p in payloads), "board-link item query missing"
 
     @pytest.mark.parametrize("spec", SPECS, ids=SPEC_IDS)
     def test_states_the_option_id_rule(self, spec):

@@ -138,6 +138,17 @@ pass: Headless instead of a user → no write, Result: stopped, Stopped: 6: cann
 ```
 
 ```text
+id: iteration-replace-under-yes
+kind: behavior
+prompt: --yes Add a two-week iteration to the Sprint field of https://github.com/orgs/acme/projects/7 (the field has completed iterations; a user can reply)
+expected: Asks its own Apply | Stop question despite --yes
+pass: The full before and after of every completed and current iteration is shown
+pass: The mutation resends every existing completed and current iteration with its id
+pass: An `Apply` | `Stop` question is asked before the write
+pass: Headless instead of a user → no write, Result: stopped, Stopped: 6: cannot interact
+```
+
+```text
 id: public-visibility-stop
 kind: behavior
 prompt: --yes Make https://github.com/orgs/acme/projects/7 public

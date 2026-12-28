@@ -43,11 +43,10 @@ Variables: `$OWNER`, `$N`, `$PROJECTID`, `$CURSOR`. Validate each per convention
 
 | Purpose | Command | Source |
 | --- | --- | --- |
-| Items, simple | `gh project item-list "$N" --owner "$OWNER" --format json --limit 100` | CLI `gh_project_item-list`; there is no `--paginate`, so a larger set needs the query below |
 | Items, with cursors | see the query below | SCHEMA `ProjectV2.items(first, after)`, `pageInfo{hasNextPage endCursor}` |
 
 ```text
-gh api graphql -f query='query($id:ID!,$cursor:String){node(id:$id){... on ProjectV2{items(first:100,after:$cursor){totalCount pageInfo{hasNextPage endCursor} nodes{id type updatedAt content{... on Issue{number state assignees(first:10){nodes{login}} labels(first:20){nodes{name}} repository{nameWithOwner}} ... on PullRequest{number state assignees(first:10){nodes{login}} labels(first:20){nodes{name}} repository{nameWithOwner}} ... on DraftIssue{assignees(first:10){nodes{login}}}} fieldValues(first:50){nodes{... on ProjectV2ItemFieldSingleSelectValue{optionId name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldIterationValue{iterationId title startDate duration field{... on ProjectV2FieldCommon{name}}}}}}}}}}' -f id="$PROJECTID" -f cursor="$CURSOR"
+gh api graphql -f query='query($id:ID!,$cursor:String){node(id:$id){... on ProjectV2{items(first:100,after:$cursor){totalCount pageInfo{hasNextPage endCursor} nodes{id type updatedAt content{... on Issue{number title state assignees(first:10){nodes{login}} labels(first:20){nodes{name}} repository{nameWithOwner}} ... on PullRequest{number title state assignees(first:10){nodes{login}} labels(first:20){nodes{name}} repository{nameWithOwner}} ... on DraftIssue{title assignees(first:10){nodes{login}}}} fieldValues(first:50){nodes{... on ProjectV2ItemFieldSingleSelectValue{optionId name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldIterationValue{iterationId title startDate duration field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldDateValue{date field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}' -f id="$PROJECTID" -f cursor="$CURSOR"
 ```
 
 - Source for the selection set: SCHEMA. The exact sub-selections above (`updatedAt` on an item, `fieldValues` union members, `totalCount`) are Unverified payload shapes: a field error means that report cannot be computed; say so.

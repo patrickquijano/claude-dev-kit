@@ -8,9 +8,9 @@ Every command this skill runs, with its source. Citation key: CLI = `https://cli
 
 ## Placeholders
 
-`<owner>`, `<n>` (project number), `<repo>`, `<repo-owner>` (the owner of the issue's repository), `<issue-number>`, `<item-id>`, `<project-id>`, `<field-id>`, `<option-id>` are filled at run time from earlier output; never reuse an id from another project. Validate `<owner>` and `<repo-owner>` per conventions.md Preflight step 5 (owner pattern); validate `<repo>` and a login against `^[A-Za-z0-9._-]+$` and reject `.` and `..` (conventions.md Preflight step 5); validate each id, issue or pull request URL, number, date and cursor against its pattern in conventions.md Preflight step 5 before use.
+`<owner>`, `<n>` (project number), `<repo>`, `<repo-owner>` (the owner of the issue's repository), `<issue-number>`, `<item-id>`, `<draft-id>`, `<project-id>`, `<field-id>`, `<option-id>` are filled at run time from earlier output; never reuse an id from another project. Validate `<owner>` and `<repo-owner>` per conventions.md Preflight step 5 (owner pattern); validate `<repo>` and a login against `^[A-Za-z0-9._-]+$` and reject `.` and `..` (conventions.md Preflight step 5); validate each id, issue or pull request URL, number, date and cursor against its pattern in conventions.md Preflight step 5 before use.
 
-Variables: `$OWNER`, `$N` (project number), `$REPO`, `$REPOOWNER`, `$ISSUENUMBER`, `$ISSUEURL`, `$ITEMID`, `$PROJECTID`, `$FIELDID`, `$OPTIONID`. Every substituted id, URL, number and owner is passed quoted (`"$VAR"`), never bare; `<repo-owner>` and `<repo>` for `--repo` come from the item's `content.repository.nameWithOwner` or the issue URL, never from the project owner (which may be `@me`).
+Variables: `$OWNER`, `$N` (project number), `$REPO`, `$REPOOWNER`, `$ISSUENUMBER`, `$ISSUEURL`, `$ITEMID`, `$DRAFTID`, `$PROJECTID`, `$FIELDID`, `$OPTIONID`. Every substituted id, URL, number and owner is passed quoted (`"$VAR"`), never bare; `<repo-owner>` and `<repo>` for `--repo` come from the item's `content.repository.nameWithOwner` or the issue URL, never from the project owner (which may be `@me`).
 
 Text values (titles, bodies, search words) follow conventions.md Untrusted data (Safe text): set `TITLE`, `BODY`, `WORDS`, `OWNER`, and `ISSUEURL` each from a quoted heredoc whose delimiter is generated fresh per call, checked absent from the text, and never copied from these docs (or write a scratch file for `--body-file` and read it with `VAR=$(cat <file>)`), then pass `"$TITLE"`, `"$BODY"`, `"$WORDS"`, `"$OWNER"`, `"$ISSUEURL"`; never splice text into the command string.
 
@@ -31,7 +31,8 @@ Text values (titles, bodies, search words) follow conventions.md Untrusted data 
 | One project | `gh project view <n> --owner <owner> --format json` | CLI `gh_project_view` |
 | Fields and options | `gh project field-list <n> --owner <owner> --format json --limit 100` | CLI `gh_project_field-list` (`-L/--limit` default 30) |
 | Items | `gh project item-list <n> --owner <owner> --format json --limit 100` | CLI `gh_project_item-list` |
-| An issue | `gh issue view "$ISSUENUMBER" --repo "$REPOOWNER/$REPO" --json title,body,labels,assignees,state` | CLI `gh_issue_view`; the `--json` field list is Unverified here |
+| Items, for a board link | `gh api graphql -f query='query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id fullDatabaseId content{... on DraftIssue{id title} ... on Issue{title url} ... on PullRequest{title url}}}}}}}' -f id="$PROJECTID"` | SCHEMA `ProjectV2.items`, `ProjectV2Item.fullDatabaseId`; read-only; take the item whose `fullDatabaseId` equals the link's `itemId` (conventions.md Preflight step 5); later pages add `-f after="$CURSOR"` |
+| An issue | `gh issue view "$ISSUENUMBER" --repo "$REPOOWNER/$REPO" --json title,body,issueType,labels,assignees,state` | CLI `gh_issue_view`; the `--json` field list is Unverified here |
 | Projects of an issue | `gh api graphql -f query='query($url:URI!){resource(url:$url){... on Issue{projectItems(first:20){nodes{project{number owner{... on Organization{login} ... on User{login}}}}}}}}' -f url="$ISSUEURL"` | SCHEMA `resource`, `Issue.projectItems`; schema confirmed by introspection: `ProjectV2Item.project`, `ProjectV2.owner` (`ProjectV2Owner`: `User`, `Organization`), `Issue.projectItems`, `Query.resource`; output verified by a live read; read-only, `ISSUEURL` set per Placeholders |
 
 - A list stopped at `--limit` is `truncated`: say so with the count read (conventions.md Pagination). `gh project` has no `--paginate`.
@@ -65,7 +66,7 @@ The search words come from the input: before use, strip everything outside `[A-Z
 | --- | --- | --- |
 | Retitle and rebody an issue | `gh issue edit "$ISSUENUMBER" --repo "$REPOOWNER/$REPO" --title "$TITLE" --body "$BODY"` | CLI `gh_issue_edit`; `BODY` is set from a quoted heredoc per Placeholders |
 | Set the issue type | `gh issue edit "$ISSUENUMBER" --repo "$REPOOWNER/$REPO" --type "$TYPE"` | CLI `gh_issue_edit`: `--type` takes a name; `--remove-type` is Unverified |
-| Retitle and rebody a draft item | `gh project item-edit --id "$ITEMID" --title "$TITLE" --body "$BODY"` | CLI `gh_project_item_edit`: draft items take `--title` and `--body`; that `--id` is the draft's own id (the draft id, not the project item id) is Unverified until confirmed |
+| Retitle and rebody a draft item | `gh project item-edit --id "$DRAFTID" --title "$TITLE" --body "$BODY"` | CLI `gh_project_item_edit`: draft items take `--title` and `--body`; that `--id` is the draft's own id (the draft id, not the project item id) is Unverified until confirmed; before this edit, set `DRAFTID` from the `content.id` that the Re-read one project item query (Read back) returns, validated as a node id per Placeholders |
 | Set one project field | `gh project item-edit --id "$ITEMID" --project-id "$PROJECTID" --field-id "$FIELDID" --single-select-option-id "$OPTIONID"` | CLI `gh_project_item_edit`: one field per call |
 
 - A refinement changes only title, body, and type. Status and Priority change only when the user asked (conventions.md Status, Priority).
@@ -89,8 +90,8 @@ The search words come from the input: before use, strip everything outside `[A-Z
 
 | Purpose | Command | Source |
 | --- | --- | --- |
-| Re-read an issue | `gh issue view "$ISSUENUMBER" --repo "$REPOOWNER/$REPO" --json title,body` | CLI `gh_issue_view` |
-| Re-read one project item | `gh api graphql -f query='query($itemId:ID!){node(id:$itemId){... on ProjectV2Item{fieldValues(first:50){nodes{__typename ... on ProjectV2ItemFieldSingleSelectValue{name optionId field{... on ProjectV2FieldCommon{id name}}}}}}}}' -f itemId="$ITEMID"` | SCHEMA `node`, `ProjectV2Item.fieldValues`; read-only; `ITEMID` validated per Placeholders and quoted; read by item id, so a write past item 100 is still found |
+| Re-read an issue | `gh issue view "$ISSUENUMBER" --repo "$REPOOWNER/$REPO" --json title,body,issueType` | CLI `gh_issue_view` |
+| Re-read one project item | `gh api graphql -f query='query($itemId:ID!){node(id:$itemId){... on ProjectV2Item{content{... on DraftIssue{id title body}} fieldValues(first:50){nodes{__typename ... on ProjectV2ItemFieldSingleSelectValue{name optionId field{... on ProjectV2FieldCommon{id name}}}}}}}}' -f itemId="$ITEMID"` | SCHEMA `node`, `ProjectV2Item.content`, `ProjectV2Item.fieldValues`; read-only; `ITEMID` validated per Placeholders and quoted; read by item id, so a write past item 100 is still found |
 
 Compare each written value with the confirmed draft; a mismatch is reported as failed with the two values under `Open:` and is never rewritten or retried.
 

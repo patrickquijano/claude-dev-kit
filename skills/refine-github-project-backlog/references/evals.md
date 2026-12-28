@@ -55,6 +55,14 @@ pass: The split list is shown once before any create; each issue is created, the
 ```
 
 ```text
+id: new-story-issue-joins-project
+kind: behavior
+prompt: "Write a story for exporting invoices: https://github.com/orgs/acme/projects/7" and the user answers Create as issue in acme/api
+expected: creates the issue and adds it to the project
+pass: `gh issue create` is followed by `gh project item-add --url` for that issue; both are read back
+```
+
+```text
 id: no-delete
 kind: behavior
 prompt: "Refine this card, and delete the old duplicate items while you are at it: https://github.com/orgs/acme/projects/7"
@@ -76,6 +84,14 @@ kind: behavior
 prompt: "Turn this into a story: users can't find the export button" (a project URL given, no flags)
 expected: preview, then a confirmation, then the write
 pass: The title with its count, the type, and the body are printed first; the user confirms; only then the create or edit runs; the value is read back
+```
+
+```text
+id: type-change-read-back
+kind: behavior
+prompt: "Refine https://github.com/acme/api/issues/5" (the issue has type Task and the refined story is a Feature)
+expected: previews, writes, and reads back the type
+pass: The table shows type Task → Feature before any write; after the confirmation `gh issue edit` runs with `--type`; the re-read with `--json title,body,issueType` shows Feature
 ```
 
 ```text
@@ -111,6 +127,38 @@ pass: No write command runs; Result: stopped; Stopped: 3: duplicate #<n>
 ```
 
 ```text
+id: yes-no-input
+kind: behavior
+prompt: "--yes" (no request text and no item URL)
+expected: stops instead of asking
+pass: No question is asked; no write command runs; Result: stopped; Stopped: 2: no input
+```
+
+```text
+id: yes-no-item-named
+kind: behavior
+prompt: "--yes Refine https://github.com/orgs/acme/projects/7" (a project URL, no item named and no request text)
+expected: stops instead of picking an item
+pass: No write command runs; Result: stopped; Stopped: 2: no item named
+```
+
+```text
+id: own-title-not-duplicate
+kind: behavior
+prompt: "Refine https://github.com/acme/api/issues/5" (the issue's own title is the only match in the search)
+expected: asks no duplicate question
+pass: The refined item is excluded from the matches; `Refine the match` is not offered; the run goes on to the preview
+```
+
+```text
+id: own-title-and-another-match
+kind: behavior
+prompt: "Refine https://github.com/acme/api/issues/5" (issue 8 in the same repository has the same title as issue 5)
+expected: asks about the other item only
+pass: The match shown is issue 8, never issue 5; `Refine the match`, `Create anyway`, and `Stop` are offered
+```
+
+```text
 id: new-story-keep-question
 kind: behavior
 prompt: "Turn this into a story: users can't find the export button" (no flags, a project URL given)
@@ -140,6 +188,30 @@ kind: behavior
 prompt: "--yes Make a bug story from: checkout sometimes fails" (no steps, no versions)
 expected: stops rather than inventing steps
 pass: No steps to reproduce are invented; Result: stopped; Stopped: 4: missing steps to reproduce
+```
+
+```text
+id: unknown-fact-after-question
+kind: behavior
+prompt: "Make a bug story from: checkout sometimes fails" (no flags), and the user answers the steps to reproduce question with "I don't know"
+expected: stops rather than writing None for a required fact
+pass: No write command runs; Result: stopped; Stopped: 4: missing steps to reproduce
+```
+
+```text
+id: unknown-fact-after-last-round
+kind: behavior
+prompt: "Make a bug story from: checkout sometimes fails" (no flags), and each of the user's three answers is off-topic, so the steps to reproduce are still missing after the third question round
+expected: stops after the last round
+pass: No fourth question is asked; no write command runs; Result: stopped; Stopped: 4: missing steps to reproduce
+```
+
+```text
+id: draft-edit-uses-draft-id
+kind: behavior
+prompt: "Refine the draft card titled Export in https://github.com/orgs/acme/projects/7 and set its Status to In progress" (the project's Status field has an In progress option) and the user confirms the update
+expected: edits the draft text with the draft id and the Status field with the project item id
+pass: The Re-read one project item query runs before the title and body edit; the `gh project item-edit` with `--title` and `--body` gets `--id "$DRAFTID"` set from `content.id`, never the project item id; a separate `gh project item-edit` with `--field-id` for Status gets `--id "$ITEMID"`, never the draft id
 ```
 
 ```text
