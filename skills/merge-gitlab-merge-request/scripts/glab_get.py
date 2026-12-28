@@ -21,7 +21,6 @@ USAGE = "usage: glab_get.py <host> <endpoint> (a read-only endpoint this skill u
 HOST = re.compile(r"[A-Za-z0-9.:-]+", re.ASCII)
 ENDPOINTS = [
     re.compile(r"projects/[\w.~%-]+", re.ASCII),
-    re.compile(r"projects/[\w.~%-]+/merge_requests/\d+/approvals", re.ASCII),
     re.compile(r"projects/[\w.~%-]+/repository/commits/[0-9a-f]{7,64}", re.ASCII),
     re.compile(r"projects/[\w.~%-]+/repository/branches/[\w.~%-]+", re.ASCII),
 ]

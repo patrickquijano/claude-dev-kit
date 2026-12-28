@@ -4,7 +4,11 @@ from support import load_script
 mod = load_script("skills/merge-gitlab-merge-request/scripts/glab_get.py")
 
 OK = ["projects/g%2Fp", "projects/7/repository/branches/feat%2Fx"]
-BAD = ["projects/7/merge_requests/5/merge", "projects/7/repository/commits/main"]
+BAD = [
+    "projects/7/merge_requests/5/merge",
+    "projects/7/repository/commits/main",
+    "projects/7/merge_requests/5/approvals",
+]
 HOST = "gitlab.example.com"
 
 

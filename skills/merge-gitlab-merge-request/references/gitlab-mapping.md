@@ -33,5 +33,5 @@ Call `get_project` with the project path. Use MCP only when it succeeds and the 
 ## 403 / 404 fix
 
 - 403 → the token lacks access or the `api` scope: run `glab auth login --hostname <host>` with a token that has the `api` scope, or reconnect the GitLab MCP.
-- 404 → the project path or IID is wrong, or the account cannot see the project: re-check `origin` and the input, then confirm membership.
-- Report the fix in `Stopped: 1: <reason>`; never print a token.
+- 404, except from `branch-exists`, where it means the branch is gone → the project path or IID is wrong, or the account cannot see the project: re-check `origin` and the input, then confirm membership.
+- Report the fix in `Stopped: <step>: <reason>`; never print a token.

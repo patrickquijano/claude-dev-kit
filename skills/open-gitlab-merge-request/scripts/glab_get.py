@@ -2,13 +2,14 @@
 """Read-only GitLab GET for open-gitlab-merge-request: a fixed host and endpoint allowlist.
 
 Checks the host and endpoint against fixed shapes, then runs `glab api --hostname <host> <endpoint>`.
-CLI: `glab_get.py <host> <endpoint>` prints the response body.
-Exit 0 = ok, 1 = glab failed, 2 = bad arguments.
+CLI: `glab_get.py <host> <endpoint>` prints the response body (for a /diffs page only a JSON array of `new_path`).
+Exit 0 = ok, 1 = glab failed or a bad /diffs body, 2 = bad arguments.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -21,8 +22,9 @@ LABEL = "glab-get"
 CLI = "glab"
 USAGE = "usage: glab_get.py <host> <endpoint> (a read-only endpoint this skill uses)"
 HOST = re.compile(r"[A-Za-z0-9.:-]+")
+DIFFS = re.compile(r"projects/[\w.~%-]+/merge_requests/[0-9]+/diffs\?per_page=[0-9]+&page=[0-9]+", re.ASCII)
 ENDPOINTS = [
-    re.compile(r"projects/[\w.~%-]+/merge_requests/[0-9]+/diffs", re.ASCII),
+    DIFFS,
     re.compile(r"projects/[\w.~%-]+/repository/tree\?[\w.~%=&/-]+", re.ASCII),
     re.compile(r"projects/[\w.~%-]+/repository/files/[\w.~%-]+/raw\?ref=[\w.~%/-]+", re.ASCII),
 ]
@@ -90,6 +92,19 @@ def _usage_error(message: str) -> NoReturn:
     raise UsageError(message)
 
 
+def new_paths(body: str) -> list[str] | None:
+    """The `new_path` of each /diffs entry, or None when the body is not a complete JSON array of such entries."""
+    try:
+        entries = json.loads(body)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(entries, list) or not all(
+        isinstance(e, dict) and isinstance(e.get("new_path"), str) for e in entries
+    ):
+        return None
+    return [e["new_path"] for e in entries]
+
+
 def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     """CLI body; return the exit code."""
     d = deps or Deps()
@@ -109,6 +124,13 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     if res.status != 0:
         d.error(first_line(res.stderr, f"glab exited {res.status}"))
         return 1
+    if DIFFS.fullmatch(args.endpoint):
+        paths = new_paths(res.stdout)
+        if paths is None:
+            d.error("/diffs response is not a JSON array of entries with new_path")
+            return 1
+        d.write(json.dumps(paths, separators=(",", ":"), ensure_ascii=False))
+        return 0
     d.write(res.stdout)
     return 0
 

@@ -4,10 +4,15 @@ from support import load_script
 mod = load_script("skills/open-gitlab-merge-request/scripts/glab_get.py")
 
 OK = [
-    "projects/7/merge_requests/5/diffs",
+    "projects/7/merge_requests/5/diffs?per_page=100&page=2",
     "projects/g%2Fp/repository/tree?path=.gitlab/merge_request_templates&ref=release/1",
 ]
-BAD = ["projects/7/repository/branches/main", "projects/7/repository/files/a%2Fb/raw?ref=main&x=1"]
+BAD = [
+    "projects/7/repository/branches/main",
+    "projects/7/repository/files/a%2Fb/raw?ref=main&x=1",
+    "projects/7/merge_requests/5/diffs",
+    "projects/7/merge_requests/5/diffs?per_page=100",
+]
 HOST = "gitlab.example.com"
 
 
@@ -35,7 +40,7 @@ class TestIsAllowed:
         # Assert
         assert result is True
 
-    @pytest.mark.parametrize("endpoint", [*BAD, "-X", "projects/7/merge_requests/5/diffs/../x"])
+    @pytest.mark.parametrize("endpoint", [*BAD, "-X", "projects/7/merge_requests/5/diffs?per_page=100&page=1/../x"])
     def test_rejects_endpoints_outside_the_allowed_shapes(self, endpoint):
         # Arrange / Act
         result = mod.is_allowed(HOST, endpoint)
@@ -55,9 +60,26 @@ class TestMain:
         # Arrange
         out, deps = harness(mod.Result(0, '{"ok":1}', ""))
         # Act
+        code = mod.main([HOST, OK[1]], deps)
+        # Assert
+        assert (code, out["calls"], out["writes"]) == (0, [["api", "--hostname", HOST, OK[1]]], ['{"ok":1}'])
+
+    def test_prints_only_the_new_paths_of_a_diffs_page(self):
+        # Arrange
+        body = '[{"new_path":"a.py","diff":"@@ big"},{"new_path":"b.py","diff":"@@ big"}]'
+        out, deps = harness(mod.Result(0, body, ""))
+        # Act
         code = mod.main([HOST, OK[0]], deps)
         # Assert
-        assert (code, out["calls"], out["writes"]) == (0, [["api", "--hostname", HOST, OK[0]]], ['{"ok":1}'])
+        assert (code, out["writes"]) == (0, ['["a.py","b.py"]'])
+
+    def test_exits_1_when_a_diffs_page_is_not_an_array_of_entries(self):
+        # Arrange
+        out, deps = harness(mod.Result(0, '{"message":"404"}', ""))
+        # Act
+        code = mod.main([HOST, OK[0]], deps)
+        # Assert
+        assert (code, out["writes"]) == (1, [])
 
     def test_exits_1_with_the_first_stderr_line_when_glab_fails(self):
         # Arrange
@@ -75,3 +97,19 @@ class TestMain:
         code = mod.main(argv, deps)
         # Assert
         assert (code, out["calls"]) == (2, [])
+
+
+class TestNewPaths:
+    @pytest.mark.parametrize(("body", "expected"), [('[{"new_path":"a"}]', ["a"]), ("[]", [])])
+    def test_returns_the_new_path_of_each_entry(self, body, expected):
+        # Arrange / Act
+        result = mod.new_paths(body)
+        # Assert
+        assert result == expected
+
+    @pytest.mark.parametrize("body", ["not json", "{}", '[{"old_path":"a"}]', "[1]"])
+    def test_returns_none_for_a_body_that_is_not_a_complete_list_of_entries(self, body):
+        # Arrange / Act
+        result = mod.new_paths(body)
+        # Assert
+        assert result is None

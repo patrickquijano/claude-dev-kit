@@ -24,13 +24,14 @@ GitLab templates are plain Markdown with no frontmatter, so there is no `name:` 
 - Keep headings, order, and checkboxes; fill every section from cited sources. Strip `<!-- -->` instruction comments after using them.
 - Never invent steps, versions, logs, or numbers. A value comes from the user, the conversation, the repo, or the existing issue; otherwise ask. Tick a box only when a source proves it.
 - An example placeholder (`'...'`, `[...]`) is replaced or removed, never left.
+- A GitLab template has no required markers: its first section is required; any other section with no source is `N/A` under `--yes` and listed under `Open:`.
 
 ## Quick actions
 
 GitLab runs a body line that starts with `/` as a quick action, and the MCP write rejects it. No line of the submitted body starts with `/`.
 
 - `/label ~a ~"b c"` → label candidates (see Labels).
-- `/assign`, `/milestone`, `/due`, `/weight`, and any other → ask what to set, or under `--yes` list it under `Open:`; the value is not applied by the body.
+- `/assign`, `/milestone`, `/due`, `/weight`, and any other → list it under `Open:` as not set, with no question, because this skill never sets it.
 - Strip every quick-action line from the body after reading it. A `/` that starts a line inside a code fence is also rewritten or the line is indented, so none starts with `/`.
 
 ## Update merge
