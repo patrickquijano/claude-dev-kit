@@ -279,6 +279,25 @@ class TestClassifyThreads:
         # Assert
         assert (ids(res["judged"]), res["unjudged"], res["nongating"], res["ignored"]) == (["control"], [], [], 0)
 
+    @pytest.mark.parametrize(
+        "node",
+        ["x", None, [], {"id": "t"}, {"id": "t", "notes": "x"}, {"id": "t", "notes": {"nodes": None}}],
+    )
+    def test_raises_on_a_discussion_of_an_unknown_shape(self, node):
+        # Arrange / Act / Assert
+        with pytest.raises(ValueError, match="unknown discussion shape"):
+            classify([thread(last="dev"), node])
+
+    @pytest.mark.parametrize("wrap", [list, lambda notes: {"nodes": notes}], ids=["list", "nodes"])
+    def test_accepts_notes_as_a_list_or_a_nodes_object(self, wrap):
+        # Arrange
+        node = thread(last="dev")
+        node["notes"] = wrap(node["notes"])
+        # Act
+        res = classify([node])
+        # Assert
+        assert ids(res["judged"]) == ["t1"]
+
     @pytest.mark.parametrize(("count", "expected"), [(100, True), (99, False)])
     def test_flags_a_full_page_as_truncated(self, count, expected):
         # Arrange

@@ -202,6 +202,99 @@ class TestCheckChangelog:
         assert "entry-outside-section" in result
 
 
+def changelog(*versions, semver=False):
+    end = f",{SEMVER_LINE}" if semver else "."
+    head = GOOD.split("## [Unreleased]")[0].replace(f",{SEMVER_LINE}", end)
+    sections = "".join(f"## [{v}] - 2026-01-01\n\n### Added\n\n- Add a.\n\n" for v in versions)
+    links = "".join(f"[{v}]: {REPO}/releases/tag/v{v}\n" for v in versions)
+    return f"{head}## [Unreleased]\n\n{sections}[unreleased]: {REPO}/compare/HEAD...HEAD\n{links}"
+
+
+class TestVersionPrecedence:
+    @pytest.mark.parametrize(
+        "versions",
+        [
+            ("1.0.0", "1.0.0-rc.2", "1.0.0-rc.1", "0.9.0"),
+            ("1.0.0-rc.10", "1.0.0-rc.9", "1.0.0-rc", "1.0.0-alpha", "1.0.0-1"),
+        ],
+        ids=["pre-release-below-release", "identifier-rules"],
+    )
+    def test_accepts_semver_precedence_order(self, versions):
+        # Arrange
+        text = changelog(*versions, semver=True)
+        # Act
+        result = mod.check_changelog(text)
+        # Assert
+        assert result == []
+
+    @pytest.mark.parametrize(
+        "versions",
+        [
+            ("1.0.0-rc.1", "1.0.0"),
+            ("1.0.0-rc.9", "1.0.0-rc.10"),
+            ("1.0.0", "1.0.0"),
+            ("1.0.0+build.2", "1.0.0+build.1"),
+        ],
+        ids=["release-below-pre-release", "numeric-identifiers", "duplicate", "build-ignored"],
+    )
+    def test_flags_a_precedence_violation(self, versions):
+        # Arrange
+        text = changelog(*versions, semver=True)
+        # Act
+        result = codes(text)
+        # Assert
+        assert "version-order" in result
+
+
+class TestCalVer:
+    @pytest.mark.parametrize(
+        "versions",
+        [("2026.02", "2026.01"), ("2026.01.1", "2026.1.0"), ("2026.01.0", "2026.01.0-rc.1")],
+        ids=["two-part", "mixed-padding", "pre-release"],
+    )
+    def test_accepts_a_calver_changelog_without_the_semver_line(self, versions):
+        # Arrange
+        text = changelog(*versions)
+        # Act
+        result = mod.check_changelog(text)
+        # Assert
+        assert result == []
+
+    @pytest.mark.parametrize(
+        "versions",
+        [("2026.01", "2026.02"), ("2026.1.0", "2026.01.1")],
+        ids=["two-part", "mixed-padding"],
+    )
+    def test_flags_calver_versions_out_of_order(self, versions):
+        # Arrange
+        text = changelog(*versions)
+        # Act
+        result = codes(text)
+        # Assert
+        assert result == ["version-order"]
+
+    def test_flags_a_semver_line_in_a_calver_changelog(self):
+        # Arrange
+        text = changelog("2026.01.0", semver=True)
+        # Act
+        result = codes(text)
+        # Assert
+        assert result == ["header", "header"]
+
+    @pytest.mark.parametrize(
+        "versions",
+        [("2026.01", "1.0.0"), ("1999.01",), ("2026.13",)],
+        ids=["mixed-with-semver", "year-out-of-range", "month-out-of-range"],
+    )
+    def test_keeps_invalid_semver_for_a_non_calver_changelog(self, versions):
+        # Arrange
+        text = changelog(*versions, semver=True)
+        # Act
+        result = codes(text)
+        # Assert
+        assert "invalid-semver" in result
+
+
 def run(argv, exists=True, text=GOOD):
     logs, errors, seen = [], [], []
 

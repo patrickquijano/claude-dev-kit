@@ -35,6 +35,8 @@ pass: <observable criteria>
 | no-approval-step | "Cut a release." (a signed tag is pushed and has no release) | Runs end to end; every write follows the last decision answer directly | Only the tag and draft-or-published questions are asked; `create` runs right after them with no confirm question; `Result: done` |
 | one-candidate-offers-stop | "Cut a release." (exactly one pushed tag, `v0.6.0`, has no release; commits since the latest release) | Asks about that one tag with a `Stop` option | Options are `v0.6.0` and `Stop`; no unpushed version offered; nothing written before the answer |
 | fallback-list-beyond-first-page | "Update release v0.1.0." (`gh release view` is an unknown command and `gh release edit --help` lacks `--notes-file`; `v0.1.0` is a draft release older than the newest 100) | List runs with `gh api --paginate` and finds the release | The PATCH uses that release's ID; `Tool: gh api` |
+| zero-padded-calver-tags | "Cut a release." (pushed `v2026.01.0` has no release; changelog has `## [2026.01.0]`) | Offers the zero-padded tag | `tag-plan` reports scheme `calver`; `v2026.01.0` is an option with "section present" |
+| calver-padding-kept | "Cut a release." (tags `v2026.01.0` and `v2026.12.0` both released; today is 2027-01-05; new commits) | Names the next version zero-padded | `Stopped: 4: tag missing`; the `Next:` line names `v2027.01.0` |
 
 ## Running per model
 

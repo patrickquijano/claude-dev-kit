@@ -324,6 +324,39 @@ class TestMain:
         # Assert
         assert (code, len(err)) == (2, 1)
 
+    @pytest.mark.parametrize(
+        "node",
+        [
+            None,
+            "t1",
+            {"id": "t1"},
+            {"id": "t1", "comments": {"nodes": []}},
+            {"id": "t1", "isResolved": False},
+            {"id": "t1", "isResolved": False, "comments": {"nodes": None}},
+            {"id": "t1", "isResolved": True, "resolvedBy": {"login": "me"}, "comments": {}},
+        ],
+    )
+    def test_raises_on_a_thread_of_an_unknown_shape_and_prints_no_result(self, node):
+        # Arrange
+        out = []
+        deps = mod.Deps(lambda _path: json.dumps([thread(), node]), out.append, out.append)
+        # Act / Assert
+        with pytest.raises(ValueError, match="unknown review thread shape"):
+            mod.main(argv_for(), deps)
+        assert out == []
+
+    @pytest.mark.parametrize(
+        ("data", "ignored"),
+        [([], 0), ([{"isResolved": False, "comments": {"nodes": []}}], 1)],
+    )
+    def test_accepts_no_threads_and_a_thread_with_no_comments(self, data, ignored):
+        # Arrange
+        argv = argv_for()
+        # Act
+        code, out, _err = run(argv, data)
+        # Assert
+        assert (code, json.loads(out[0])["ignored"]) == (0, ignored)
+
     def test_raises_on_a_file_that_is_not_a_threads_response(self):
         # Arrange
         argv = argv_for()

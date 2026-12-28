@@ -26,6 +26,20 @@ class TestParseTag:
         # Assert
         assert [result["tag"], result["version"]] == ["v1.0.0+build.5", "1.0.0"]
 
+    @pytest.mark.parametrize(("tag", "version"), [("v2026.01.0", "2026.01.0"), ("2026.09.3-rc.1", "2026.09.3-rc.1")])
+    def test_parses_a_zero_padded_calver_tag(self, tag, version):
+        # Arrange / Act
+        result = mod.parse_tag(tag)
+        # Assert
+        assert [result["major"], result["version"]] == [2026, version]
+
+    @pytest.mark.parametrize("tag", ["v1.02.0", "v1999.01.0", "v12026.01.0", "v2026.00.0", "v2026.01.01"])
+    def test_returns_none_for_a_leading_zero_outside_the_calver_month(self, tag):
+        # Arrange / Act
+        result = mod.parse_tag(tag)
+        # Assert
+        assert result is None
+
     @pytest.mark.parametrize("tag", ["latest", "v1.2", "01.2.3", "", "v", "v1.0.0\n2"])
     def test_returns_none_for_a_non_semver_tag(self, tag):
         # Arrange / Act
@@ -205,6 +219,22 @@ class TestCandidates:
         # Assert
         assert [same[0]["tag"], nxt[0]["tag"]] == ["2026.10.1", "2026.10.0"]
 
+    @pytest.mark.parametrize(
+        ("tags", "expected"),
+        [
+            (["v2026.01.0", "v2026.12.0"], "v2027.01.0"),
+            (["v2026.11.0", "v2026.12.0"], "v2027.1.0"),
+        ],
+        ids=["any-tag-padded", "unpadded"],
+    )
+    def test_calver_keeps_the_zero_padding_of_any_tag(self, tags, expected):
+        # Arrange
+        convention = mod.detect_convention(tags)
+        # Act
+        result = mod.candidates(tags, convention, today="2027-01-05")
+        # Assert
+        assert [c["tag"] for c in result] == [expected]
+
     def test_calver_without_a_valid_today_yields_no_candidate(self):
         # Arrange
         convention = {"prefix": "", "scheme": "calver", "style": "rc"}
@@ -254,6 +284,19 @@ class TestPlanTags:
             1,
             True,
         ]
+
+    def test_plans_a_zero_padded_calver_repo(self):
+        # Arrange
+        data = {"tags": ["v2026.01.0"], "changelogVersions": ["2026.01.0"], "today": "2026-01-20"}
+        # Act
+        result = mod.plan_tags(data)
+        # Assert
+        assert [
+            result["convention"]["scheme"],
+            result["latestStable"],
+            result["candidates"][0]["tag"],
+            result["unreleased"][0]["hasSection"],
+        ] == ["calver", "v2026.01.0", "v2026.01.1", True]
 
     def test_returns_the_unreleased_tags_from_tags_and_releases(self):
         # Arrange

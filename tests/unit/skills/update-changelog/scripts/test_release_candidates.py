@@ -67,6 +67,30 @@ class TestCandidates:
         # Assert
         assert [result["ok"], result["errors"][0]["code"]] == [False, "invalid-version"]
 
+    @pytest.mark.parametrize(
+        ("latest", "expected"),
+        [
+            ("2026.01.0", ["minor:2026.02.0", "patch:2026.01.1"]),
+            ("2026.09.3", ["minor:2026.10.0", "patch:2026.09.4"]),
+        ],
+    )
+    def test_keeps_the_month_padding_of_a_calver_latest(self, latest, expected):
+        # Arrange
+        types = ["Added"]
+        # Act
+        result = mod.candidates(latest, types)
+        # Assert
+        assert (result["latest"], bumps(result)) == (latest, expected)
+
+    @pytest.mark.parametrize("latest", ["1.02.0", "1999.01.0", "3000.01.0", "2026.00.0", "2026.001.0", "2026.01.01"])
+    def test_rejects_a_zero_padded_part_outside_a_calver_month(self, latest):
+        # Arrange
+        types = ["Fixed"]
+        # Act
+        result = mod.candidates(latest, types)
+        # Assert
+        assert [result["ok"], result["errors"][0]["code"]] == [False, "invalid-version"]
+
     def test_offers_only_patch_when_nothing_breaks_or_adds(self):
         # Arrange
         latest, types = "2.0.0", ["Fixed", ""]

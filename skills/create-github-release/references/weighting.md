@@ -8,7 +8,7 @@ Weights for the two release questions. Integer weights sum to 100; the highest t
 
 ## Tag input
 
-Write `<scratch>/tag-input.json` for `tag-plan`: `{"tags":[…],"releases":["<tag>",…],"commits":["<subject>",…],"labels":["<label>",…],"changelogVersions":["<x.y.z>",…],"today":"YYYY-MM-DD"}`. `commits` are the subjects since the latest release; `labels` are the labels of the merged PRs in that range; `changelogVersions` is the `versions` output. `releases` holds the tag names from the `releases` result. The output `unreleased` lists the pushed SemVer tags with no release, newest first (each with `tag`, `pre`, `hasSection`): the step 4 options. The output `candidates` are `patch`, `minor`, `major`, `prerelease` (SemVer), `first` (no stable tag), or `calver`; each has `tag` and `hasSection`, and they only name the next version for the `Next:` line of a `Stopped: 4` stop, never an option.
+Write `<scratch>/tag-input.json` for `tag-plan`: `{"tags":[…],"releases":["<tag>",…],"commits":["<subject>",…],"labels":["<label>",…],"changelogVersions":["<x.y.z>",…],"today":"YYYY-MM-DD"}`. `commits` are the subjects since the latest release; `labels` are the labels of the merged PRs in that range; `changelogVersions` is the `versions` output. `releases` holds the tag names from the `releases` result. The output `unreleased` lists the pushed SemVer or CalVer tags with no release, newest first (each with `tag`, `pre`, `hasSection`): the step 4 options. The output `candidates` are `patch`, `minor`, `major`, `prerelease` (SemVer), `first` (no stable tag), or `calver`; each has `tag` and `hasSection`, and they only name the next version for the `Next:` line of a `Stopped: 4` stop, never an option.
 
 ## Tag signals
 

@@ -189,6 +189,30 @@ class TestApplyAppends:
             [".gitignore", ".prettierignore"],
         )
 
+    @pytest.mark.parametrize(
+        "before",
+        [
+            "!graphify-out/graph.json\n",
+            "!graphify-out/graph.json\n!graphify-out/GRAPH_REPORT.md\ngraphify-out/*\n",
+        ],
+    )
+    def test_leaves_the_negations_after_the_glob_and_a_second_append_changes_nothing(self, before):
+        # Arrange
+        fs = FsStub({at(".gitignore"): before})
+        mod.apply_appends(ROOT, False, fs.deps())
+        first = fs.store[at(".gitignore")]
+        # Act
+        result = mod.apply_appends(ROOT, False, fs.deps())
+        # Assert
+        lines = first.split("\n")
+        last_glob = len(lines) - 1 - lines[::-1].index("graphify-out/*")
+        assert (
+            first.startswith(before),
+            {"!graphify-out/graph.json", "!graphify-out/GRAPH_REPORT.md"} <= set(lines[last_glob + 1 :]),
+            fs.store[at(".gitignore")] == first,
+            result["changes"],
+        ) == (True, True, True, [])
+
     def test_creates_the_gitignore_when_asked(self):
         # Arrange
         fs = FsStub()
@@ -255,6 +279,37 @@ class TestMissingLines:
     def test_returns_nothing_when_all_are_present(self):
         # Arrange / Act
         result = mod.missing_lines("a\r\nb", ["a", "b"])
+        # Assert
+        assert result == []
+
+
+class TestGitignoreMissing:
+    BLOCK = ("graphify-out/*", "!graphify-out/graph.json", "!graphify-out/GRAPH_REPORT.md")
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            pytest.param("", list(BLOCK), id="empty"),
+            pytest.param("!graphify-out/graph.json\n", list(BLOCK), id="negation-without-glob"),
+            pytest.param("graphify-out/*\n!graphify-out/graph.json\n", list(BLOCK[2:]), id="one-negation-lacking"),
+        ],
+    )
+    def test_returns_the_lines_to_append(self, text, expected):
+        # Arrange / Act
+        result = mod.gitignore_missing(text)
+        # Assert
+        assert result == expected
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param("\n".join(BLOCK), id="ordered-block"),
+            pytest.param("\r\n".join(["node_modules/", *BLOCK, "dist/"]), id="crlf-with-other-lines"),
+        ],
+    )
+    def test_returns_nothing_for_a_complete_ordered_block(self, text):
+        # Arrange / Act
+        result = mod.gitignore_missing(text)
         # Assert
         assert result == []
 

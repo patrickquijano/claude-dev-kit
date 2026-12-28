@@ -63,6 +63,19 @@ def missing_lines(text: str, want: Sequence[str]) -> list[str]:
     return [line for line in want if line not in have]
 
 
+def gitignore_missing(text: str) -> list[str]:
+    """Return the block lines to append: all of them without `graphify-out/*`, else the negations not after it.
+
+    A later `graphify-out/*` re-ignores an earlier negation, so only lines after the last one count.
+    """
+    lines = line_set(text)
+    anchor = GITIGNORE_BLOCK[0]
+    if anchor not in lines:
+        return list(GITIGNORE_BLOCK)
+    after = lines[len(lines) - lines[::-1].index(anchor) :]
+    return [line for line in GITIGNORE_BLOCK[1:] if line not in after]
+
+
 def _valid_root(root: Any) -> bool:
     return isinstance(root, str) and os.path.isabs(root)
 
@@ -78,7 +91,7 @@ def gitignore_state(root: str, d: Deps) -> dict[str, Any]:
         return {"exists": False, "conflict": None, "missing": list(GITIGNORE_BLOCK)}
     text = d.read(file)
     conflict = next((line for line in line_set(text) if line in CONFLICTS), None)
-    return {"exists": True, "conflict": conflict, "missing": missing_lines(text, GITIGNORE_BLOCK)}
+    return {"exists": True, "conflict": conflict, "missing": gitignore_missing(text)}
 
 
 def ignore_files_state(root: str, d: Deps) -> list[dict[str, Any]]:

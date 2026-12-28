@@ -21,7 +21,7 @@ def stub(files, dirs=None):
 
 
 class TestIsSafePath:
-    @pytest.mark.parametrize("path", ["/a/b", "/x/my-plugin_1", "/My Projects/app", "/é/x"])
+    @pytest.mark.parametrize("path", ["/a/b", "/x/my-plugin_1", "/My Projects/app", "/é/x", "C:/dir", "z:/My Apps/é"])
     def test_accepts_an_absolute_safe_path(self, path):
         # Arrange / Act
         result = mod.is_safe_path(path)
@@ -30,6 +30,15 @@ class TestIsSafePath:
 
     @pytest.mark.parametrize("path", ["a", "/a/../b", "/a\nb", "/a\u0000b"])
     def test_rejects_relative_dotdot_and_control_character_paths(self, path):
+        # Arrange / Act
+        result = mod.is_safe_path(path)
+        # Assert
+        assert result is False
+
+    @pytest.mark.parametrize(
+        "path", ["C:dir", "C:", "C:\\dir", "C:/a/../b", "C:/a\\..\\b", "C:/a\nb", "1:/dir", "é:/dir", "CC:/dir"]
+    )
+    def test_rejects_an_unsafe_or_relative_drive_path(self, path):
         # Arrange / Act
         result = mod.is_safe_path(path)
         # Assert
@@ -223,7 +232,15 @@ class TestMain:
         # Assert
         assert [code, out] == [0, ["Components: none (not a plugin)"]]
 
-    @pytest.mark.parametrize("argv", [[], ["rel"], ["/a", "/b"]])
+    def test_reads_a_plugin_under_a_windows_drive_root(self):
+        # Arrange
+        deps, out, _err = stub({"C:/r/.claude-plugin/plugin.json": "{}"})
+        # Act
+        code = mod.main(["C:/r/"], deps)
+        # Assert
+        assert [code, out[0].startswith("Skills (0):")] == [0, True]
+
+    @pytest.mark.parametrize("argv", [[], ["rel"], ["C:rel"], ["/a", "/b"]])
     def test_returns_2_for_a_missing_or_unsafe_argument(self, argv):
         # Arrange
         deps, _out, err = stub({})

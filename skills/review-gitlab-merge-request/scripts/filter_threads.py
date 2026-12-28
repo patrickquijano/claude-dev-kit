@@ -88,8 +88,12 @@ def _same(a: Any, b: Any) -> bool:
     return bool(a) and bool(b) and str(a).lower() == str(b).lower()
 
 
-def _list(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else _first(_dig(value, "nodes"), [])
+def _notes(discussion: Any) -> list[Any]:
+    value = discussion.get("notes") if isinstance(discussion, dict) else None
+    notes = value if isinstance(value, list) else _dig(value, "nodes")
+    if not isinstance(notes, list):
+        raise ValueError("unknown discussion shape: need an object with a notes list or a notes.nodes list")
+    return notes
 
 
 def discussion_nodes(data: Any) -> list[Any]:
@@ -118,14 +122,15 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
     """Classify own threads only: opened by `self` with the marker.
 
     An own gating thread is judged when the MR author spoke last (unless `self` is the MR author), the last note
-    predates the head, `self` answered an author reply, or someone but `self` resolved it.
+    predates the head, `self` answered an author reply, or someone but `self` resolved it. A discussion of an unknown
+    shape raises ValueError.
     """
     judged: list[dict[str, Any]] = []
     unjudged: list[Any] = []
     nongating: list[Any] = []
     ignored = 0
     for t in nodes:
-        everything = _list(t.get("notes"))
+        everything = _notes(t)
         # REST discussions carry the flags on their notes; the MCP shape carries them on the thread.
         resolvable = _first(t.get("resolvable"), any(n.get("resolvable") for n in everything))
         resolved = _first(t.get("resolved"), all(n.get("resolved") for n in everything if n.get("resolvable")))

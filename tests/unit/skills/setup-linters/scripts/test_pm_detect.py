@@ -130,6 +130,7 @@ class TestDetectPackage:
 def run(argv, files, **overrides):
     out, errs = [], []
     deps = mod.Deps(exists=lambda p: p in files, read_file=lambda p: files[p], log=out.append, error=errs.append)
+    deps.realpath = lambda p: p
     for name, value in overrides.items():
         setattr(deps, name, value)
     return mod.main(argv, deps), out, errs
@@ -185,3 +186,30 @@ class TestMain:
         code, out, _errs = run(["--root", "/r", "--cwd", "/r/pkg"], files)
         # Assert
         assert (code, json.loads(out[0])["pkg"]) == (0, "pkg")
+
+    @pytest.mark.parametrize(
+        ("root", "cwd"), [("/r", "/link/pkg"), ("/link", "/r/pkg")], ids=["cwd is a link", "root is a link"]
+    )
+    def test_accepts_a_path_reached_through_a_symlink(self, root, cwd):
+        # Arrange
+        links = {"/link": "/r", "/link/pkg": "/r/pkg"}
+        files = {"/r/pkg/package.json": "{}"}
+        # Act
+        code, out, _errs = run(["--root", root, "--cwd", cwd], files, realpath=lambda p: links.get(p, p))
+        # Assert
+        assert (code, json.loads(out[0])["pkg"]) == (0, "pkg")
+
+    def test_returns_2_when_a_cwd_below_root_resolves_outside_it(self):
+        # Arrange
+        links = {"/r/out": "/elsewhere"}
+        # Act
+        code, _out, errs = run(["--root", "/r", "--cwd", "/r/out"], {}, realpath=lambda p: links.get(p, p))
+        # Assert
+        assert code == 2
+        assert "inside --root" in errs[0]
+
+    def test_returns_2_for_a_relative_cwd_even_when_it_would_resolve_inside_root(self):
+        # Arrange / Act
+        code, _out, _errs = run(["--root", "/r", "--cwd", "rel"], {}, realpath=lambda _p: "/r")
+        # Assert
+        assert code == 2

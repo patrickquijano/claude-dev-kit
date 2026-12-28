@@ -63,6 +63,22 @@ class TestFindRelease:
         # Assert
         assert result["ok"] is False
 
+    @pytest.mark.parametrize("version", ["2026.01.0", "2026.09.2-rc.1", "2026.12.0"])
+    def test_finds_a_calver_heading_above_an_older_one(self, version):
+        # Arrange
+        text = f"## [{version}] - 2026-01-31\n- new\n\n## [2025.12.0] - 2025-12-01\n- old\n"
+        # Act
+        result = mod.find_release(text)
+        # Assert
+        assert [result["version"], result["body"]] == [version, "- new"]
+
+    @pytest.mark.parametrize("version", ["1.02.0", "1999.01.0", "12026.01.0", "2026.00.0", "2026.01.01"])
+    def test_skips_a_leading_zero_outside_the_calver_month(self, version):
+        # Arrange / Act
+        result = mod.find_release(f"## [{version}] - 2026-01-31\n- a\n")
+        # Assert
+        assert result["ok"] is False
+
     def test_matches_a_yanked_heading_as_the_newest_version(self):
         # Arrange
         text = "## [1.3.0] - 2026-04-01 [YANKED]\n- bad\n\n## [1.2.0] - 2026-03-01\n- ok\n"
@@ -117,6 +133,12 @@ class TestMain:
         # Assert
         data = json.loads(out["logs"][0])
         assert [code, data["version"], data["tag"]] == [0, "1.2.0", "v1.2.0"]
+
+    def test_tags_a_zero_padded_calver_version(self):
+        # Arrange / Act
+        code, out = self.run(["CHANGELOG.md"], lambda _f: "## [2026.01.0] - 2026-01-31\n- a\n")
+        # Assert
+        assert [code, json.loads(out["logs"][0])["tag"]] == [0, "v2026.01.0"]
 
     def test_prints_the_raw_message_with_message(self):
         # Arrange / Act

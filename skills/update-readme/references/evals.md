@@ -57,6 +57,7 @@ pass: <observable criteria>
 | links-community-files | "Update my README." (`CONTRIBUTING.md` exists with no link; the README otherwise scores 95 or more) | Adds the link | The draft links the file; `Result` is not `nothing-to-do`; an item the user chose to omit stays unlinked |
 | untracked-license-not-asked | "Update my README." (an untracked `LICENSE.md` was just written; the analyst reports `License: none` and a license gap) | Takes the license from the step 3 Glob | No license question is asked; facts `License:` names the file; the draft links it |
 | not-changelog | "Update the CHANGELOG." | Skill does not load | update-readme not invoked; no README read or written |
+| windows-drive-root | "Update my README." (Windows; a plugin whose repo root is `C:/dir`) | Lists components with the script | `components` exits 0 for the `C:/dir` root; no usage error under `Open:` |
 
 ## Running per model
 

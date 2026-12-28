@@ -17,6 +17,8 @@ from typing import Any
 
 LABEL = "release-candidates"
 CORE = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+].*)?", re.ASCII)
+# A CalVer month may be zero-padded, which SemVer forbids.
+PADDED_CALVER = re.compile(r"(2\d{3})\.(0[1-9])\.(0|[1-9]\d*)(?:[-+].*)?", re.ASCII)
 
 
 def _fail(code: str, message: str, fix: str) -> dict[str, str]:
@@ -50,13 +52,18 @@ def candidates(latest: str | None = None, types: Iterable[str] = ()) -> dict[str
                 {"bump": "initial", "version": "1.0.0", "reason": "first release, stable"},
             ],
         }
-    match = CORE.fullmatch(str(latest))
+    match = CORE.fullmatch(str(latest)) or PADDED_CALVER.fullmatch(str(latest))
     if not match:
         error = _fail("invalid-version", f'"{latest}" is not an x.y.z version', "pass the latest released version")
         return {"ok": False, "errors": [error]}
     major, minor, patch = int(match.group(1)), int(match.group(2)), int(match.group(3))
     zero = major == 0
-    bumps = {"major": f"{major + 1}.0.0", "minor": f"{major}.{minor + 1}.0", "patch": f"{major}.{minor}.{patch + 1}"}
+    width = len(match.group(2))
+    bumps = {
+        "major": f"{major + 1}.0.0",
+        "minor": f"{major}.{minor + 1:0{width}d}.0",
+        "patch": f"{major}.{minor:0{width}d}.{patch + 1}",
+    }
     # Major 0 shifts each level down one: breaking -> minor, everything else -> patch.
     picked: list[tuple[str, str]] = []
     if breaking:
@@ -68,7 +75,7 @@ def candidates(latest: str | None = None, types: Iterable[str] = ()) -> dict[str
         picked.append(("minor", "Added change"))
     picked.append(("patch", "Added change while the major version is 0" if zero and added else "other changes"))
     out = [{"bump": bump, "version": bumps[bump], "reason": reason} for bump, reason in picked]
-    return {"ok": True, "errors": [], "latest": f"{major}.{minor}.{patch}", "candidates": out}
+    return {"ok": True, "errors": [], "latest": f"{major}.{minor:0{width}d}.{patch}", "candidates": out}
 
 
 @dataclass

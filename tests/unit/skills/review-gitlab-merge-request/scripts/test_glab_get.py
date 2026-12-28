@@ -13,8 +13,12 @@ OK = [
     "projects/g%2Fp/merge_requests/5/approvals",
     f"projects/g%2Fp/repository/compare?from={SHA_A}&to={SHA_B}",
     "projects/g%2Fp/merge_requests/5/discussions?per_page=100&page=2",
+    f"projects/g%2Fp/repository/tree?path=.claude/rules&ref={SHA_A}&per_page=100&page=1",
 ]
 BAD = [
+    "projects/7/repository/tree",
+    "projects/7/repository/tree?path=../x&ref=main",
+    "projects/7/repository/tree?path=a b&ref=main",
     "users",
     "projects/7/merge_requests/5/discussions",
     "projects/7/merge_requests/5/discussions?per_page=100&page=2&x=1",

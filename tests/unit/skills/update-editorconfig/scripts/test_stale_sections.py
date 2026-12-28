@@ -154,7 +154,7 @@ def stub(**over):
     logs, errors = [], []
     fields = {
         "read_text": lambda path: CONFIG,
-        "run": lambda file, args: "\n".join(FILES) + "\n",
+        "run": lambda file, args: "\0".join(FILES) + "\0",
         "log": logs.append,
         "error": errors.append,
     }
@@ -190,7 +190,27 @@ class TestMain:
         # Act
         mod.main(["--root", "/repo"], deps)
         # Assert
-        assert calls[0] == ["git", "-C", "/repo", "ls-files", "--cached", "--others", "--exclude-standard"]
+        assert calls[0] == ["git", "-C", "/repo", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
+
+    @pytest.mark.parametrize(
+        ("listing", "matches"),
+        [
+            ("café.md\0", 1),
+            ("my notes.md\0", 1),
+            ("two\nlines.md\0", 1),
+            ("a.md\0b c.md\0", 2),
+            ("a.md\nb.txt\0", 0),
+            ("", 0),
+        ],
+    )
+    def test_splits_the_listing_on_nul_only(self, listing, matches):
+        # Arrange
+        logs, _errors, deps = stub(read_text=lambda path: "[*.md]\n", run=lambda file, args: listing)
+        # Act
+        mod.main(["--root", "/repo"], deps)
+        # Assert
+        [section] = json.loads(logs[0])["sections"]
+        assert [section["matches"], section["stale"]] == [matches, matches == 0]
 
     @pytest.mark.parametrize("argv", [["--root", "relative"], [], ["--root"]])
     def test_exits_2_without_an_absolute_root(self, argv):

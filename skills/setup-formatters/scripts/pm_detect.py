@@ -65,6 +65,7 @@ class Deps:
     read_file: Callable[[str], str] = _read_file
     log: Callable[[str], None] = print
     error: Callable[[str], None] = _error
+    realpath: Callable[[str], str] = os.path.realpath
 
 
 def _read_json(file: str, deps: Deps) -> Any:
@@ -135,11 +136,13 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     if not root or not os.path.isabs(root) or not os.path.isabs(cwd):
         d.error("usage: pm_detect.py --root <absolute git root> [--cwd <absolute dir>]")
         return 2
+    # Git reports the resolved root, so a start directory reached through a symlink must resolve the same way.
+    root, cwd = d.realpath(root), d.realpath(cwd)
     rel = os.path.relpath(cwd, root)
     if rel == ".." or rel.startswith(f"..{os.sep}") or os.path.isabs(rel):
         d.error("usage: pm_detect.py --cwd must be inside --root")
         return 2
-    payload = {"ok": True, "errors": [], **detect_package(os.path.normpath(root), os.path.normpath(cwd), d)}
+    payload = {"ok": True, "errors": [], **detect_package(root, cwd, d)}
     d.log(json.dumps(payload, separators=(",", ":"), ensure_ascii=False))
     return 0
 

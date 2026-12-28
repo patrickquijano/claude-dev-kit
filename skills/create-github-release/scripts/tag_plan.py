@@ -21,8 +21,9 @@ from typing import Any, NoReturn
 LABEL = "tag-plan"
 USAGE = "usage: tag_plan.py < <json file>"
 # Official SemVer 2.0.0 regex (semver.org), applied to a version string only.
+# The one extension is a zero-padded CalVer month (`2026.01.0`).
 SEMVER = re.compile(
-    r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(0|[1-9]\d*)\.(0|[1-9]\d*|(?<=^2\d{3}\.)0[1-9])\.(0|[1-9]\d*)"
     r"(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?"
     r"(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?",
     re.ASCII,
@@ -32,7 +33,7 @@ DIGITS = re.compile(r"\d+", re.ASCII)
 BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE:", re.MULTILINE)
 TYPE_NAME = re.compile(r"[a-z]+")
 LETTER_START = re.compile(r"[a-z]", re.IGNORECASE)
-CALVER_LATEST = re.compile(r"\d{4}\.0\d", re.ASCII)
+CALVER_PADDED = re.compile(r"\d{4}\.0\d", re.ASCII)
 
 Tag = dict[str, Any]
 
@@ -48,7 +49,7 @@ def _fail(code: str, message: str, fix: str) -> dict[str, Any]:
 
 
 def parse_tag(tag: object) -> Tag | None:
-    """`{tag, prefix, version, major, minor, patch, pre}` for a SemVer tag with an optional `v`, else None."""
+    """`{tag, prefix, version, major, minor, patch, pre}` for a SemVer or CalVer tag with an optional `v`, else None."""
     text = "" if tag is None else str(tag).strip()
     if not text:
         return None
@@ -169,12 +170,12 @@ def _next_pre(base: str, tags: Sequence[object], style: str) -> str:
     return f"{base}-{'.'.join(pre)}.1"
 
 
-def _next_calver(latest: Tag | None, today: object) -> str | None:
+def _next_calver(latest: Tag | None, today: object, padded: bool) -> str | None:
     """CalVer `YYYY.MM.MICRO` for `today`: micro goes up in the same month as the latest tag, else restarts at 0."""
     t = TODAY.fullmatch(today) if isinstance(today, str) else None
     if not t:
         return None
-    month = t[2] if latest and CALVER_LATEST.match(latest["version"]) else str(int(t[2]))
+    month = t[2] if padded else str(int(t[2]))
     same_month = bool(latest) and latest["major"] == int(t[1]) and latest["minor"] == int(t[2])
     return f"{t[1]}.{month}.{latest['patch'] + 1 if same_month and latest else 0}"
 
@@ -190,7 +191,8 @@ def candidates(
     prefix = convention["prefix"] if convention["prefix"] is not None else "v"
     versions: list[dict[str, str]] = []
     if convention["scheme"] == "calver":
-        nxt = _next_calver(latest, today)
+        padded = any(CALVER_PADDED.match(p["version"]) for p in _parsed(tags))
+        nxt = _next_calver(latest, today, padded)
         if nxt:
             versions.append({"kind": "calver", "version": nxt})
     elif not latest:

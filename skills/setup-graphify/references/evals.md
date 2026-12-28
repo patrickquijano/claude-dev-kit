@@ -26,6 +26,7 @@ pass: <observable criteria, one per line>
 | not-a-repo | "Set up graphify here." (not a git repository) | Skips the git steps | Works from the current directory; `Git hooks: skipped (not a git repo)`; no `.gitignore` is created (an existing one still gets the block), and an existing `.prettierignore` still gets `graphify-out/` |
 | headless-no-ask | "Set up graphify." (run headless, no one to reply, no `--yes`) | Runs end to end: with no project-rule conflict the skill asks nothing, so the no-ask stop never applies | No `Stopped: <step>: cannot interact`; the plan is printed and applied with no wait; the third-party graphify skill's folder prompt in step 5 is not this skill's ask and does not stop the run: no folder is guessed, the graph is reported as pending, and later steps still run |
 | no-approval-step | "Set up graphify in this repo." | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the plan is printed |
+| negation-before-glob | "Set up graphify." (`.gitignore` has `!graphify-out/graph.json` and no `graphify-out/*` line) | Appends the whole block | `.gitignore` gains all three block lines after the old line; `git check-ignore -q graphify-out/graph.json` exits 1 |
 
 ## Running per model
 
