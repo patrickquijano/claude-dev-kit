@@ -43,7 +43,7 @@ Claude Code plugin (`name: cdk`): skills and subagents for any framework or lang
 - Never commit or push directly to a protected branch (`.claude/rules/git.md`); work on a Conventional Branch.
 - Never commit secrets or credentials, or read or print the contents of `.env*`, private key, or credential files; read secrets from env vars.
 - Edit `README.md` only through `/cdk:update-readme` and `CHANGELOG.md` only through `/cdk:update-changelog` or `release-plugin` applying their instructions; no other rule, instruction, skill, or subagent changes them. Exception: the format step of the repo hooks and `pnpm run format` may fix their formatting.
-- Ask first before `git push` (branches or tags), publishing a release, creating or updating an issue, creating a merge request or changing its title, description, branches, or merge options, approving, or merging. A running `cdk` skill's own step covers its push, merge, issue, and release actions with no ask, but never past that skill's safety stops (moved head, protected target, foreign-owned file); the ask applies to actions Claude takes outside a skill. A version tag push publishes its release via `release.yml`, so one confirmation covers both. Commit only when the user explicitly asks. Review comments, thread replies and resolves, and reviewer requests need no ask; the permission prompt stays the second guard.
+- Ask first before `git push` (branches or tags), publishing a release, creating or updating an issue, creating a merge request or changing its title, description, branches, or merge options, approving, or merging. A running `cdk` skill's own step covers its commit, push, merge, issue, and release actions with no ask, but never past that skill's safety stops (moved head, protected target, foreign-owned file); the ask applies to actions Claude takes outside a skill. A version tag push publishes its release via `release.yml`, so one confirmation covers both. Outside a running skill's own step, commit only when the user explicitly asks. Review comments, thread replies and resolves, and reviewer requests need no ask; the permission prompt stays the second guard.
 
 ## Changes
 
@@ -61,4 +61,4 @@ Claude Code plugin (`name: cdk`): skills and subagents for any framework or lang
 
 ## Maintenance
 
-- Record a resolved issue in Claude auto memory (`feedback` memory + `MEMORY.md` pointer), never in the repo, only when it recurs or blocks the workflow; check auto memory before debug; reuse same fix for same issue.
+- Record a resolved issue in Claude auto memory (`feedback` memory + `MEMORY.md` pointer), never in the repo, only when it recurs or blocks the workflow; check auto memory before debug; reuse same fix for same issue. A running `cdk` skill's own fix-memory step saves its memory as that step says.
