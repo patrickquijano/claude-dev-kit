@@ -273,6 +273,24 @@ class TestCalVer:
         # Assert
         assert result == ["version-order"]
 
+    @pytest.mark.parametrize("version", ["2026.01.0+build.5", "2026.1+build"], ids=["three-part", "two-part"])
+    def test_accepts_calver_build_metadata(self, version):
+        # Arrange
+        text = changelog(version)
+        # Act
+        result = mod.check_changelog(text)
+        # Assert
+        assert result == []
+
+    @pytest.mark.parametrize("version", ["2026.01.01", "2026.1.00"], ids=["padded-micro", "double-zero-micro"])
+    def test_does_not_read_a_zero_padded_micro_as_calver(self, version):
+        # Arrange
+        text = changelog(version)
+        # Act
+        result = codes(text)
+        # Assert
+        assert result == ["header", "header"]
+
     def test_flags_a_semver_line_in_a_calver_changelog(self):
         # Arrange
         text = changelog("2026.01.0", semver=True)

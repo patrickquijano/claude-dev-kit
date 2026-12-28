@@ -27,7 +27,7 @@ HEADING = re.compile(r"##\s+\[([^\]]+)\](.*)")
 VERSION_TAIL = re.compile(r" - \d{4}-\d{2}-\d{2}(?: \[YANKED\])?", re.ASCII)
 DEFINITION = re.compile(r"\[([^\]]+)\]:\s*(\S+)")
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?", re.ASCII)
-CALVER = re.compile(r"2\d{3}\.(?:0?[1-9]|1[0-2])(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?", re.ASCII)
+CALVER = re.compile(r"2\d{3}\.(?:0?[1-9]|1[0-2])(?:\.(?:0|[1-9]\d*))?(?:[-+].*)?", re.ASCII)
 HEADING_HINT = "blank line required before a heading"
 HEADING_HINT_AFTER = "blank line required after a heading"
 
