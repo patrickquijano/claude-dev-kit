@@ -51,6 +51,20 @@ class TestParsePrRef:
         # Assert
         assert result == expected
 
+    @pytest.mark.parametrize("ref", ["https://github.com/dana_acme/app/pull/5", "dana_acme/app#5"])
+    def test_accepts_an_underscore_in_the_owner(self, ref):
+        # Arrange / Act
+        result = mod.parse_pr_ref(ref)
+        # Assert
+        assert result == {"ok": True, "owner": "dana_acme", "repo": "app", "number": 5}
+
+    @pytest.mark.parametrize("ref", ["_dana/app#5", "https://github.com/_dana/app/pull/5", f"{'a' * 40}/app#5"])
+    def test_rejects_a_leading_underscore_and_an_over_long_owner(self, ref):
+        # Arrange / Act
+        result = mod.parse_pr_ref(ref)
+        # Assert
+        assert result["ok"] is False
+
     @pytest.mark.parametrize("remote", [None, "git@gitlab.com:o/r.git"])
     def test_needs_a_github_remote_for_a_bare_number(self, remote):
         # Arrange / Act

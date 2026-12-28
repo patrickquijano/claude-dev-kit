@@ -235,3 +235,17 @@ class TestGraphqlArgs:
         argv = mod.graphql_args(args)
         # Assert
         assert argv is None
+
+
+class TestReviewThreadsQuery:
+    def test_asks_for_the_newest_comment_of_each_thread(self):
+        # Arrange / Act
+        query = mod.QUERIES["review-threads"]
+        # Assert
+        assert "lastComment: comments(last:1){nodes{databaseId author{login} authorAssociation body" in query
+
+    def test_reports_when_a_thread_holds_more_than_the_first_twenty_comments(self):
+        # Arrange / Act
+        query = mod.QUERIES["review-threads"]
+        # Assert
+        assert "comments(first:20){pageInfo{hasNextPage} nodes{" in query
