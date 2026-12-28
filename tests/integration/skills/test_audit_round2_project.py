@@ -1,9 +1,5 @@
-import re
-from pathlib import Path
-
 import pytest
-
-ROOT = Path(__file__).resolve().parents[3]
+from support import ROOT, eval_case
 
 MANAGE = "skills/manage-github-project-items"
 TRIAGE = "skills/triage-github-project-items"
@@ -80,7 +76,10 @@ RULE_PINS = {
     ),
     "cookbook-read-back-archive": (
         f"{MANAGE}/references/command-cookbook.md",
-        "... on ProjectV2Item{isArchived content{",
+        (
+            "\nRun only after the item's own confirmation, even with `--yes` (CLI manual, item-archive). "
+            "`--undo` restores an archived item.\n"
+        ),
     ),
     "refine-create-anyway": (
         f"{REFINE}/SKILL.md",
@@ -104,13 +103,6 @@ EVAL_PINS = [
 
 def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
-
-
-def eval_case(skill, case_id):
-    name = re.escape(case_id)
-    pattern = rf"^(?:\| {name} \|.*|id: {name}\n(?:.+\n)+)"
-    match = re.search(pattern, read(f"{skill}/references/evals.md"), re.MULTILINE)
-    return match.group(0) if match else ""
 
 
 class TestAuditRoundTwoProjectSkills:

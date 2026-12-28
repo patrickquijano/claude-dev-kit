@@ -2,7 +2,7 @@ import json
 import re
 
 import pytest
-from support import ROOT, load_script
+from support import ROOT, eval_case, load_script
 
 
 def read(*parts):
@@ -161,17 +161,17 @@ class TestReturnCapOverflowRule:
     )
     def test_briefs_md_keeps_result_and_stopped_and_reports_k_more(self, skill):
         # Arrange
-        line = find_line(
-            read("skills", skill, "references", "briefs.md"),
-            lambda ln: re.match(r"^Return: (cdk:)?implement-spec's Output block only", ln) is not None,
-        )
+        text = read("skills", skill, "references", "briefs.md")
         # Act
-        found = (
-            "over the cap → keep the `Result:` and `Stopped:` lines and the first 28 others, "
-            "and add `+<k> more` under `Open:`; never treat it as malformed."
-        ) in line
+        match = re.search(
+            r"^Return: (?:cdk:)?implement-spec's Output block only \(`Files:`, `Open:`, `Result:`, `Stopped:`\),"
+            r" at most 30 lines; over the cap → keep the `Result:` and `Stopped:` lines and the first 28 others,"
+            r" and add `\+<k> more` under `Open:`; never treat it as malformed\.$",
+            text,
+            re.MULTILINE,
+        )
         # Assert
-        assert found, "overflow rule missing"
+        assert match, "over-cap rule can drop Result: and Stopped:"
 
     def test_build_docker_compose_briefs_md_keeps_the_first_20_reviewer_lines(self):
         # Arrange
@@ -365,14 +365,6 @@ class TestPluginShipsNoHooks:
         assert blocks, f"nothing matches {pattern}"
         assert [name for name, block in blocks.items() if block is None] == []
         assert [name for name, block in blocks.items() if re.search(r"^hooks:", block.group(1), re.MULTILINE)] == []
-
-
-def eval_case(skill, case_id):
-    """The table row or `id:` block of one eval case, else an empty string."""
-    name = re.escape(case_id)
-    pattern = rf"^(?:\| {name} \|.*|id: {name}\n(?:.+\n)+)"
-    match = re.search(pattern, read("skills", skill, "references", "evals.md"), re.MULTILINE)
-    return match.group(0) if match else ""
 
 
 RULE_PINS = {
@@ -628,7 +620,7 @@ class TestReviewedBehaviorPins:
     @pytest.mark.parametrize(("skill", "case_id", "phrase"), EVAL_PINS)
     def test_eval_case_states_the_outcome(self, skill, case_id, phrase):
         # Arrange
-        case = eval_case(skill, case_id)
+        case = eval_case(f"skills/{skill}", case_id)
         # Act
         found = phrase in case
         # Assert

@@ -1,9 +1,8 @@
 import re
-from pathlib import Path
 
 import pytest
+from support import ROOT
 
-ROOT = Path(__file__).resolve().parents[3]
 TRIAGE = "skills/triage-github-project-items"
 REFINE = "skills/refine-github-project-backlog"
 MANAGE = "skills/manage-github-project-items"

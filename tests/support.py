@@ -1,8 +1,9 @@
-"""Test helpers: load a script by repo-relative path (script dirs are not importable packages)."""
+"""Test helpers: load a script by repo-relative path (script dirs are not importable packages), read an eval case."""
 
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -23,3 +24,12 @@ def load_script(relative_path: str) -> ModuleType:
     sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def eval_case(skill_dir: str, case_id: str) -> str:
+    """The table row or `id:` block of one case in `<skill_dir>/references/evals.md`, else an empty string."""
+    name = re.escape(case_id)
+    pattern = rf"^(?:\| {name} \|.*|id: {name}\n(?:.+\n)+)"
+    text = (ROOT / skill_dir / "references" / "evals.md").read_text(encoding="utf-8")
+    match = re.search(pattern, text, re.MULTILINE)
+    return match.group(0) if match else ""

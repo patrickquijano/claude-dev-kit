@@ -1,9 +1,5 @@
-import re
-from pathlib import Path
-
 import pytest
-
-ROOT = Path(__file__).resolve().parents[3]
+from support import ROOT, eval_case
 
 TRIAGE = "skills/triage-github-project-items"
 REFINE = "skills/refine-github-project-backlog"
@@ -65,13 +61,6 @@ EVAL_PINS = [
 
 def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
-
-
-def eval_case(skill, case_id):
-    name = re.escape(case_id)
-    pattern = rf"^(?:\| {name} \|.*|id: {name}\n(?:.+\n)+)"
-    match = re.search(pattern, read(f"{skill}/references/evals.md"), re.MULTILINE)
-    return match.group(0) if match else ""
 
 
 class TestAuditFailFixes:
