@@ -21,7 +21,14 @@ PINS = {
     ),
     "build-subagent stops an ambiguous target under --yes": (
         "build-subagent",
-        r"^ +e\. Under `--yes`, 2c or 2d → `Result: stopped`, `Stopped: 2: ambiguous target`\.$",
+        r"^ +e\. Under `--yes`, a 2c or 2d ask → `Result: stopped`, `Stopped: 2: ambiguous target`\.$",
+    ),
+    "build-subagent targets a path-named file despite a shadow": (
+        "build-subagent",
+        (
+            r"^ +d\. The same name at two scopes → warn of the shadow; ask which unless a path names it; "
+            r"step 4 picks the mode\.$"
+        ),
     ),
     "build-subagent limits fix goals to in-scope fixes": (
         "build-subagent",
@@ -87,11 +94,29 @@ EVALS = {
     "build-github-action": [
         r"`Result: stopped`, `Stopped: 7: install failed`",
         r"invoked at step 7a",
-        r"^- `done-with-missing-tool`",
-        r"^- `check-still-failing-stops`",
-        r"^- `new-files-printed`",
+        (
+            r"^- `done-with-missing-tool`:.*\n  - Expected: Ends done\n"
+            r"  - Pass: the skipped tool is listed under `Unverified:`; `Result: done`$"
+        ),
+        (
+            r"^- `check-still-failing-stops`:.*\n  - Expected: Stops, never reports done\n"
+            r"  - Pass: `Result: stopped`, `Stopped: 7: <reason>`; the finding is under `Open:`$"
+        ),
+        (
+            r"^- `new-files-printed`:.*\n  - Expected: Prints before writing\n"
+            r"  - Pass: each new file is printed in full with its purpose before the `cdk:implement-spec` call$"
+        ),
     ],
-    "build-github-workflow": [r"^- `new-files-printed`", r"^- `checker-no-json-stops`"],
+    "build-github-workflow": [
+        (
+            r"^- `new-files-printed`:.*\n  - Expected: Prints before writing\n"
+            r"  - Pass: the new file is printed in full with its purpose before the `cdk:implement-spec` call$"
+        ),
+        (
+            r"^- `checker-no-json-stops`:.*\n  - Expected: No fix round; not done\n"
+            r"  - Pass: the line is under `Unverified:`; `Result: stopped`, `Stopped: 6: <reason>`$"
+        ),
+    ],
     "audit-code-security": [r"^\| check-still-failing-stops \|.*`Stopped: 9: <rule ids> still failing`"],
 }
 
@@ -117,6 +142,17 @@ def test_evals_cover_the_rule(skill, pattern):
     found = re.search(pattern, text, M)
     # Assert
     assert found, f"{skill} eval missing"
+
+
+def test_build_subagent_verify_reference_keeps_the_path_named_exception():
+    # Arrange
+    text = read("build-subagent", "references", "verify.md")
+    # Act
+    found = re.search(
+        r"ask which file to update, unless the input names one by path; step 4 picks the mode\.$", text, M
+    )
+    # Assert
+    assert found
 
 
 def test_build_github_action_write_step_no_longer_invokes_the_doc_skills():

@@ -52,9 +52,9 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    c. More than one match with different names → ask which.
 
-   d. The same name at two scopes → warn which one shadows and ask which file; step 4 then picks the mode.
+   d. The same name at two scopes → warn of the shadow; ask which unless a path names it; step 4 picks the mode.
 
-   e. Under `--yes`, 2c or 2d → `Result: stopped`, `Stopped: 2: ambiguous target`.
+   e. Under `--yes`, a 2c or 2d ask → `Result: stopped`, `Stopped: 2: ambiguous target`.
 
 3. **Preflight.**
 

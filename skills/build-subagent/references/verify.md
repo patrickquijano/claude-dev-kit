@@ -4,7 +4,7 @@ Steps 2, 4, 9–11 of `SKILL.md`: locate, baseline an improve, the check, valida
 
 ## Locate
 
-Glob `~/.claude/agents/`, `<repo>/.claude/agents/`, and every plugin `agents/` under the root (recursive) for the agent `name` or path; read each match and note its scope. The same `name` at two scopes is a collision: warn that the higher-precedence one shadows the other (`docs-snapshot.md` `## Scopes and precedence`) and ask which file to update; step 4 picks the mode.
+Glob `~/.claude/agents/`, `<repo>/.claude/agents/`, and every plugin `agents/` under the root (recursive) for the agent `name` or path; read each match and note its scope. The same `name` at two scopes is a collision: warn that the higher-precedence one shadows the other (`docs-snapshot.md` `## Scopes and precedence`) and ask which file to update, unless the input names one by path; step 4 picks the mode.
 
 ## Baseline
 
