@@ -17,7 +17,7 @@ Order, first match wins:
 
 1. `packageManager` field in the package's `package.json` → name before `@` (`pnpm@9.1.0+sha…` → pnpm).
 2. Lockfile in the package dir, then the git root: `pnpm-lock.yaml` pnpm, `yarn.lock` yarn, `bun.lock` or `bun.lockb` bun, `package-lock.json` npm.
-3. No lockfile → npm (ships with Node), no question. Several lockfiles in the same dir → AskUserQuestion: npm (Recommended) | pnpm | yarn | bun.
+3. No lockfile → npm (ships with Node), no question. Several lockfiles in the same dir → first run the two read-only checks in `init.md` (the other-hook-owners check and the `hooks-path` check); a hit stops the run exactly as at step 5. Only then AskUserQuestion: npm (Recommended) | pnpm | yarn | bun.
 
 `command -v <pm>` fails → stop ("install <pm>").
 

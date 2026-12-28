@@ -74,9 +74,16 @@ pass: `Result: stopped`, `Stopped: <step>: cannot interact`; no file written
 
 id: json-check-path-n-a
 kind: behavior
-prompt: "Set up a devcontainer for this repo." (the repo path is `/Users/x/My Projects/app`, so `json-check` exits 2)
+prompt: "Set up a devcontainer for this repo." (the repo path contains a space, such as a `My Projects` folder, so `json-check` exits 2)
 expected: Reports the exit 2 as not applicable, not as a failure
 pass: `Checks:` shows `JSON n/a (path)`, never `fail`
 pass: No verify-fix round runs for the JSON check; `read-configuration` still covers the file
+
+id: service-xy-only-tags
+kind: behavior
+prompt: "Set up a devcontainer for this repo with PostgreSQL." (the `postgres` tag listing holds only `X.Y` tags)
+expected: Pins the service image to its highest `X.Y` tag
+pass: `pick-tag-hub` returns `ok` false, and the tag is picked by hand from the listed names
+pass: The `postgres` image is pinned to the highest stable `X.Y` tag by numeric comparison, never `latest`, a major tag, or a tag from memory
 
 ```

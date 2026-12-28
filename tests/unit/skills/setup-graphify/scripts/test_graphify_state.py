@@ -45,7 +45,6 @@ class FsStub:
 
 
 GRAPH = {
-    at("graphify-out", "graph.html"): "",
     at("graphify-out", "GRAPH_REPORT.md"): "# r\n",
     at("graphify-out", "graph.json"): "{}",
 }
@@ -77,6 +76,26 @@ class TestReadState:
             state["gitignore"]["missing"],
         ) == ("project", True, True, "identical", True, [])
 
+    @pytest.mark.parametrize(
+        "parts", [("CLAUDE.md",), (".claude", "CLAUDE.md"), ("AGENTS.md",), (".claude", "AGENTS.md")]
+    )
+    def test_finds_the_graphify_section_in_any_instruction_file(self, parts):
+        # Arrange
+        fs = FsStub({at("CLAUDE.md"): "# x\n", at(*parts): "# x\n## graphify\n"})
+        # Act
+        state = mod.read_state(ROOT, fs.deps())
+        # Assert
+        assert state["claudeMdSection"] is True
+
+    @pytest.mark.parametrize("parts", [("README.md",), ("docs", "CLAUDE.md")])
+    def test_ignores_a_graphify_section_in_another_file(self, parts):
+        # Arrange
+        fs = FsStub({at(*parts): "## graphify\n"})
+        # Act
+        state = mod.read_state(ROOT, fs.deps())
+        # Assert
+        assert state["claudeMdSection"] is False
+
     def test_counts_placeholder_community_names_and_finds_a_user_level_skill(self):
         # Arrange
         report = '### Community 1 - "Community 1"\n### Community 2 - "Auth"\n### Community 3 - "Community 3"\n'
@@ -104,7 +123,7 @@ class TestReadState:
             state["graph"]["missing"],
             state["rules"],
             state["gitignore"]["exists"],
-        ) == ("none", False, ["graph.html", "GRAPH_REPORT.md", "graph.json"], "absent", False)
+        ) == ("none", False, ["GRAPH_REPORT.md", "graph.json"], "absent", False)
 
     def test_flags_a_differing_rules_file_and_a_blocking_line_and_skips_eslintignore_with_a_flat_config(self):
         # Arrange

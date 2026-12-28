@@ -11,7 +11,7 @@
 | `install-pipx` | `pipx install graphifyy` | Install latest stable with pipx |
 | `version` | `graphify --version` | Installed version |
 | `install-skill` | `graphify install --project` | Register the Claude skill |
-| `install-claude-hooks` | `graphify claude install --project` | Add Claude hooks, CLAUDE.md section |
+| `install-claude-hooks` | `graphify claude install --project` | Add Claude hooks and the `## graphify` section (instruction file) |
 | `hook-status` | `graphify hook status` | Git hook install state |
 | `install-git-hooks` | `graphify hook install` | Add git hooks, merge driver |
 | `label-missing` | `graphify label . --missing-only` | Name placeholder communities |

@@ -10,7 +10,6 @@
 | `version` | `specify --version` | Installed version |
 | `integration-install` | `specify integration install claude` | Add Claude integration |
 | `init-here` | `specify init --here --integration claude --force --non-interactive` | Initialize the current project |
-| `extension-list` | `specify extension list --json` | Installed extensions and priorities |
 | `extension-add` | `specify extension add <id> --priority <n>` | Install an extension |
 | `extension-set-priority` | `specify extension set-priority <id> <n>` | Change an extension priority |
 | `extension-reinstall` | `specify extension remove <id> --keep-config --force && specify extension add <id> --priority <n>` | Reinstall, keeping its config |

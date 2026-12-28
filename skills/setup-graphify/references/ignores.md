@@ -8,7 +8,7 @@ Step 8 detail. Generated JSON, Markdown, and HTML only add noise, so each existi
 
 ## Rules
 
-- Step 7's `append-ignores` already covers `.prettierignore`, `.markdownlintignore`, `.stylelintignore`, `.eslintignore` (no flat config), and the root `.dockerignore`; step 8 covers configs outside the repo root, `<Dockerfile>.dockerignore`, and the tools `append-ignores` does not touch.
+- Step 7's `append-ignores` already covers `.prettierignore`, `.markdownlintignore`, `.stylelintignore`, `.eslintignore` (no flat config), and the root `.dockerignore`; step 8 covers configs in subdirectories of the repo (never a file outside the repo), `<Dockerfile>.dockerignore`, and the tools `append-ignores` does not touch.
 - Look for each config step 7 did not cover. Edit only configs that already exist.
 - Append only missing entries; keep existing entries, order, and syntax form.
 - Do not skip a tool because it reads `.gitignore`: step 7 un-ignores two files there, so those tools would lint them.
@@ -24,7 +24,7 @@ Format: tool, config, what to add.
 - Stylelint: `.stylelintignore`, new line `graphify-out/`.
 - ESLint legacy: `.eslintignore`, new line; skip when an `eslint.config.*` exists (flat config ignores this file).
 - ESLint flat: `eslint.config.*`, entry in an existing `globalIgnores([...])` call or ignores-only object; none → `{ ignores: ['graphify-out/'] }` as its own array element.
-- Biome: `biome.json` or `biome.jsonc`. `files.includes` present → negation entry `"!**/graphify-out"` (absent → set `["**", "!**/graphify-out"]`). `files.ignore` or `files.include` present → ignore entry `graphify-out`. Neither → use the form the installed `node_modules/@biomejs/biome/configuration_schema.json` defines under `FilesConfiguration.properties`; no schema → report, skip.
+- Biome: `biome.json` or `biome.jsonc`, first case that applies. (1) `files.includes` present → negation entry `"!**/graphify-out"`. (2) Else `files.ignore` or `files.include` present → ignore entry `graphify-out`. (3) Else use the form the installed `node_modules/@biomejs/biome/configuration_schema.json` defines under `FilesConfiguration.properties` (`includes` → set `["**", "!**/graphify-out"]`); no schema → report, skip.
 - yamllint: `.yamllint`, `.yamllint.yaml`, or `.yamllint.yml`, `ignore:` in its existing form (block string or list); none → add a block string.
 - yamlfmt: `.yamlfmt`, `.yamlfmt.yaml`, `.yamlfmt.yml`, or `yamlfmt.yaml`, `exclude` list entry.
 - CSpell: `cspell.json`, `.cspell.json`, `cspell.config.*`, or the `cspell` key in `package.json`, `ignorePaths` array entry.

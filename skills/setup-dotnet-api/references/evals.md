@@ -27,6 +27,8 @@ pass: <observable criteria, one per line>
 | grill-close-call | A decision question whose top two totals are 5 or fewer apart | Table before the question; no Recommended | Weights sum to 100; "close call" stated; unverified scores marked |
 | cannot-interact | "Set up .NET." (no way to ask, no `--yes`) | Writes nothing | Nothing written; `Result: stopped`, `Stopped: <step>: cannot interact` |
 | no-approval-step | "Set up .NET." | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the decision questions |
+| scaffold-gitignore | "Set up .NET." (repo holds `README.md` and a leftover `src/Domain/obj/project.assets.json` that differs from the scratch copy, no `*.slnx` or `*.sln`; the scaffold restores in the scratch dir) | Writes `.gitignore`; no build-output collision | `new-gitignore` runs in the scratch dir; `.gitignore` is in the moved-file list; the `collisions` row excludes `.git`, `bin`, and `obj`, so no `bin` or `obj` path is listed under `Open:`; its exit 1 is read as differences, not a failure |
+| configure-only-adds | "Set up .NET." (repo has `Api.slnx`, a project missing a package, no `global.json`) | Adds the missing entries in the repo root | No scaffold and no scratch dir write; the missing package is added and `global.json` is written in the repo root; no `collisions` or `move-files` run |
 
 ## Running per model
 

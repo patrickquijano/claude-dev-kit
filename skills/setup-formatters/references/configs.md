@@ -6,7 +6,9 @@
 
 ## Config files and defaults
 
-Format: tool — config file — recommended defaults — check command. `<x>` = the exec form for installed binaries from `package-manager.md` (`npx --no-install`, `pnpm exec`, `yarn`, `bunx --no-install`). Preference `.jsonc` > `.json` > `.yaml`. A tool that supports none of these uses its native format, as listed. Configured = any config file the tool reads already exists, including a `package.json` key. `none` = tool defaults are the recommendation; write no config and ask nothing. Write only keys whose value differs from the tool's default: a key that restates a default is dropped (checked against each tool's docs). A configured tool whose config differs from these defaults → show the diff and ask `Overwrite` | `Keep`.
+Format: tool — config file — recommended defaults — check command. `<x>` = the exec form for installed binaries from `package-manager.md` (`npx --no-install`, `pnpm exec`, `yarn`, `bunx --no-install`). Preference `.jsonc` > `.json` > `.yaml`. A tool that supports none of these uses its native format, as listed. Configured = any config file the tool reads already exists, including a `package.json` key. A Prettier config fills the PHP or XML formatter role only when it loads that type's plugin and `.prettierignore` does not exclude the type. `none` = tool defaults are the recommendation: no default keys and no question; a config holding only the `ignores.md` entries is still created for a chosen tool that reads ignores only from a config file. Write only keys whose value differs from the tool's default: a key that restates a default is dropped (checked against each tool's docs). A configured tool whose config differs from these defaults → show the diff and ask `Overwrite` | `Keep`.
+
+Location: npm-tool configs and ignore files go in the package dir, all other configs and ignore files at the git root; an existing file stays where it is.
 
 - Prettier — `.prettierrc.json` (Prettier reads no `.jsonc`) — `{ "printWidth": 120, "proseWrap": "never", "singleQuote": true, "trailingComma": "none" }`, plus `"plugins"` with `@prettier/plugin-xml` when Prettier formats XML and `@prettier/plugin-php` when it formats PHP — `<x> prettier --check .`.
 - yamlfmt — `.yamlfmt.yaml` (YAML only) — the `## YAML alignment` `formatter` block, no `max_line_length` — `yamlfmt -lint .`.
@@ -35,7 +37,7 @@ Format: tool — config file — recommended defaults — check command. `<x>` =
 Apply whatever each tool's config status is; append only missing entries.
 
 - Prettier used and a Markdown linter in the repo (`.markdownlint*` config or `markdownlint-cli2` in the manifest) → add `*.md` and `*.markdown` to `.prettierignore`, so only the Markdown tool touches Markdown.
-- Prettier and yamlfmt both used → add `*.yaml` and `*.yml` to `.prettierignore`, so only yamlfmt formats YAML.
+- Prettier used and yamlfmt chosen or kept for YAML, even when yamlfmt is skipped → add `*.yaml` and `*.yml` to `.prettierignore`, so only yamlfmt formats YAML and Prettier never replaces a skipped yamlfmt.
 - Prettier used and another formatter chosen for XML or PHP → add `*.xml` or `*.php` to `.prettierignore`, and leave out its plugin, so one formatter owns each type.
 
 ## YAML alignment

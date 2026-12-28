@@ -11,6 +11,7 @@ Create exactly:
 ```text
 <RepoNamePascalCase>.slnx
 global.json
+.gitignore
 Directory.Build.props
 Directory.Packages.props
 src/Domain/Domain.csproj
@@ -24,9 +25,10 @@ tests/Presentation/WebApi/Presentation.WebApi.UnitTests.csproj
 tests/IntegrationTests.csproj
 ```
 
-- Scaffold in the scratch dir with `new-global`, `new-sln`, `new-proj`, `sln-add`. Steps 6-12 (references, packages, features, ULID, JSON:API, index) all write in the scratch dir; after step 12 run `collisions`, listing each colliding path under `Open:` with the change it would take, and only then `move-files` into the repo root, which never overwrites; print the moved-file list after it. A user file kept by `move-files` is thus never edited by a later step.
+- Scaffold mode: scaffold in the scratch dir with `new-global`, `new-gitignore`, `new-sln`, `new-proj`, `sln-add`. Steps 6-12 (references, packages, features, ULID, JSON:API, index) all write in the scratch dir; after step 12 run `collisions`, listing each colliding path under `Open:` with the change it would take, and only then `move-files` into the repo root, which never overwrites; print the moved-file list after it. A user file kept by `move-files` is thus never edited by a later step.
+- Configure-only: no scratch dir, `collisions`, or `move-files`. Steps 7-12 add only the missing entries in the repo root, and a missing `global.json` is written there too (`new-global`). `.gitignore` is neither written nor required.
 - Central Package Management in `Directory.Packages.props`; shared properties (nullable, implicit usings, warnings as errors) in `Directory.Build.props`.
-- Accept: every path exists; the solution lists all projects.
+- Accept: every path exists (configure-only: `.gitignore` excepted, and an existing `*.slnx` or `*.sln` stands in for `<RepoNamePascalCase>.slnx`; never add a second solution file); the solution lists all projects.
 
 ## References
 

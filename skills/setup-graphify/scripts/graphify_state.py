@@ -22,7 +22,8 @@ LABEL = "graphify-state"
 GITIGNORE_BLOCK = ["graphify-out/*", "!graphify-out/graph.json", "!graphify-out/GRAPH_REPORT.md"]
 CONFLICTS = {"graphify-out/", "/graphify-out", "graphify-out", "/graphify-out/"}
 IGNORE_FILES = [".prettierignore", ".markdownlintignore", ".stylelintignore", ".eslintignore", ".dockerignore"]
-GRAPH_FILES = ["graph.html", "GRAPH_REPORT.md", "graph.json"]
+GRAPH_FILES = ["GRAPH_REPORT.md", "graph.json"]
+INSTRUCTION_FILES = ["CLAUDE.md", ".claude/CLAUDE.md", "AGENTS.md", ".claude/AGENTS.md"]
 SKILL_MARKER = Path(".claude") / "skills" / "graphify" / ".graphify_version"
 PLACEHOLDER = re.compile(r'^### Community \d+ - "Community \d+"')
 USAGE = "usage: graphify_state.py state --root <dir> | append --root <dir> [--create-gitignore]"
@@ -91,7 +92,10 @@ def ignore_files_state(root: str, d: Deps) -> list[dict[str, Any]]:
 
 
 def read_state(root: Any, deps: Deps | None = None) -> dict[str, Any]:
-    """Report steps 3-9 state under `root`: skill, hooks, graph files, placeholder names, ignores, rules, CLAUDE.md."""
+    """Report steps 3-9 state under `root`: skill, hooks, graph files, placeholders, ignores, rules, and section.
+
+    `claudeMdSection` is named for CLAUDE.md but is true when any `INSTRUCTION_FILES` entry has `## graphify`.
+    """
     d = deps or Deps()
     if not _valid_root(root):
         return {"ok": False, "error": "root must be an absolute path"}
@@ -103,7 +107,6 @@ def read_state(root: Any, deps: Deps | None = None) -> dict[str, Any]:
     settings = at(".claude", "settings.json")
     report = at("graphify-out", "GRAPH_REPORT.md")
     rules = at(".claude", "rules", "graphify.md")
-    claude_md = at("CLAUDE.md")
     skill = "none"
     if d.exists(at(str(SKILL_MARKER))):
         skill = "project"
@@ -124,7 +127,7 @@ def read_state(root: Any, deps: Deps | None = None) -> dict[str, Any]:
         "gitignore": gitignore_state(root, d),
         "ignoreFiles": ignore_files_state(root, d),
         "rules": rules_state,
-        "claudeMdSection": d.exists(claude_md) and "## graphify" in line_set(d.read(claude_md)),
+        "claudeMdSection": any(d.exists(at(f)) and "## graphify" in line_set(d.read(at(f))) for f in INSTRUCTION_FILES),
     }
 
 

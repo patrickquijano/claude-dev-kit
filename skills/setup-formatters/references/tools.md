@@ -68,8 +68,8 @@ Installed = npm package in `dependencies`/`devDependencies`, Composer package in
 - Composer dev (needs `composer.json` and `command -v composer`): Pint `laravel/pint`; PHP-CS-Fixer `friendsofphp/php-cs-fixer`.
 - .NET local tool (needs `command -v dotnet`): `dotnet new tool-manifest` when `.config/dotnet-tools.json` is missing, then `dotnet tool install csharpier --version <v>`.
 - Native tools: use the first channel whose command exists.
-  - yamlfmt: `brew install yamlfmt`, else `go install github.com/google/yamlfmt/cmd/yamlfmt@<v>`.
-  - shfmt: `brew install shfmt`, else `go install mvdan.cc/sh/v3/cmd/shfmt@<v>`.
+  - yamlfmt: `brew install yamlfmt`, else `go install github.com/google/yamlfmt/cmd/yamlfmt@<v>` (version lookup: module `github.com/google/yamlfmt`).
+  - shfmt: `brew install shfmt`, else `go install mvdan.cc/sh/v3/cmd/shfmt@<v>` (version lookup: module `mvdan.cc/sh/v3`).
   - Ruff, Black: `uv tool install <pkg>==<v>`, else `pipx install <pkg>==<v>`, else `brew install <pkg>`.
   - gofmt: ships with Go; missing → skip.
   - `terraform fmt`, rustfmt: ship with their toolchain; missing → skip, and list `rustup component add rustfmt` (Rust) or the Terraform install page in `Open:`; never run it.
