@@ -24,7 +24,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Flags: `--yes` runs unattended: no questions, recommended options taken (except the legacy-name ask, which keeps the name: `flow.md` `## Pre-flight`), assumptions under `Open:`. Only a flag the user passed counts; never add one.
 - No-ask rule: AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags.
-- Sources: every key and value written comes from the input, an existing compose file, a user answer, or a **Required** item in `${CLAUDE_SKILL_DIR}/references/practices.md`; nothing else.
+- Sources: every key and value written comes from the input, a path it names, an existing compose file, a user answer, or a **Required** item in `${CLAUDE_SKILL_DIR}/references/practices.md`; nothing else.
 - Scope: read only the input, the paths it names, and compose files at the root (`flow.md` `## Pre-flight`); never scan or read other paths (source, CI, scripts) unless the input names them, and never read `.env*`, even when named; the one exception is a Glob on `**/Dockerfile*` and `**/*.Dockerfile` for file names only, never their contents. Edit only the compose file; the one allowed rename is `compose-rename`, when the user chose it.
 - Output form: long (mapping) syntax for every entry that has one, and no key set to its documented default (`practices.md` `## Long syntax`, `## Defaults`).
 - Apply every **Required** item in `practices.md`; apply a **Recommended** item only when the input or a user answer asks for it. A skipped Required item gets a reason in the Output.
@@ -44,7 +44,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 ## Workflow
 
 1. **Pre-flight.** Root = Context, else cwd; read the input and find existing compose files; stop on a Swarm request; mode: review | update | create (`flow.md` `## Pre-flight`).
-2. **Analyze.** Collect services, images, ports, env var names, and volumes from the input and compose files only (`flow.md` `## Analyze`). Review mode → step 3 without asking, then 6, then 7.
+2. **Analyze.** Collect services, images, ports, env var names, and volumes from the input, the paths it names, and compose files only (`flow.md` `## Analyze`). Review mode → step 3 without asking, then 6, then 7.
 3. **App.** Ask Backend API or Frontend UI unless stated (`flow.md` `## App`).
 4. **Clarify.** Ask the Dockerfile, backend-service, scoped-file, and common questions in that order, recommended first with the reason (`flow.md` `## Clarify`).
 5. **Draft and write.** Resolve image tags with the `cdk:version-resolver` subagent (fallback: a read-only subagent that resolves image tags; brief in `flow.md` `## Spawn briefs`); build the file; print it (a diff when existing) with the change list, then write it through implement-spec (`flow.md` `## Draft`, `## Write`).

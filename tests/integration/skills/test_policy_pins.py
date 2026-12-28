@@ -39,8 +39,7 @@ class TestFixedPolicyPins:
         scope = match.group(0) if match else None
         # Assert
         expected = (
-            "Write scope: <absolute path of Dockerfile in the app dir> "
-            "<absolute path of .dockerignore at the context root>"
+            "Write scope: <absolute path of the target Dockerfile> <absolute path of .dockerignore at the context root>"
         )
         assert scope == expected
 
@@ -160,14 +159,17 @@ class TestReturnCapOverflowRule:
             "upgrade-dependencies",
         ],
     )
-    def test_briefs_md_keeps_the_first_30_lines_and_reports_k_more(self, skill):
+    def test_briefs_md_keeps_result_and_stopped_and_reports_k_more(self, skill):
         # Arrange
         line = find_line(
             read("skills", skill, "references", "briefs.md"),
             lambda ln: re.match(r"^Return: (cdk:)?implement-spec's Output block only", ln) is not None,
         )
         # Act
-        found = overflow(30, line)
+        found = (
+            "over the cap → keep the `Result:` and `Stopped:` lines and the first 28 others, "
+            "and add `+<k> more` under `Open:`; never treat it as malformed."
+        ) in line
         # Assert
         assert found, "overflow rule missing"
 
@@ -193,14 +195,17 @@ class TestReturnCapOverflowRule:
         # Assert
         assert found, "overflow rule missing"
 
-    def test_build_dockerfile_flow_md_keeps_the_first_80_reviewer_lines(self):
+    def test_build_dockerfile_flow_md_keeps_checks_tool_output_and_the_first_78_others(self):
         # Arrange
         line = find_line(
             read("skills", "build-dockerfile", "references", "flow.md"),
             lambda ln: ln.startswith("- Step 6, reviewer:"),
         )
         # Act
-        found = overflow(80, line)
+        found = (
+            "over the cap → keep the `Checks:` and `Tool output:` lines and the first 78 others, "
+            "and add `+<k> more` under `Open:`; never treat it as malformed."
+        ) in line
         # Assert
         assert found, "overflow rule missing"
 

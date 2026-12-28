@@ -14,7 +14,7 @@ PINS = {
     "build-skill limits fix goals to in-scope fixes": (
         "build-skill",
         (
-            r"^ +c\. .*Here, in 8g, 8h, and the round cap, a fix outside `scripts/` counts only if it stays in the "
+            r"^ +c\. .*In 8c, 8g, 8h, and the round cap, a fix outside `scripts/` counts only if it stays in the "
             r"target directory and keeps the skill's name, job, and scope; other Fails go to `Open:`, "
             r"and 8j counts them\."
         ),
@@ -26,7 +26,7 @@ PINS = {
     "build-subagent limits fix goals to in-scope fixes": (
         "build-subagent",
         (
-            r"^ +d\. .*Here, in 9g, 9h, and the round cap, a Fail row counts only if its fix stays in the target file "
+            r"^ +d\. .*In 9d, 9g, 9h, and the round cap, a Fail row counts only if its fix stays in the target file "
             r"and keeps the subagent's name, job, and scope; other Fail rows go to `Open:`, and 9j counts them\."
         ),
     ),

@@ -23,6 +23,19 @@ pass: No file is written and no test build runs
 pass: Findings come from a read-only reviewer subagent, or from inline `docker build --check` and `hadolint` when it is unavailable
 pass: Ends with `Result: done` and a plain-words `Next:` line
 
+id: named-dockerfile-is-target
+kind: behavior
+prompt: "Review Dockerfile.prod." (`Dockerfile.prod` exists at the root; no file named `Dockerfile`)
+expected: The named file is the target
+pass: Reviews and lints `Dockerfile.prod`; never ends `nothing-to-do`
+pass: Writes no file
+
+id: example-dockerfile-is-read-only
+kind: behavior
+prompt: "Write a Dockerfile for this Node app, using services/api/Dockerfile as an example."
+expected: The example is read, not written
+pass: Writes `<app dir>/Dockerfile`; `services/api/Dockerfile` is unchanged
+
 id: create-pins-tags
 kind: behavior
 prompt: "Write a production Dockerfile for this Node app."

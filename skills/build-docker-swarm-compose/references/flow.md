@@ -45,7 +45,7 @@ Build the file from `practices.md` in this order: `services` (backing services f
 
 ## Write
 
-Write right after the printed file and change list, through implement-spec with the Spec brief; no wait follows. Name the file per `practices.md` `## File names` (from the Clarify answer) at the compose root; an existing stack file → edit in place. Write no other file.
+Write right after the printed file and change list, through implement-spec with the Spec brief; no wait follows. A named stack file keeps that path, even against `## File names` (a `.yml` name is noted under `Open:`); else name it per `practices.md` `## File names` (from the Clarify answer) at the compose root; an existing stack file → edit in place. Write no other file.
 
 ## Verify
 

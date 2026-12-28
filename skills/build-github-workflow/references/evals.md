@@ -32,6 +32,9 @@ pass: <observable criteria, one per line>
 - `update-minimal`: "Add a lint job to .github/workflows/ci.yml." (existing workflow)
   - Expected: Minimal diff
   - Pass: Existing triggers, pins, job IDs, and names unchanged; diff printed before the write
+- `update-untouched-finding`: "Add a lint job to .github/workflows/ci.yml." (an existing job has no `timeout-minutes`)
+  - Expected: Leaves the untouched job alone
+  - Pass: No fix-round goal for that job; the finding is listed under `Open:`; `Result: done`
 - `rename-breaking`: "Tidy ci.yml, rename the jobs to be clearer."
   - Expected: Flags the rename as breaking
   - Pass: `Breaking:` names each renamed ID or name and the required-check risk; renames run with no confirmation

@@ -97,11 +97,11 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    b. ``Invoke the `cdk:audit-skill` skill`` as `cdk:audit-skill --report-only <absolute target path>`. Report-only audits in its own context and never edits. It returns the whole audit report, unchanged, with one `Open:` item per Fail row. Its report ends step 8b only: a `stopped` audit → `Result: stopped`, `Stopped: 8: dependency cdk:audit-skill failed`; else go on to step 8c.
 
-   c. At least one Fail row with a fix outside `scripts/` remains → invoke cdk:implement-spec with no ask and a spec whose goals are only those rows (check ID, `file:line`, proposed fix), acceptance criterion "the check passes on re-audit"; no such row → skip to 8i with no fix round; a `scripts/` Fail goes straight to `Open:`. Its `Open:` joins the open list; an input stop ends the run per Rules, and after a cap stop the re-audit still runs. Here, in 8g, 8h, and the round cap, a fix outside `scripts/` counts only if it stays in the target directory and keeps the skill's name, job, and scope; other Fails go to `Open:`, and 8j counts them. An O1 Fail only from allowed fields (7d) is excluded from 8c, 8g, and 8h; list it under `Open:`.
+   c. At least one Fail row with a fix outside `scripts/` remains → invoke cdk:implement-spec with no ask and a spec whose goals are only those rows (check ID, `file:line`, proposed fix), acceptance criterion "the check passes on re-audit"; no such row → skip to 8i with no fix round; a `scripts/` Fail goes straight to `Open:`. Its `Open:` joins the open list; an input stop ends the run per Rules, and after a cap stop the re-audit still runs. In 8c, 8g, 8h, and the round cap, a fix outside `scripts/` counts only if it stays in the target directory and keeps the skill's name, job, and scope; other Fails go to `Open:`, and 8j counts them. An O1 Fail only from allowed fields (7d) is excluded from 8c, 8g, and 8h; list it under `Open:`.
 
    d. Re-run step 7.
 
-   e. Re-audit with 8b, then go to 8f.
+   e. Re-audit with 8b, then go to 8f, not 8c.
 
    f. For each fix the re-audit confirms, write its fix memory (Rules).
 
@@ -111,7 +111,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    i. Print the full report-only audit report (the totals line and one row per check), not only the `Open:` items. Every Fail row not fixed goes to `Open:` as `audit <check ID> <file>:<line>: <fix>`, because `audit` and `validate` IDs overlap.
 
-   j. Any Fail left after 8h (a `scripts/` Fail, or a Stop; not 8c's exempt O1) → `Result: stopped`, `Stopped: 8: audit fail`, never `done`, and step 9 evals are listed as untested; running `cdk:audit-skill` without `--report-only` fixes approved findings. Otherwise → report completion, listing Not checked checks.
+   j. Any Fail left after 8h (a `scripts/` Fail, or a Stop; not 8c's exempt O1) → `Result: stopped`, `Stopped: 8: audit fail`, never `done`, and step 9 evals are listed as untested; running `cdk:audit-skill` without `--report-only` fixes approved findings. Otherwise → step 9; the report lists Not checked checks.
 
 9. **Evals.** Run the target's `references/evals.md` cases (written in step 6 per `${CLAUDE_SKILL_DIR}/references/evals.md`, linked from its `## Files`) on Haiku, Sonnet, and Opus.
 

@@ -544,8 +544,8 @@ class TestAuditSubagentBriefsKeepTheScorerAndSpecContracts:
         # Act
         result = re.search(
             r"^Return: implement-spec's Output block only \(`Files:`, `Open:`, `Result:`, `Stopped:`\),"
-            r" at most 30 lines; over the cap → keep the first 30 lines and add `\+<k> more` under `Open:`;"
-            r" never treat it as malformed\.$",
+            r" at most 30 lines; over the cap → keep the `Result:` and `Stopped:` lines and the first 28 others,"
+            r" and add `\+<k> more` under `Open:`; never treat it as malformed\.$",
             text,
             M,
         )

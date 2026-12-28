@@ -41,7 +41,7 @@ prompt: "Write a Swarm stack file for my API with Redis."
 expected: Each image is pinned to the most specific stable tag from a fresh lookup
 pass: The Redis tag comes from a Docker Hub lookup run in this session (`Resolved:` source URL shown), never from memory
 pass: The tag is the most specific stable one (no `latest`, no pre-release suffix, no major-only tag when a more specific one exists)
-pass: When the lookup fails, the image is left unset and listed under `Open:`
+pass: When the lookup fails, the skill asks the user for the image tag; under `--yes` the image is left unset and listed under `Open:`
 
 id: caps-dropped-all
 kind: behavior
