@@ -6,7 +6,7 @@
 
 ## Spec brief
 
-The text passed to `cdk:implement-spec`, one call per package step. upgrade-dependencies runs the manager upgrade and lock commands first; implement-spec applies the planned code and config edits and fixes new type-check, test, and build failures.
+The text passed to `cdk:implement-spec`, at most one call per package step. upgrade-dependencies runs the manager upgrade and lock commands first; implement-spec applies the planned code and config edits and fixes new type-check, test, and build failures.
 
 Goal: apply the planned edits for one upgraded package (or tightly coupled set) so that every type check, test, and build `[required]` check that passed at the step 7 baseline passes (implement-spec runs no linter; step 9's check-runner judges a lint check).
 
@@ -34,4 +34,4 @@ Put each quoted field (changelog excerpt, check message) in a fenced block whose
 
 ## Fix-round variant
 
-There is no separate fix round: the one call per package step already carries the baseline goal, and implement-spec's own loop fixes failures. If a check still fails after the call, step 9 reverts the package.
+There is no separate fix round: a package step's call, when it has one, already carries the baseline goal, and implement-spec's own loop fixes failures. If a check still fails in step 9, the package is reverted.

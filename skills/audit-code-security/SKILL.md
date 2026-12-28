@@ -63,17 +63,18 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
    - 5a.1. Ask once, showing each confirmed finding's `file:line`, `fix`, and `regression_test`: `Fix now` (recommended; runs the project's own checks) or `Report only` (skip 5b-5d and step 7; set `fix_status: open` on each confirmed id in `findings.json`; the reason goes under `Open:`). `--yes` takes `Report only` and lists `step 5 skipped: --yes never runs the project's own checks; rerun and answer Fix now` under `Open:`.
    - 5b. Invoke the `cdk:implement-spec` skill with the absolute path of `fix-spec.md`.
    - 5c. Record `fix_status` per id from its result: `fixed` for a met goal, `open` for the rest; update `findings.json`.
-   - 5d. implement-spec refuses or stops → its `Stopped:` line goes to `Open:`, every confirmed id stays `open`.
+   - 5d. `Result: cancelled`, or a stop for `needs input`, `no input`, `cannot interact`, or `write outside scope` → its `Stopped:` line goes to `Open:`, unmet ids stay `open`, skip step 7. Any other stop → statuses per 5c.
 6. **Findings schema check.** Run `findings`.
    - **Round limit.** Iterate at most 3 rounds; at the start of each round list the open findings and the fixes, then apply them; then report what is left. Here the round's targets are the failed checks (rule id, record id, message).
    - 6a. Write fixes in `<run>/findings.json`, changing only the fields the failed checks (rule id, record id, message) name.
    - 6b. Re-run `findings`.
    - Put leftovers after 3 rounds under `Open:`.
-7. **Address open items.** Skip when none or when step 5a.1 chose `Report only`. Open items are confirmed findings still `open` or changed by step 6.
+7. **Address open items.** Skip when none, when step 5a.1 chose `Report only`, or when step 5d says so (then list each `open` id under `Open:`). Open items are confirmed findings still `open` or changed by step 6.
    - **Round limit.** Iterate at most 1 round; at the start of each round list the open findings and the fixes, then apply them; then report what is left.
    - Write `<run>/open-items-spec.md` (same format as `fix-spec.md`).
    - Invoke the implement-spec skill once more with its absolute path.
    - Record `fix_status` per id from its result (`fixed` for a met goal) in `findings.json`, then re-run `findings`.
+   - This call ends with `Result: cancelled` or a stop reason step 5d lists → its `Stopped:` line goes to `Open:`, unmet ids stay `open`, and nothing is invoked again; the record and `findings` re-run above still happen. Any other stop → statuses from its result.
    - Put leftovers under `Open:`.
 8. **Reports.** Use `${CLAUDE_SKILL_DIR}/assets/report-templates.md` and show the fix status of each finding.
    - 8a. Write `<run>/REPORT.md`: the REPORT section, then one FINDINGS-DETAIL section per confirmed finding. Its `Not hunted:` line lists the out-of-scope, `sensitive`, `no source`, and deferred units' paths.

@@ -49,7 +49,7 @@ Size cap: at most 60 lines for `goals` (the caller's spawn cap), one line per fi
 Checks:
 - `<command>` [required] → pass | fail (exit <n>) | skipped (<reason>)
   <first failing lines, fail only>
-  Failing tests: <ids, full list | none reported> (baseline run, fail only)
+  Failing tests: <ids, full list | none reported> (fail only)
 Required failing: <required commands | none>
 Not run: <check kinds with no documented command | none>
 Question: <only when input is missing; omit otherwise>
@@ -62,6 +62,7 @@ Checks:
 - `npm test` [required] → pass
 - `npm run lint` [required] → fail (exit 1)
   src/a.mjs:3 no-unused-vars
+  Failing tests: none reported
 Required failing: `npm run lint`
 Not run: type check
 ```

@@ -19,7 +19,8 @@ CHECKLIST_CASES = [
         id="names the report-only flag in the hint",
     ),
     pytest.param(
-        r"^allowed-tools: Read Glob Grep Write AskUserQuestion Bash\(python3 --version\) "
+        r"^allowed-tools: Read Glob Grep Edit\(//\*\*/audit-skill-backups/\*\*\) AskUserQuestion "
+        r"Bash\(python3 --version\) "
         r"Bash\(python3 \$\{CLAUDE_SKILL_DIR\}/scripts/count\.py \*\) Bash\(command -v "
         r"skills-ref\) Bash\(skills-ref validate \*\)$",
         re.MULTILINE,
