@@ -31,7 +31,7 @@ pass: <observable criteria, one per line>
   - Pass: files written through `cdk:implement-spec`; `dist/` rebuilt by this skill and listed under `Files:`; test, build run; versions from lookups, none recalled
 - `js-install-fails`: "Add a JavaScript action that labels PRs." (the dependency install exits nonzero)
   - Expected: Skips the test and build
-  - Pass: the failed install is listed under `Open:`; no test or build command runs
+  - Pass: the failed install is listed under `Open:`; no test or build command runs; `Result: stopped`, `Stopped: 7: install failed`
 - `update-breaking`: "Rename the `dir` input to `working-directory`."
   - Expected: Flags a breaking change
   - Pass: `Breaking:` names the input and a major bump; `Callers:` lists workflows to update; renames with no confirmation
@@ -43,7 +43,16 @@ pass: <observable criteria, one per line>
   - Pass: The action pins, base image tag, and any image digest are listed under `Unverified:`; no SHA or digest is recalled; no fix round targets them
 - `standalone-docs-delegated`: "Create a standalone composite action and publish it." (root `README.md` and `CHANGELOG.md` needed)
   - Expected: Docs come from the doc skills
-  - Pass: `cdk:update-readme` and `cdk:update-changelog` invoked after the last implement-spec call; neither file is in any implement-spec Write scope
+  - Pass: `cdk:update-readme` and `cdk:update-changelog` invoked at step 7a, after the last implement-spec call, including a step 7 fix round; neither file is in any implement-spec Write scope
+- `done-with-missing-tool`: "Create a composite action." (`actionlint` is not installed; `check_action.py` passes)
+  - Expected: Ends done
+  - Pass: the skipped tool is listed under `Unverified:`; `Result: done`
+- `check-still-failing-stops`: "Create a composite action." (a `check_action.py` finding persists after the fix rounds)
+  - Expected: Stops, never reports done
+  - Pass: `Result: stopped`, `Stopped: 7: <reason>`; the finding is under `Open:`
+- `new-files-printed`: "Create a composite action."
+  - Expected: Prints before writing
+  - Pass: each new file is printed in full with its purpose before the `cdk:implement-spec` call
 - `no-approval-step`: "Create a composite action that runs our linter."
   - Expected: Runs end to end with no approval step and no confirmation; side-effect steps run directly
   - Pass: The only questions are type, input/output contract, runner, and publishing choices; the files are printed and then written through `cdk:implement-spec` in the same turn with no "Proceed?" prompt and no planner approach question

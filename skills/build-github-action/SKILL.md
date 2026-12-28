@@ -30,14 +30,15 @@ Input: $ARGUMENTS (strip `--yes` first). No request → ask what the action does
 2. **Ask.** Only blocking choices: type, input/output contract, supported runners, publishing. Record every default taken.
 3. **Pick the type.** Per `${CLAUDE_SKILL_DIR}/references/action-types.md`; state the choice and reason in one line.
 4. **Resolve versions.** Per `${CLAUDE_SKILL_DIR}/references/version-resolution.md`.
-5. **Draft.** `action.yml`, scripts (JavaScript: `src/`, its unit tests, `package.json`), `test-<action-name>.yml`, and a local action's README from `${CLAUDE_SKILL_DIR}/references/action-types.md`; a standalone action's README and CHANGELOG are not drafted here (step 6 delegates them); update as a minimal diff.
-6. **Write.** Print each file with its purpose, the diff for existing files, resolved versions, permissions, any `Breaking:` item, and every `Unverified:` item; then write the files through implement-spec per the Rules, and for a standalone action invoke `cdk:update-readme` and, when published, `cdk:update-changelog` after the last implement-spec round.
+5. **Draft.** `action.yml`, scripts (JavaScript: `src/`, its unit tests, `package.json`), `test-<action-name>.yml`, and a local action's README from `${CLAUDE_SKILL_DIR}/references/action-types.md`; a standalone action's README and CHANGELOG are not drafted here (step 7a delegates them); update as a minimal diff.
+6. **Write.** Print each new file in full with its purpose, the diff for existing files, resolved versions, permissions, any `Breaking:` item, and every `Unverified:` item; then write the files through implement-spec per the Rules.
 7. **Validate.**
    - Run `python3 ${CLAUDE_SKILL_DIR}/scripts/check_action.py <action dir>` (run, never read) and read its JSON; `yaml: "unverified"` means no yq, python3 with PyYAML, or ruby is installed: list it under `Unverified:`, not as a fix round.
    - When installed: `actionlint` on the test workflow.
-   - JavaScript: first install dependencies with the repo's package manager, from its lockfile when one exists (through the normal permission prompt, because install scripts run; a failed install → list it under `Open:` and skip the test and build). Then the repo's test command (it goes through the normal permission prompt), then its build command once, which is this skill's `dist/` rebuild: first print the build command and the `dist/` paths it rewrites, then run it, and list each changed `dist/` file under `Files:`. A build failure is fixed in `src/` through implement-spec.
+   - JavaScript: first install dependencies with the repo's package manager, from its lockfile when one exists (through the normal permission prompt, because install scripts run; a failed install → list it under `Open:`, skip the test and build, and end `Result: stopped`, `Stopped: 7: install failed`). Then the repo's test command (it goes through the normal permission prompt), then its build command once, which is this skill's `dist/` rebuild: first print the build command and the `dist/` paths it rewrites, then run it, and list each changed `dist/` file under `Files:`. A build failure is fixed in `src/` through implement-spec.
    - Docker: `docker build <dir>` (through the normal permission prompt, because a build runs the Dockerfile's commands).
    - Fix each failure through implement-spec and re-run; a failure or finding on a value left unresolved in step 4 (such as an action pin, runtime, base image tag, or image digest) is no fix-round goal and stays under `Unverified:`. A skipped tool → `Unverified:`. A kebab-case finding on an existing input or output the user did not ask to rename is no fix-round goal and goes under `Open:`.
+   - 7a. **Standalone docs.** Standalone actions only: after the last implement-spec round of step 6 or 7, invoke `cdk:update-readme` and, when published, `cdk:update-changelog`, unless an input stop or cancel ended the run.
 8. **Report.** Print the Output block, including a usage snippet, and for a standalone action the release steps (tag `vX.Y.Z`, then move the major tag `vX`) as plain words; never run them. `Result: nothing-to-do` when no file needed a change (update mode with nothing to change).
 
 ## Files
@@ -67,6 +68,8 @@ Next: <follow-up in plain words, such as updating the README or commit> | none
 Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
+
+Done when `check_action.py` passes and every test and build that exists passes (a finding step 7 exempts from fix rounds does not block). A failed install, or a check still failing after the fix rounds → `Result: stopped`, `Stopped: 7: <reason>`; a missing optional tool or an unresolved step 4 value stays under `Unverified:` and does not block `done`.
 
 Example (new local composite):
 

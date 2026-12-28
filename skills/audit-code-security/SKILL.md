@@ -27,7 +27,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
 - No gate (a question that only approves the next step). The one safety stop is step 1: a run directory not ignored by git → `Result: stopped`, because run files would land in the user's diff. The step 5 trust question (5a.1) is not a gate.
 - Never hunt or verify under `.cdk-security-audit/`; it holds run files, not source. Never Read, Grep, or list a `scope.json` `sensitive` path, and never run a repo-wide Grep (name explicit unit paths).
 - Never commit, push, switch or create a branch, stash, or `reset --hard`; the user commits afterwards.
-- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The script is run, never read, because only its output is needed and reading it spends context. `ledger` and `findings` exiting 1 with `ok: false` JSON is a check result to act on, not a stop; any other non-zero exit → `Result: stopped`, `Stopped: <step>: <first stderr line>`.
+- Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The script is run, never read, because only its output is needed and reading it spends context. `ledger` and `findings` exiting 1 with `ok: false` JSON is a check result to act on, not a stop until step 9; any other non-zero exit → `Result: stopped`, `Stopped: <step>: <first stderr line>`.
 - The audit covers the whole repo, unlike a review of one branch diff. Confirmed findings are fixed only on a `Fix now` answer (step 5), never under `--yes`; `needs_validation` and deferred items are only reported, never fixed.
 - Spawn the `cdk:security-reviewer` subagent (fallback: a read-only subagent that does that mode's security work) with the brief in `${CLAUDE_SKILL_DIR}/references/phases.md`; each spawn has an inline fallback (same work with Read, Glob, Grep). Never Explore or general-purpose, because their tool sets include shell or write access beyond read-only and the audit phases must not edit source.
 - Invoke the `cdk:implement-spec` skill (fallback: run the implement-spec skill) for every source fix (steps 5 and 7); steps 4, 5c, 6, and 7 write `findings.json` directly.
@@ -79,7 +79,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
 8. **Reports.** Use `${CLAUDE_SKILL_DIR}/assets/report-templates.md` and show the fix status of each finding.
    - 8a. Write `<run>/REPORT.md`: the REPORT section, then one FINDINGS-DETAIL section per confirmed finding. Its `Not hunted:` line lists the out-of-scope, `sensitive`, `no source`, and deferred units' paths.
    - 8b. Write `<run>/NEEDS-VALIDATION.md`: one NEEDS-VALIDATION section per such finding.
-9. **Output.** Print the Output. Done when `findings` and `ledger` exit 0, every confirmed id is `fixed` or under `Open:`, and `REPORT.md` and `NEEDS-VALIDATION.md` exist.
+9. **Output.** Print the Output. Done when `findings` and `ledger` exit 0, every confirmed id is `fixed` or under `Open:`, and `REPORT.md` and `NEEDS-VALIDATION.md` exist. A `ledger` or `findings` that still exits non-zero after its retries does not end the run early; here it ends `Result: stopped`, `Stopped: 9: <rule ids> still failing`.
 
 ## Files
 
@@ -105,7 +105,7 @@ Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
 
-`stopped` covers a safety stop, a failed command, and cannot interact; there is no `cancelled`.
+`stopped` covers a safety stop, a failed command, a `ledger` or `findings` still failing at step 9, and cannot interact; there is no `cancelled`.
 
 Example:
 

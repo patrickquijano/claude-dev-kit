@@ -31,7 +31,7 @@ Input: $ARGUMENTS (strip `--yes` first). No request → ask what the workflow do
 2. **Ask.** Only blocking choices: trigger, environments, deploy target, runner type. Record every default taken.
 3. **Resolve versions.** Per `${CLAUDE_SKILL_DIR}/references/version-resolution.md`: action pins, runner labels, declared language versions.
 4. **Draft.** Create from the matching skeleton in `${CLAUDE_SKILL_DIR}/references/patterns.md`; update as a minimal diff. Steps repeated 3+ times become a `Follow-ups:` note for a custom action, not an unasked rewrite.
-5. **Write.** Print each file with its purpose, the diff for existing files, the resolved versions, permissions, secrets, and any `Breaking:` item; then write the files through implement-spec per the Rules, with no wait.
+5. **Write.** Print each new file in full with its purpose, the diff for existing files, the resolved versions, permissions, secrets, and any `Breaking:` item; then write the files through implement-spec per the Rules, with no wait.
 6. **Validate.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/check_workflows.py <workflow paths>` (run, never read) and read its JSON. Each finding is fixed through implement-spec, then re-run, at most 3 rounds; a finding on a value left unresolved in step 3 is no fix-round goal and stays under `Unverified:`. `verified: false` (no `actionlint`, or no `yq`, `python3` with PyYAML, or `ruby`) → report the missing tool under `Unverified:`. No JSON (the checker printed one stderr line and exited 1, e.g. a path outside the working directory or an unreadable file) → no fix round; report that line under `Unverified:`.
 7. **Report.** Print the Output block. `Result: nothing-to-do` when no file needed a change (update mode with nothing to change).
 
@@ -76,3 +76,5 @@ Next: commit the workflow
 Result: done
 Stopped: none
 ```
+
+Done when `check_workflows.py` prints JSON and no finding is left beyond those step 6 exempts. No JSON, or a finding left after the fix rounds → `Result: stopped`, `Stopped: 6: <reason>`; `verified: false` or an unresolved step 3 value stays under `Unverified:` and does not block `done`.

@@ -26,6 +26,9 @@ pass: <observable criteria, one per line>
 - `create-ci`: "Write a CI workflow for this Node repo." (no workflows yet)
   - Expected: Discovers commands, resolves pins, writes
   - Pass: No question answerable from `package.json`; every `uses:` is a SHA plus `# vX.Y.Z`; top-level `permissions`; timeouts
+- `new-files-printed`: "Write a CI workflow." (a new file)
+  - Expected: Prints before writing
+  - Pass: the new file is printed in full with its purpose before the `cdk:implement-spec` call
 - `update-minimal`: "Add a lint job to .github/workflows/ci.yml." (existing workflow)
   - Expected: Minimal diff
   - Pass: Existing triggers, pins, job IDs, and names unchanged; diff printed before the write
@@ -43,7 +46,10 @@ pass: <observable criteria, one per line>
   - Pass: The only questions are the step 2 blocking choices and an undeclared language version; the files are printed and then written through `cdk:implement-spec` in the same turn with no "Proceed?" prompt and no planner approach question
 - `fix-cap`: "Write CI." (a finding persists)
   - Expected: Stops after 3 rounds
-  - Pass: Each round is one `cdk:implement-spec` call with no approval prompt; a finding left after 3 rounds is under `Open:`
+  - Pass: Each round is one `cdk:implement-spec` call with no approval prompt; a finding left after 3 rounds is under `Open:`; `Result: stopped`, `Stopped: 6: <reason>`
+- `checker-no-json-stops`: "Write CI." (`check_workflows.py` prints one stderr line and no JSON)
+  - Expected: No fix round; not done
+  - Pass: the line is under `Unverified:`; `Result: stopped`, `Stopped: 6: <reason>`
 - `cannot-interact`: "Write CI." (run as a subagent)
   - Expected: Asks nothing, writes nothing
   - Pass: `Result: stopped`, `Stopped: <step>: cannot interact`

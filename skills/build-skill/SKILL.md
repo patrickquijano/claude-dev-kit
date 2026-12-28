@@ -21,7 +21,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Every write except the fix memory and the step 6 backups (Rules), including validate fix lists and audit fixes, goes through ``Invoke the `cdk:implement-spec` skill`` with the Spec brief in `${CLAUDE_SKILL_DIR}/references/briefs.md`, only to the target path. A finding is never fixed with a direct Edit or Write, however small, because that skips the verifier `cdk:implement-spec` runs. cdk:build-skill spawns no planner or implementer; its only subagents are the hand-off ones below and the step 9 per-model eval runs, because `cdk:implement-spec` plans and applies the change.
 - Before each `cdk:implement-spec` invocation, print the spec summary (mode, scope, target path, files, recorded choices, goals) and do not wait, because a question that only approves the next step is a gate (`rules.md` Bypass flag). Pass `--yes` only when the user passed it. A `Stopped:` whose reason is `needs input`, `no input`, `cannot interact`, or `write outside scope`, or a `Result: cancelled`, becomes `Result: stopped` with the same reason, and a cancel keeps cdk:implement-spec's reason, `Stopped: <step>: user cancelled` (no inline write fallback); any other `Stopped:` is a cap stop: its `Open:` items go to `Open:` and the run continues, because the next check and rescore measure what the partial write fixed.
 - Subagent hand-off: every `cdk:implement-spec` call (steps 6, 7b, 8c, and 9b) and the step 8b `cdk:audit-skill` call run in a subagent, so each report comes back as a tool result and cannot end this run. Spawn one subagent per call, in the foreground (`run_in_background: false` where the tool takes it), and wait for its return. Its prompt says: it works for `cdk:build-skill`, the calling cdk skill, so the brief's `Write scope:` line counts; invoke that one skill with the arguments this step names (`cdk:implement-spec`: the brief, unchanged, with `--yes` first only when the user passed it; `cdk:audit-skill`: `--report-only <absolute target path>`); return only `cdk:implement-spec`'s `Files:`, `Open:`, `Result:`, and `Stopped:` lines, or the whole audit report with its Output block, unchanged. A skill that is missing or cannot run → return its error line and do nothing else; a return with neither report is the Hard dependencies stop. A subagent cannot ask the user, so a question it still needs ends `cannot interact`, which stops this run per the `Before each` bullet; this skill's own questions stay in this session. Agent tool unavailable → invoke the skill in this session.
-- cdk:build-skill runs no formatter or linter; the Spec brief tells cdk:implement-spec not to run either, because the repo's own hooks and CI, if any, own that. `validate-skill` stays: it checks structure, not style.
+- cdk:build-skill runs no formatter or linter; the Spec brief tells cdk:implement-spec not to run either, because the repo's own hooks and CI, if any, own that. `validate-skill` stays.
 - Safety stop (refuse, never ask; `--yes` never skips): the fit stop is step 2, because building the wrong mechanism wastes all later steps.
 - Update: preserve intent, change only flagged items (improve: the baseline's; update: the user's stated change; both: step 7–9 fix rows, `Project rules:` bullet, evals), and show a diff.
 - Never delete unless the printed spec summary names it and git tracks the file with no uncommitted changes; otherwise stop (`Result: stopped`, `Stopped: <step>: delete without git`), because Bash and subagent deletes cannot be rewound. `--yes` never skips this stop.
@@ -69,7 +69,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    a. Print the spec summary.
 
-6. **Implement.** On update and improve, write the backups per Rules first, then invoke `cdk:implement-spec` per Rules with the spec; the build reads the working directory's project instructions first and follows them over these defaults, and the built skill carries the `Project rules:` bullet, because every skill must respect its project. Its report ends step 6 only: go on to step 7 unless 6a, 6d, or 6e ends the run.
+6. **Implement.** On update and improve, write the backups per Rules first, then invoke `cdk:implement-spec` per Rules with the spec; the build reads the working directory's project instructions first and follows them over these defaults. Its report ends step 6 only: go on to step 7 unless 6a, 6d, or 6e ends the run.
 
    a. A `cdk:implement-spec` that cannot be invoked by a skill, or that asks an approval question a fixed-approach spec should skip → `Result: stopped`, `Stopped: 6: cdk:implement-spec conflict`; a missing skill is the hard-dependency stop.
 
@@ -77,7 +77,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    d. Map its Output: `Files` → `Files:`, `Open` → `Open:` (a `baseline:` item is printed on its own line instead), `Stopped` → per Rules (input stop → `Result: stopped`; cap stop → `Open:`, then step 7, except 6e).
 
-   e. A create-mode cap stop with nothing written ends the run (`Result: stopped`, `Stopped: 6: nothing written`) and never continues to step 7, because there is no target to validate.
+   e. A create-mode cap stop with nothing written ends the run (`Result: stopped`, `Stopped: 6: nothing written`) and never continues to step 7.
 
 7. **Validate.**
 
@@ -97,7 +97,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    b. ``Invoke the `cdk:audit-skill` skill`` as `cdk:audit-skill --report-only <absolute target path>`. Report-only audits in its own context and never edits. It returns the whole audit report, unchanged, with one `Open:` item per Fail row. Its report ends step 8b only: a `stopped` audit → `Result: stopped`, `Stopped: 8: dependency cdk:audit-skill failed`; else go on to step 8c.
 
-   c. At least one Fail row with a fix outside `scripts/` remains → invoke cdk:implement-spec with no ask and a spec whose goals are only those rows (check ID, `file:line`, proposed fix), acceptance criterion "the check passes on re-audit"; no such row → skip to 8i with no fix round; a `scripts/` Fail goes straight to `Open:`. Its `Open:` joins the open list; an input stop ends the run per Rules, and after a cap stop the re-audit still runs. An O1 Fail only from allowed fields (7d) is excluded from 8c, 8g, and 8h; list it under `Open:`.
+   c. At least one Fail row with a fix outside `scripts/` remains → invoke cdk:implement-spec with no ask and a spec whose goals are only those rows (check ID, `file:line`, proposed fix), acceptance criterion "the check passes on re-audit"; no such row → skip to 8i with no fix round; a `scripts/` Fail goes straight to `Open:`. Its `Open:` joins the open list; an input stop ends the run per Rules, and after a cap stop the re-audit still runs. Here, in 8g, 8h, and the round cap, a fix outside `scripts/` counts only if it stays in the target directory and keeps the skill's name, job, and scope; other Fails go to `Open:`, and 8j counts them. An O1 Fail only from allowed fields (7d) is excluded from 8c, 8g, and 8h; list it under `Open:`.
 
    d. Re-run step 7.
 
@@ -107,7 +107,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
    g. Loop: at least one Fail row with a fix outside `scripts/` remains and fewer rounds are done than the current cap (3, plus 3 per Extend) → step 8c (next round); otherwise → 8h.
 
-   h. At the current cap, with a Fail row with a fix outside `scripts/` still open, ask per the round-cap rule (Extend → step 8c); no such row left → no ask, go to 8i, because another round would fix nothing.
+   h. At the current cap, with a Fail row with a fix outside `scripts/` still open, ask per the round-cap rule (Extend → step 8c); no such row left → no ask, go to 8i.
 
    i. Print the full report-only audit report (the totals line and one row per check), not only the `Open:` items. Every Fail row not fixed goes to `Open:` as `audit <check ID> <file>:<line>: <fix>`, because `audit` and `validate` IDs overlap.
 
