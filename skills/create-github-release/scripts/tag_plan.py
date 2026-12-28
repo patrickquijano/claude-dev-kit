@@ -191,7 +191,9 @@ def candidates(
     prefix = convention["prefix"] if convention["prefix"] is not None else "v"
     versions: list[dict[str, str]] = []
     if convention["scheme"] == "calver":
-        padded = any(CALVER_PADDED.match(p["version"]) for p in _parsed(tags))
+        # Months 10 to 12 read the same padded or not, so only a month below 10 shows the repo's current style.
+        below_ten = sorted((p for p in _parsed(tags) if p["minor"] < 10), key=cmp_to_key(compare_tags))
+        padded = bool(below_ten) and bool(CALVER_PADDED.match(below_ten[-1]["version"]))
         nxt = _next_calver(latest, today, padded)
         if nxt:
             versions.append({"kind": "calver", "version": nxt})
@@ -212,7 +214,7 @@ def candidates(
 def unreleased_tags(
     tags: Sequence[object], releases: Sequence[object] = (), changelog_versions: Sequence[object] = ()
 ) -> list[dict[str, Any]]:
-    """Pushed SemVer tags with no release, newest first, as `{tag, version, pre, hasSection}`."""
+    """Pushed SemVer or CalVer tags with no release, newest first, as `{tag, version, pre, hasSection}`."""
     found = [p for p in _parsed(tags) if p["tag"] not in releases]
     found.sort(key=cmp_to_key(lambda a, b: compare_tags(b, a)))
     return [

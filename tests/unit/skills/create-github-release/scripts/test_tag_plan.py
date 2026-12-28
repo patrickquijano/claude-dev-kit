@@ -225,9 +225,26 @@ class TestCandidates:
             (["v2026.01.0", "v2026.12.0"], "v2027.01.0"),
             (["v2026.11.0", "v2026.12.0"], "v2027.1.0"),
         ],
-        ids=["any-tag-padded", "unpadded"],
+        ids=["padded", "unpadded"],
     )
-    def test_calver_keeps_the_zero_padding_of_any_tag(self, tags, expected):
+    def test_calver_keeps_the_zero_padding_of_the_newest_month_below_10(self, tags, expected):
+        # Arrange
+        convention = mod.detect_convention(tags)
+        # Act
+        result = mod.candidates(tags, convention, today="2027-01-05")
+        # Assert
+        assert [c["tag"] for c in result] == [expected]
+
+    @pytest.mark.parametrize(
+        ("tags", "expected"),
+        [
+            (["v2026.1.0", "v2025.01.0", "v2026.12.0"], "v2027.1.0"),
+            (["v2026.01.0", "v2025.1.0", "v2026.12.0"], "v2027.01.0"),
+            (["v2026.12.0"], "v2027.1.0"),
+        ],
+        ids=["old-padded-tag-ignored", "old-unpadded-tag-ignored", "no-month-below-10"],
+    )
+    def test_calver_ignores_the_padding_of_older_tags(self, tags, expected):
         # Arrange
         convention = mod.detect_convention(tags)
         # Act
