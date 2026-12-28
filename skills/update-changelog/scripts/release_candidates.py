@@ -90,11 +90,7 @@ def candidates(latest: str | None = None, types: Iterable[str] = (), today: str 
         return {"ok": False, "errors": [error]}
     major, minor, patch = int(match.group(1)), int(match.group(2)), int(match.group(3))
     zero = major == 0
-    bumps = {
-        "major": f"{major + 1}.0.0",
-        "minor": f"{major}.{minor + 1}.0",
-        "patch": f"{major}.{minor}.{patch + 1}",
-    }
+    bumps = {"major": f"{major + 1}.0.0", "minor": f"{major}.{minor + 1}.0", "patch": f"{major}.{minor}.{patch + 1}"}
     # Major 0 shifts each level down one: breaking -> minor, everything else -> patch.
     picked: list[tuple[str, str]] = []
     if breaking:
