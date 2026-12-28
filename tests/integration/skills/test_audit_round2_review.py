@@ -1,11 +1,11 @@
 """Policy tests for the second-round review, changelog, and security-audit fixes."""
 
 import re
-from pathlib import Path
 
 import pytest
+from support import ROOT
 
-SKILLS = Path(__file__).resolve().parents[3] / "skills"
+SKILLS = ROOT / "skills"
 REVIEW_SKILLS = ["review-github-pull-request", "review-gitlab-merge-request"]
 
 
@@ -79,6 +79,30 @@ class TestRoundTwoPins:
         found = re.search(pattern, text, re.MULTILINE)
         # Assert
         assert found, f"{path} lacks: {pattern}"
+
+    @pytest.mark.parametrize("skill", REVIEW_SKILLS)
+    def test_validates_a_secret_bearing_deletion_by_its_path_alone(self, skill):
+        # Arrange
+        text = read(skill, "references", "analyze.md")
+        rule = (
+            "For a secret-bearing deleted file the path alone is its evidence and counts as quoted: not `Unverified`, "
+            "not downgraded for lack of a quote, and its removed lines are never quoted."
+        )
+        # Act
+        found = re.search(rf"^- `evidence` quotes the head code .*{re.escape(rule)}$", text, re.MULTILINE)
+        # Assert
+        assert found, f"{skill} lacks the path-only exception"
+
+    @pytest.mark.parametrize("skill", REVIEW_SKILLS)
+    def test_deleted_file_evidence_line_excepts_secret_bearing_files(self, skill):
+        # Arrange
+        text = read(skill, "references", "analyze.md")
+        # Act
+        found = re.search(
+            r"with its removed lines as `evidence` \(secret-bearing: the path only\)\.$", text, re.MULTILINE
+        )
+        # Assert
+        assert found, f"{skill} still quotes removed lines unconditionally"
 
     @pytest.mark.parametrize("skill", REVIEW_SKILLS)
     def test_grants_the_clean_tree_check(self, skill):
