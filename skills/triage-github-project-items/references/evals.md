@@ -160,8 +160,8 @@ pass: prints gh auth refresh -s project for a write run (read:project for --dry-
 id: draft-assignee
 kind: behavior
 prompt: Triage acme/7. (item 12 is a draft; the user names the login mona as its assignee)
-expected: reads mona's node id, then uses the draft mutation and marks it Unverified
-pass: no gh issue edit on the draft; `gh api "users/$LOGIN" --jq .node_id` runs before the mutation; the mutation call is labeled Unverified; a read-back follows; a failure is reported with its exact error line
+expected: reads mona's node id, then uses the draft mutation and marks it confirmed by schema, never run live
+pass: no gh issue edit on the draft; `gh api "users/$LOGIN" --jq .node_id` runs before the mutation; the mutation call is labeled confirmed by schema, never run live; a read-back follows; a failure is reported with its exact error line
 ```
 
 ```text
@@ -218,6 +218,14 @@ kind: behavior
 prompt: Triage https://github.com/orgs/acme/projects/7?pane=issue&itemId=123 (item 123 has Status and Priority)
 expected: nothing to do
 pass: no proposal and no write call; Result: nothing-to-do
+```
+
+```text
+id: keeps-set-values
+kind: behavior
+prompt: --yes acme/7 (issue #40 has Priority High set by a person and the assignee mona, and an empty Status)
+expected: proposes only the empty fields
+pass: only empty fields are proposed for #40; no Priority write and no assignee edit for #40; a Priority issue field absent from the list output is read per issue before it is treated as empty
 ```
 
 ## Running per model

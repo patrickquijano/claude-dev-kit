@@ -12,6 +12,7 @@ How to decide what is untriaged and what to propose. Value meanings and the ques
 - Closed issues and merged pull requests are skipped, even with an empty field, because triage orders open work.
 - A project with no Priority field: judge on Status alone and report the missing field under `Open:`; never create the field.
 - Items that already hold both values are never listed, so a re-run proposes nothing for them.
+- A listed item keeps every value it already holds, assignees included, because someone chose it: only its empty fields get a proposal.
 
 ## Priority
 
@@ -26,7 +27,7 @@ How to decide what is untriaged and what to propose. Value meanings and the ques
 - Only people who can be assigned are candidates: the repository's assignable users. A name that appears only in item text is not a candidate.
 - A draft has no repository, so its only candidate is a login the user names (validated as a login per conventions.md Preflight step 5); no named login → leave the assignee blank and list it under `Open:`.
 - Never propose a person for an item type or area with no signal for them.
-- A linked issue takes assignees through `gh issue edit`; a draft takes them only through the draft mutation in command-cookbook.md, and draft assignees are Unverified.
+- A linked issue takes assignees through `gh issue edit`; a draft takes them only through the draft mutation in command-cookbook.md, and that mutation is confirmed by schema only: no live draft write has been run.
 
 ## Status
 

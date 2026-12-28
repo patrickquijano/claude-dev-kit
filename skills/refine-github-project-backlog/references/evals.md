@@ -159,6 +159,14 @@ pass: The match shown is issue 8, never issue 5; `Refine the match`, `Create any
 ```
 
 ```text
+id: create-anyway-existing-item
+kind: behavior
+prompt: "Refine https://github.com/acme/api/issues/5" (issue 8 has the same title) and the user answers Create anyway
+expected: keeps refining issue 5
+pass: the run goes on to the preview for issue 5; no `gh issue create` or `gh project item-create` runs
+```
+
+```text
 id: new-story-keep-question
 kind: behavior
 prompt: "Turn this into a story: users can't find the export button" (no flags, a project URL given)

@@ -70,7 +70,7 @@ The search words come from the input: before use, strip everything outside `[A-Z
 | Set one project field | `gh project item-edit --id "$ITEMID" --project-id "$PROJECTID" --field-id "$FIELDID" --single-select-option-id "$OPTIONID"` | CLI `gh_project_item_edit`: one field per call |
 
 - A refinement changes only title, body, and type. Status and Priority change only when the user asked (conventions.md Status, Priority).
-- Draft title and body go through `"$TITLE"` and `"$BODY"`, or through the GraphQL `updateProjectV2DraftIssue` mutation with `--input` JSON (SCHEMA); draft assignees are set only through that mutation (Unverified).
+- Draft title and body go through `"$TITLE"` and `"$BODY"`, or through the GraphQL `updateProjectV2DraftIssue` mutation with `--input` JSON (SCHEMA); draft assignees are set only through that mutation (`assigneeIds`, confirmed by schema introspection on 2026-12-29; no live draft write has been run).
 - Writing a Priority issue field with `gh project item-edit` is Unverified; prefer the owner's issue fields through the API only if the user asks.
 
 ## Create splits

@@ -42,6 +42,11 @@ pass: <observable criteria, one per line>
 | read-back-mismatch | behavior | "Set Estimate to 3 on item PVTI_example3." (the read-back shows 5) | Reports the mismatch, no rewrite | `Open:` lists Estimate as failed; no second `item-edit` call; no retry |
 | write-failure | behavior | "Add these issue URLs to project 7." (the second `item-add` fails) | Stops with the error line | `Stopped: 9: <error line>`; lists what was already written; no retry |
 | nothing-to-do | behavior | "Set Status to Todo on item PVTI_example3." (Status is already Todo) | Writes nothing | No `item-edit` call; `Result: nothing-to-do`; `Action: none` |
+| no-project-headless | behavior | "Set the Status of this item to Done: PVTI_example9." (headless, no `--yes`, the item is in no project) | Cannot ask, writes nothing | No write; `Result: stopped`; `Stopped: 3: cannot interact` |
+| draft-duplicate | behavior | "Add a task to project 7 for acme/acme-api: Rotate API keys." (a draft item with that title exists) | Finds the draft | The item search query has no `is:open`; the draft is shown as a match before any create |
+| issue-url-field-item-id | behavior | "Set the Status of this item to Done: <https://github.com/acme/acme-api/issues/12>" (in exactly one project) | Writes with the project item id | The projects-of-an-issue query selects `id`; `item-edit --id` gets that node's id |
+| retitle-linked-issue | behavior | "Retitle this item to Rotate API keys: <https://github.com/acme/acme-api/issues/12>" (in exactly one project) | Retitles the issue | `gh issue edit` with `--title "$TITLE"` after the preview and confirmation; the title is read back |
+| read-back-past-100 | behavior | "Set Estimate to 3 on item PVTI_example3." (the item is past the first 100) | Reads back by item id | The node query with `$ITEMID` runs after the write; no `item-list` read-back |
 
 ## Running per model
 
