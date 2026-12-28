@@ -27,7 +27,7 @@ Fetched: 2026-10-27
 
 ## Length options
 
-Asked only when the projection exceeds 200 lines; at 200 or fewer, max = 200 with no question. Weights follow `templates.md` `## Weights`.
+Asked only when the projection exceeds 200 lines; at 200 or fewer, max = 200 with no question. Offer all three lengths, even at 0 points; percent is each option's share of the points, totalling 100; the highest is Recommended. Round by largest remainder; equal remainders, and a tie for the highest, go to the option listed first in the table (here and in `## Layouts`).
 
 | Max | Criterion that adds points                                          | Points |
 | --- | ------------------------------------------------------------------- | ------ |
@@ -42,7 +42,7 @@ Label the question "Line limits are community heuristics, not measured data."
 
 ## Layouts
 
-Asked only when the projection exceeds the max. Weights follow `templates.md` `## Weights`.
+Asked only when the projection exceeds the max. Offer every allowed layout, even at 0 points; same percent rule.
 
 | Layout | Shape | Signals that add points | Points |
 | --- | --- | --- | --- |

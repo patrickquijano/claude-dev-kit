@@ -168,7 +168,14 @@ class TestCommunityFileSkills:
     @pytest.mark.parametrize(
         ("name", "globs"),
         [
-            ("update-license", ["[Ll][Ii][Cc][Ee][Nn][CcSs][Ee]*", "[Cc][Oo][Pp][Yy][Ii][Nn][Gg]*"]),
+            (
+                "update-license",
+                [
+                    "[Ll][Ii][Cc][Ee][Nn][CcSs][Ee]*",
+                    "[Uu][Nn][Ll][Ii][Cc][Ee][Nn][CcSs][Ee]*",
+                    "[Cc][Oo][Pp][Yy][Ii][Nn][Gg]*",
+                ],
+            ),
             ("update-code-of-conduct", ["[Cc][Oo][Dd][Ee]_[Oo][Ff]_[Cc][Oo][Nn][Dd][Uu][Cc][Tt]*"]),
             ("update-contributing", ["[Cc][Oo][Nn][Tt][Rr][Ii][Bb][Uu][Tt][Ii][Nn][Gg]*"]),
         ],

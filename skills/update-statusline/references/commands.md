@@ -6,7 +6,7 @@
 | `python-version` | `python3 --version` | Python 3.12+ present (the status line script needs it; preloaded) |
 | `timestamp` | `date +%Y%m%d-%H%M%S` | Backup suffix |
 | `backup` | `cp <file> <file>.bak-<timestamp>` | Back up before a change |
-| `copy-asset` | `cp ${CLAUDE_SKILL_DIR}/assets/statusline.py <target>` | Create when no status line exists |
+| `copy-asset` | `cp ${CLAUDE_SKILL_DIR}/assets/statusline.py <target>` | Create when no `statusLine` is set and `~/.claude/statusline.py` does not exist |
 | `chmod-exec` | `chmod +x <target>` | Optional, for a script run directly |
 | `smoke` | `printf '%s' '<json>' \| <runner> <script>` | Render with a sample session |
 | `smoke-plain` | `printf '%s' '<json>' \| NO_COLOR=1 <runner> <script>` | Render without color |

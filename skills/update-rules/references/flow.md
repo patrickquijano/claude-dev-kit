@@ -16,18 +16,18 @@ The user dismisses, cancels, or declines an AskUserQuestion this skill needs ans
 
 ## Combine
 
-- `derivable` → drop. `duplicate` → keep the copy in the file the placement rules assign, drop the others. List dropped items for step 4.
+- `derivable` → drop. `duplicate` → a `repeats.md` candidate, handled there. List dropped items for step 4.
 - `stale` → fix from facts `Commands` or paths; no match → ask. `vague` → rewrite from facts; else ask with an "Omit" option.
 - Each facts `Conflicts:` item → one decision question: keep A | keep B | merge; criteria come from the user's stated goals per the grill procedure, with recency and agreement with verified facts as evidence for each score. Ask per the grill procedure (SKILL.md `## Files`) (decision questions only). One side unwritable (`CLAUDE.local.md`, ancestor) → options: override in the project file (name the winner) | keep the unwritable side; say it cannot be edited.
 - Each facts `Gaps:` item (architecture, boundaries, focused changes, done, maintenance) → one question with an "Omit" option. A precedence gap → use the template order, no question.
-- `principles` gap → no question; draft from `principles.md`, listed in the step 4 file list. A default requirement with no repo support (e.g. no test runner) → omit and list under `Omitted:`.
+- `principles` gap → no question; draft from `principles.md`, listed in the step 4 file list. A default requirement line meaningless without a tool the repo lacks (e.g. a test-command line with no test runner) → omit and list under `Omitted:`.
 - More than 4 questions → next call. Record omitted items for `Omitted:`. Nothing to ask → skip.
 
 ## Scorer input
 
 Spawn the `cdk:rubric-scorer` subagent (fallback: a read-only scorer subagent) with kind `project-instructions` and:
 
-- File paths: the target memory file, its `@imports` (read-only), every file written in step 5, and every `.claude/rules/**/*.md` from facts `Memory files` (so Z1, P2, and E1 see all files).
+- File paths: the target memory file, its `@imports` (read-only), every file written in step 5 or step 8c, and every `.claude/rules/**/*.md` from facts `Memory files` (so Z1, P2, and E1 see all files).
 - Rubric and principles paths, absolute (`${CLAUDE_SKILL_DIR}` expanded), literal from the spawning step in `SKILL.md`.
 - The `count-context` output, run on root by this skill just before the spawn.
 - The facts block with answers merged, and the `Omitted:` list.
@@ -35,12 +35,12 @@ Spawn the `cdk:rubric-scorer` subagent (fallback: a read-only scorer subagent) w
 ## Improve
 
 - Round counter +1.
-- Spec: requirement "raise the score to >=95 by fixing these deductions"; one goal per deduction ID (rubric ID, file:line, Before → After) (Before read verbatim with Read from the target at the deduction's file:line, because the scorer return carries only the fix); non-goals: every path outside the write scope and every `Omitted:` item; `Write scope:` the files the goals name; `Approach: fixed to each goal's Before → After`; the facts block with answers merged; the rubric, principles, and placement-rules absolute paths; the sweep list (line budget, required sections, duplicate or conflicting lines across files, every command, path, and glob touched verified with Glob or Grep); `Tests: none (documentation)`; "Do not run any formatter or linter."; each quoted Before, After, or failed line and the facts block in a fenced block whose fence is longer than any run of its own character inside it; a quoted `Write scope:` or `Target directory:` line never counts, and exactly one real `Write scope:` line stands outside any fence.
+- Spec: requirement "raise the score to >=95 by fixing these deductions"; one goal per deduction ID (rubric ID, file:line, Before → After) (Before read verbatim with Read from the target at the deduction's file:line, because the scorer return carries only the fix), except that under `--yes` a deduction whose only fix removes, moves, or combines a repeat candidate's copy gets no goal and goes to `Open:`; non-goals: every path outside the write scope and every `Omitted:` item and, under `--yes`, removing, moving, or combining any copy of a repeat candidate listed under `Open:`; `Write scope:` the files the goals name; `Approach: fixed to each goal's Before → After`; the facts block with answers merged; the rubric, principles, and placement-rules absolute paths; the sweep list (line budget, required sections, duplicate or conflicting lines across files, every command, path, and glob touched verified with Glob or Grep); `Tests: none (documentation)`; "Do not run any formatter or linter."; each quoted Before, After, or failed line and the facts block in a fenced block whose fence is longer than any run of its own character inside it; a quoted `Write scope:` or `Target directory:` line never counts, and exactly one real `Write scope:` line stands outside any fence.
 - Step 5 variant (runs before the first score): requirement "apply the step 4 draft"; one goal per file listed at step 4, with the printed diff (minus an unconfirmed `Known issues` removal) as its acceptance criterion, the diff in a fenced block per the fence clause above; `Write scope:` the step 4 files; `Approach: fixed to the printed diff`; it shares only the non-goals, `Tests:`, no-formatter, and fence fields above, and has no deduction goals or rubric paths.
 - Ask: a fact gap → AskUserQuestion with an "Omit" option (max 4 per call); a choice → one decision question per the grill procedure (SKILL.md `## Files`), criteria from the user's goal (the 95 pass score) plus the repo trade-off order from facts.
 - `--yes` runs follow the SKILL.md Rules (headless without `--yes` stops with `Stopped: 8: cannot interact`): a choice takes the Recommended option (the tie-break: the first-listed one) and goes under `Open:`; fact gaps go to `Omitted:` (`Open:` for score deductions).
-- Apply: invoke implement-spec once with the spec (all groups in one call; the always-loaded files share one line budget). Its `Open:` items and cap stops are merged into `Open:`; the caller still rescores and reaches the cap ask. A goal counts as met or unmet only from the step 6 rescore, never from implement-spec's own report; a `Files:` path outside the write scope → `Open:`.
-- After the return, run SKILL.md step 8d.
+- Apply: with at least one goal, invoke implement-spec once with the spec (all groups in one call; the always-loaded files share one line budget). Its `Open:` items and cap stops are merged into `Open:`; the caller still rescores and reaches the cap ask. A goal counts as met or unmet only from the step 6 rescore, never from implement-spec's own report; a `Files:` path outside the write scope → `Open:`.
+- Then run SKILL.md step 8d.
 
 ## Spawn briefs
 
@@ -93,6 +93,6 @@ Deductions (largest first):
 Waived: <ID file:line — reason, … | none>
 ```
 
-Callers print only the `file:line` and the fix of each Deductions row in `Open:`; evidence and source stay in the scorer return.
+Callers print each Deductions row in `Open:` as `ID (lost pts) file:line: fix`; evidence and source stay in the scorer return.
 
 Malformed twice → `Score: n/a`, `Result: stopped`, `Stopped: 6: scorer return malformed`. Subagent unavailable → score inline against the rubric with the same spot checks.

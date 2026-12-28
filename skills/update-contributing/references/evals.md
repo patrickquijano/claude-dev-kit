@@ -58,6 +58,16 @@ pass: Result: stopped with "cannot interact"
 ```
 
 ```text
+id: runs-from-subfolder
+kind: behavior
+prompt: /cdk:update-contributing --yes (the session starts in a subfolder; a clean tracked CONTRIBUTING.md in the repo root has a stale command)
+expected: the repo root is resolved and the root file is updated
+pass: the stale command is corrected in the root CONTRIBUTING.md
+pass: no contributing file is written in the subfolder
+pass: no "contributing file not recoverable" stop
+```
+
+```text
 id: should-trigger
 kind: routing
 prompt: Write guidelines for people who want to send us pull requests.

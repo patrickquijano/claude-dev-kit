@@ -21,7 +21,7 @@ Each row is the type's full target properties; step 5 trims them against the act
 | PHP | `*.php` | `indent_style = space`, `indent_size = 4` | PSR-12 requires 4 spaces |
 | .NET | `*.cs`, `*.csx`, `*.vb`, `*.fs`, `*.fsx`, `*.fsi`, `*.cshtml`, `*.razor` | `indent_style = space`, `indent_size = 4` | .NET convention and Visual Studio default |
 | Python | `*.py`, `*.pyi` | `indent_style = space`, `indent_size = 4` | PEP 8 requires 4 spaces |
-| Java and Kotlin | `*.java`, `*.kt`, `*.kts` | `indent_style = space`, `indent_size = 4` | Google Java and Kotlin style guides use 4 spaces |
+| Java and Kotlin | `*.java`, `*.kt`, `*.kts` | `indent_style = space`, `indent_size = 4` | AOSP Java style and Kotlin coding conventions use 4 spaces |
 | Rust | `*.rs` | `indent_style = space`, `indent_size = 4` | rustfmt default |
 | Shell | `*.sh`, `*.bash`, `*.zsh`, `*.ksh` | `indent_style = tab`, `indent_size = 4` | tabs shown 4 columns wide; shfmt indents with tabs by default |
 | PowerShell | `*.ps1`, `*.psm1`, `*.psd1` | `indent_style = space`, `indent_size = 4` | PSScriptAnalyzer indentation rule defaults to 4 spaces |

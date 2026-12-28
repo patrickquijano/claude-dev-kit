@@ -17,9 +17,9 @@ Print before each question; options in alphabetical order.
 
 ## Weights
 
-- 3–6 criteria taken from the user's stated goals, never from a preferred option.
+- 3–6 criteria, never taken from a preferred option.
 - Integer weights summing to 100, fixed and printed before any option is scored.
-- No stated goals → use the default criteria in `options.md`.
+- Use the fixed criteria weights in `options.md`, including its rule for the user's stated goals.
 
 ## Anchors
 

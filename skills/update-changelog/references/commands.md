@@ -23,7 +23,7 @@
 | `unstaged-names` | `git diff --name-status` | Unstaged file changes | — |
 | `today` | `date +%F` | Today's date when the session context has none | — |
 | `format-md` | `<repo Markdown formatter command> <changelog path>` | Repo-configured formatter; permission-prompted | — |
-| `release-candidates` | `python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py candidates --latest <x.y.z or none> --types <Added,Removed,...>` | Patch, minor, major candidate versions as JSON | — |
+| `release-candidates` | `python3 ${CLAUDE_SKILL_DIR}/scripts/release_candidates.py candidates --latest <x.y.z or none> --types <Added,Removed,...[,breaking]>` | Patch, minor, major candidate versions as JSON | — |
 | `check-changelog` | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_changelog.py check --changelog <changelog path>` | Header, order, format, and link findings as JSON; exit 1 on findings | — |
 
 ## Cloud rows

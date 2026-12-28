@@ -4,7 +4,7 @@ Total 100. Pass ≥95. Scope: project `CLAUDE.md` (or `.claude/CLAUDE.md`), its 
 
 ## Scoring
 
-Type: `bin` = full or 0; `ratio` = max × (passing units ÷ total units), floor to whole points. Instruction line = list item or sentence telling Claude what to do or not do. Always-loaded = `CLAUDE.md` + its `@imports` + rules without `paths`, plus ancestor `CLAUDE.md` files, reported separately (`<project n> + <ancestor n>`).
+Type: `bin` = full or 0; `ratio` = max × (passing units ÷ total units), floor to whole points. Instruction line = list item or sentence telling Claude what to do or not do. Always-loaded = `CLAUDE.md` and `CLAUDE.local.md` + their `@imports` + rules without `paths`, plus ancestor `CLAUDE.md` files, reported separately (`<project n> + <ancestor n>`).
 
 | ID | Category | Criterion | Type | Max |
 | --- | --- | --- | --- | --- |

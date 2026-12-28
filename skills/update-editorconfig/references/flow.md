@@ -2,18 +2,19 @@
 
 ## File types (step 2)
 
-- Map each listed file to a `defaults.md` type by extension or name; count per type.
+- A type is a `defaults.md` row. Map each listed file to one by extension or name; count per type.
 - No catalog entry, or an extensionless script (EditorConfig matches names, not shebangs) → `uncovered`; the `[*]` base applies.
 
 ## Existing config (step 3)
 
-- A type is configured when a section glob without a path separator matches its extensions or names (`[*.{js,ts}]` matches `.ts`).
+- A pattern is configured when a section glob without a path separator matches its extension or name (`[*.{js,ts}]` matches `.ts`).
+- A section glob lists only the row patterns that match a step 2 file; judge `configured` per pattern, not per row.
 - Catch-all (`[*]`, `[**]`) and path-scoped globs (`[src/**.php]`) do not count.
 - Note nested `.editorconfig` files (they override the root for their directory).
 
 ## Choose per type (step 5)
 
-- Base = the actual `[*]` after step 4. For each unconfigured detected type keep only the `defaults.md` properties whose value differs from the base; no differing property → no section.
+- Base = the actual `[*]` after step 4. For each type's unconfigured detected patterns keep only the `defaults.md` properties whose value differs from the base; no differing property → no section.
 - Group types with identical remaining properties.
 
 ## Write (step 6)

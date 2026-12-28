@@ -152,7 +152,7 @@ Gaps: <topic, ... | none>
 
 A required input missing → `Question: <what is needed and why>` instead.
 
-Size cap: at most 150 lines; a list over 30 entries keeps the first 30 and ends with `+<n> more`, because the caller needs conclusions, not a file dump. The `Instructions:` and `Tracked but ignored:` lists stay full, because the caller audits every entry and a cut entry is never checked; for kind `readme`, `Components:`, `Commands:`, and `Stale:` stay full for the same reason.
+Size cap: at most 150 lines; a list over 30 entries keeps the first 30 and ends with `+<n> more`, because the caller needs conclusions, not a file dump. The `Instructions:` and `Tracked but ignored:` lists stay full, because the caller audits every entry and a cut entry is never checked; for kind `readme`, `Components:`, `Commands:`, and `Stale:` stay full for the same reason. For kind `gitignore`, `Candidates:` stays full, because a dropped candidate, possibly an untracked secret, is never shown, written, or skipped with a reason.
 
 Filled Return (`gitignore`):
 

@@ -23,16 +23,16 @@ Research brief (`cdk:topic-researcher`):
 
 ## Questions
 
-Each is one decision question with the grill table. Fixed criteria weights (sum 100): fit for the repo's size and ecosystems 30, review load (fewer PRs) 25, update freshness 20, supply-chain safety 15, official guidance 10.
+Each is one decision question with the grill table. Fixed criteria weights (sum 100): fit for the repo's size and ecosystems 30, review load (fewer PRs) 25, update freshness 20, supply-chain safety 15, official guidance 10. The user's stated goals replace these only when they name different goals.
 
-| Question              | Candidates (all listed in the table; the top 3 plus Skip are offered)             |
+| Question              | Candidates (all listed in the table; the top 3 plus Skip are offered; see below)  |
 | --------------------- | --------------------------------------------------------------------------------- |
 | Schedule interval     | daily, weekly, monthly, quarterly (only values the reference lists)               |
 | Grouping strategy     | none, one group per ecosystem, minor and patch grouped, security updates separate |
 | Cooldown              | none, default days only, per semver level (only keys the reference lists)         |
 | Commit-message prefix | repo commitlint style, none                                                       |
 
-Skip keeps the existing value, or omits the key on a new file.
+Skip keeps the existing value, or omits the key on a new entry; the schedule question offers no Skip on a new entry, because `schedule.interval` is required. It then offers the top 4 values instead.
 
 ## Defaults
 

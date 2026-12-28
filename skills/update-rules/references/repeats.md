@@ -10,7 +10,7 @@ Count an instruction as repeated when the same meaning appears in the input text
 
 - 2 or more occurrences → a rule candidate: a standing instruction that belongs in `CLAUDE.md` or a rule file.
 - 3 or more occurrences → also a skill candidate: a repeated multi-step workflow that runs as one job.
-- An instruction already placed once in the right file is not a candidate; the repeat is the copies, not the rule.
+- An instruction that occurs only once, already in the right file, is not a candidate; the repeat is the copies, not the rule.
 
 ## Ask
 

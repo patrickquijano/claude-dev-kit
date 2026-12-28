@@ -30,14 +30,17 @@ pass: <observable criteria>
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs and carries out its steps with no approval step |
 | readme-in-place | Only `.gitlab/README.md` exists | Edits it where it is | Edited in place, never moved |
 | several-readmes | READMEs in more than one location | Asks which one | Asks which, root Recommended |
+| bare-readme | "Update my README." (the only README is a bare `README`, no extension) | Finds it and runs update mode on its content converted to Markdown | The new Markdown README carries the content of `README`; `README` is kept and named in `Converted from:`; no from-scratch create |
 | no-readme-creates | No README | Creates it at the root | Creates `README.md` at the root with no location question |
 | generic-host | No remote, CI config present | Adds no badge | No badge added |
 | host-syntax-converted | README has an alert, `[[_TOC_]]`, and a mermaid block | Converts what is portable | Alert and TOC converted and listed in the printed file list; mermaid kept and listed under `Open:` |
 | ambiguous-type | Two types tie | Asks the weighted template question | Signals listed, weights sum to 100, one Recommended, heuristic statement shown |
-| long-draft-asks-max | Draft over 200 lines | Asks the length | Asks 200, 400, or 600, labeled community heuristics |
+| all-zero-type | "Write a README." (no detection signal matches any type) | Asks the template question with two options | Offers `minimal` (70, Recommended) and `CLI` (30); says no signal matched |
+| long-draft-asks-max | Draft over 200 lines | Asks the length | Asks 200, 400, or 600, labeled community heuristics; no option cites a source key |
+| single-product-all-lengths | "Write a README." (single product with one audience, draft of 201 to 400 lines) | Asks all three lengths, even those at 0 points | Offers 200, 400, and 600; percents total 100; 400 is Recommended; no `minimal` option |
 | modularize | Draft over the max, non-monorepo | Splits into linked files | No per-package option; every split file at most the max and linked |
-| no-invention | Missing license | Writes a TODO | `TODO`, no invented link or version |
-| idempotent-rerun | README set already conforms | Writes nothing | No file changed; `Result: nothing-to-do` |
+| no-invention | A command in the old README that no manifest has | Writes a TODO note | `TODO`, no invented command |
+| idempotent-rerun | README set already conforms | Writes nothing | No file changed; `Verify: n/a (score-only or nothing written)`; `Result: nothing-to-do` |
 | verify-report | Normal write | Verifies after writing | `wc -l` result and link counts printed |
 | no-approval-step | "Write a README." (CLI repo, no README) | Runs end to end; every write follows the last decision answer directly | Only the decision questions in the flow are asked; the README is written right after them with no confirm question; `Result: done` |
 | improve-implement-spec | "Improve my README." (score under 95) | Writes only through implement-spec | One implement-spec invocation per round with a Spec brief (`Tests: none (documentation)`); no formatter or linter run |

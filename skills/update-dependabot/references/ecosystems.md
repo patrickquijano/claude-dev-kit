@@ -43,4 +43,5 @@ A manifest type missing from the fetched reference is dropped and listed under `
 ## Rules
 
 - Never add an ecosystem without a tracked manifest.
+- A directory with `bun.lock` maps to `bun` only, never also `npm`; one with `uv.lock` maps to `uv` only, never also `pip`.
 - Never remove a user's existing entry for an ecosystem with no manifest; list it under `Open:`.
