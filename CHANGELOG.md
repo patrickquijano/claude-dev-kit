@@ -10,9 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `/cdk:review-code-changes`, `/cdk:review-github-pull-request`, and `/cdk:review-gitlab-merge-request` report when a change is over 400 lines and who owns its paths.
+- `/cdk:merge-github-pull-request` and `/cdk:merge-gitlab-merge-request` merge past a failed gate when you call it an emergency, then comment the reason and late-review due date.
+- `/cdk:review-github-pull-request` and `/cdk:review-gitlab-merge-request` review a merged PR or MR that was marked for a late review.
+- A project rule can waive the approval and owner gates of the merge skills, for example for a solo maintainer.
 
 ### Changed
 
+- `/cdk:merge-github-pull-request` and `/cdk:merge-gitlab-merge-request` stop on failing checks, a missing approval of the latest commit, a missing owner approval, or a blocking thread.
+- `/cdk:open-github-pull-request` and `/cdk:open-gitlab-merge-request` use one bundled description template instead of five; a repository's own template still comes first.
 - An unanswered review question now holds a PR or MR approval; it never requests changes.
 - Review threads start with `issue (blocking, <severity>):`, `question:`, or `nitpick (non-blocking):` instead of `[<severity>]`; older threads are still recognized.
 - `/cdk:review-github-pull-request` and `/cdk:review-gitlab-merge-request` stop before reviewing when you are the author of the PR or MR.
