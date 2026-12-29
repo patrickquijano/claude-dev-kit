@@ -40,8 +40,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the read-only GitLab API wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/glab_get.py`.
 - For the term map, remote parsing, the MCP host check, and the 403/404 fix, see `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`.
-- For template selection, filling, the update merge, and the type map, see `${CLAUDE_SKILL_DIR}/references/body.md`.
-- For the fallback templates, read the one the type map names at step 6: `${CLAUDE_SKILL_DIR}/assets/templates/default.md`, `${CLAUDE_SKILL_DIR}/assets/templates/feature.md`, `${CLAUDE_SKILL_DIR}/assets/templates/bugfix.md`, `${CLAUDE_SKILL_DIR}/assets/templates/refactor.md`, `${CLAUDE_SKILL_DIR}/assets/templates/hotfix.md`.
+- For template selection, filling, and the update merge, see `${CLAUDE_SKILL_DIR}/references/body.md`.
+- For the fallback template, read at step 6 when the repo has none: `${CLAUDE_SKILL_DIR}/assets/templates/default.md`.
 - For the title check (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/check_title.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 
@@ -51,7 +51,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 MR: !<iid> <url> | not created
 Action: created | updated | none
 Title: <title>
-Template: <repo path | bundled:<name>>
+Template: <repo path | bundled:default>
 Tool: mcp | glab | mcp+glab
 Pushed: yes | no | n/a
 Warnings: <item: reason> | none

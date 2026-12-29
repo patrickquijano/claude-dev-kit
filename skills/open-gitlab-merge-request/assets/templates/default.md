@@ -1,21 +1,22 @@
-## Summary
+## What and why
 
-<!-- What this MR does and why, in 1–3 sentences. -->
+<!-- What this change does and why it is needed. -->
 
-## Changes
+## Ticket
 
-<!-- Bullet list of the main changes. -->
+<!-- Closes #123, a ticket URL, or N/A. -->
 
-## Related issues
+## How to test
 
-<!-- Closes #123, or N/A. -->
+<!-- The commands or steps, and the result to expect. -->
 
-## Testing
+## Risk and rollback
 
-<!-- How it was verified: commands run, cases covered, or N/A. -->
+<!-- What can break, and how to undo the change safely. -->
 
-## Checklist
+## Author checklist
 
-- [ ] Tests added or updated for changed behavior
-- [ ] Documentation updated where needed
-- [ ] No secrets or credentials committed
+- [ ] I reviewed my own diff
+- [ ] Tests are added or updated
+- [ ] Documentation is updated
+- [ ] Sensitive paths touched: none / list them
