@@ -149,12 +149,13 @@ class TestAddressSkillsDelegateFixesToImplementSpec:
             r"it never fixes nits unless `--nits-only`", text
         )
         gate = (
-            re.search(r"`\[critical\]`, `\[major\]`, `\[minor\]`: gating", triage)
-            and re.search(r"`\[nit\]`: optional and never gating", triage)
+            re.search(r"`critical`, `major`, `minor`: gating", triage)
+            and re.search(r"`nit`: optional and never gating", triage)
             and re.search(r"`minor` \(blocking\): real issue with limited impact\.", text)
             and (
-                "Only `critical`, `major`, and `minor` block, in every skill and every round; `nit` and `question` are"
-                " posted or listed but never block, and are fixed once after approval where the skill says so."
+                "Only `critical`, `major`, and `minor` request changes, in every skill and every round. A `question`"
+                " thread on a PR or MR holds the approval until it is answered; a local review lists its questions"
+                " instead. `nit` never blocks."
             )
             in text
             and not re.search(r"before approval", text)
@@ -173,7 +174,7 @@ class TestAddressSkillsDelegateFixesToImplementSpec:
         # Act
         hint = re.search(r"^argument-hint:.*\[--nits-only\]", text, re.MULTILINE)
         rule = re.search(
-            r"^- `--nits-only`: fixes only `\[nit\]` and fix-bearing `\[question\]` items and asks no question; it"
+            r"^- `--nits-only`: fixes only `nit` and fix-bearing `question` items and asks no question; it"
             r" skips gating items \(`critical`, `major`, `minor`\)[^\n]*works with `--yes`\.",
             text,
             re.MULTILINE,
@@ -208,7 +209,7 @@ class TestAddressSkillsDelegateFixesToImplementSpec:
         # Arrange
         triage = section(flow_of(skill), "Triage")
         # Act
-        prefixes = all(p in triage for p in ["[critical]", "[major]", "[minor]", "[nit]", "[question]"])
+        prefixes = all(p in triage for p in ["`critical`", "`major`", "`minor`", "`nit`", "`question`"])
         inferred = re.search(r"legacy label[^\n]*`blocker`[^\n]*`suggestion`[^\n]*`nitpick`", triage) and re.search(
             r"inferred", triage
         )

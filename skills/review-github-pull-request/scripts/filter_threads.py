@@ -19,9 +19,14 @@ from typing import Any, NoReturn
 
 LABEL = "filter-threads"
 PAGE = 100
-# Gating severities: an own thread of one of these is judged; nit and question threads are only listed as nongating.
+# Gating severities: an own thread of one of these is judged. A question is judged once answered; a nit never is.
 GATING = frozenset({"critical", "major", "minor"})
-SEVERITY = re.compile(r"\s*\[(critical|major|minor|nit|question)\]")
+# A comment label (`issue (blocking, major):`, `question:`, `nitpick (non-blocking):`) or the older `[major]` prefix.
+SEVERITY = re.compile(
+    r"\s*(?:\[(critical|major|minor|nit|question)\]"
+    r"|issue \(blocking, (critical|major|minor)\):"
+    r"|(question|nitpick)(?: \((?:non-)?blocking\))?:)"
+)
 
 
 def _dig(value: Any, *keys: str) -> Any:
@@ -41,7 +46,8 @@ def _first(*values: Any) -> Any:
 def parse_severity(body: Any) -> str | None:
     """The severity a comment body starts with, or None when it has no valid prefix."""
     match = SEVERITY.match("" if body is None else str(body))
-    return match.group(1) if match else None
+    severity = match.group(match.lastindex) if match and match.lastindex else None
+    return "nit" if severity == "nitpick" else severity
 
 
 def _read_file(path: str) -> str:
@@ -123,10 +129,12 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
 
     A resolved own gating thread is judged unless `self` resolved it. An open one is judged when the PR author spoke
     last (unless `self` is the PR author), the comment predates the head, it is outdated, or `self` answered an author
-    reply. A thread of an unknown shape raises ValueError.
+    reply. An open question is also judged once it has any reply, else it is unanswered; a resolved one is closed. A
+    thread of an unknown shape raises ValueError.
     """
     judged: list[dict[str, Any]] = []
     unjudged: list[Any] = []
+    unanswered: list[Any] = []
     unresolvable: list[Any] = []
     nongating: list[Any] = []
     ignored = 0
@@ -144,7 +152,7 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
             if not resolved:
                 ignored += 1
             continue
-        if severity not in GATING:
+        if severity == "nit" or (severity == "question" and resolved):
             if not resolved:
                 nongating.append(t.get("id"))
             continue
@@ -161,12 +169,13 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
         is_judged = (
             resolved
             or author_last
+            or (severity == "question" and len(comments) > 1)
             or bool(t.get("isOutdated"))
             or _first(_dig(last, "originalCommit", "oid"), head) != head
             or (_same(last_login, self_login) and author_replied_before)
         )
         if not is_judged:
-            unjudged.append(t.get("id"))
+            (unanswered if severity == "question" else unjudged).append(t.get("id"))
             continue
         judged.append(
             {
@@ -180,6 +189,7 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
     return {
         "judged": judged,
         "unjudged": unjudged,
+        "unanswered": unanswered,
         "unresolvable": unresolvable,
         "nongating": nongating,
         "ignored": ignored,

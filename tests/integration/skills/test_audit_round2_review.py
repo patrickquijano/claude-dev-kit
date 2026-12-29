@@ -47,25 +47,9 @@ PINS = {
         "audit-code-security/SKILL.md",
         r"Ask once, showing each confirmed finding outside CI and hook files with its `file:line`, `fix`, and ",
     ),
-    "github-fix-step-takes-older-threads": (
-        "review-github-pull-request/SKILL.md",
-        r"take the ids of those posted in step 8, plus each older one judged Open and not disputed, or unjudged ",
-    ),
-    "gitlab-fix-step-takes-older-discussions": (
-        "review-gitlab-merge-request/SKILL.md",
-        r"take the ids of those posted in step 8, plus each older one judged Open and not disputed, or unjudged ",
-    ),
     "gitlab-open-pages-start-at-one": (
         "open-gitlab-merge-request/references/commands.md",
         r"`<page>` starts at 1; repeat with the next one while a page returns 100 paths\.",
-    ),
-    "github-status-row": (
-        "review-github-pull-request/references/commands.md",
-        r"^\| `status` \| `git status --porcelain` \| Clean-tree check; empty = clean \| — \|$",
-    ),
-    "gitlab-status-row": (
-        "review-gitlab-merge-request/references/commands.md",
-        r"^\| `status` \| — \| `git status --porcelain` \| Clean-tree check; empty = clean \|$",
     ),
 }
 
@@ -105,19 +89,10 @@ class TestRoundTwoPins:
         assert found, f"{skill} still quotes removed lines unconditionally"
 
     @pytest.mark.parametrize("skill", REVIEW_SKILLS)
-    def test_grants_the_clean_tree_check(self, skill):
+    def test_grants_no_checkout_command_because_the_review_never_fixes(self, skill):
         # Arrange
         text = read(skill, "SKILL.md")
         # Act
         found = re.search(r"^allowed-tools: .*Bash\(git status --porcelain\)", text, re.MULTILINE)
         # Assert
-        assert found
-
-    @pytest.mark.parametrize("skill", REVIEW_SKILLS)
-    def test_fix_step_names_the_status_row(self, skill):
-        # Arrange
-        text = read(skill, "SKILL.md")
-        # Act
-        found = re.search(r"^ +- 8g\. .*, clean tree per `status`, head not protected\) → invoke ", text, re.MULTILINE)
-        # Assert
-        assert found
+        assert found is None

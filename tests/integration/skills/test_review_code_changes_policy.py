@@ -393,3 +393,21 @@ class TestSecretNamesAndGoneFiles:
         # Assert
         assert inline, "gone-file inline judge rule missing"
         assert stale is False
+
+    def test_never_touches_a_pr_or_mr(self):
+        # Arrange
+        text = skill_md("review-code-changes")
+        # Act
+        rule = found(
+            r"^- Local only \(safety stop, `--yes` never skips it\): this skill never reads, reviews, opens, updates, "
+            r"comments on, approves, or merges a PR or MR, and never invokes a skill that does\..*"
+            r"`Stopped: 1: PR or MR request`",
+            text,
+            re.MULTILINE,
+        )
+        invoked = found(r"Invoke the `cdk:(review-git|open-git|merge-git|address-git)", text)
+        granted = found(r"^allowed-tools: .*(gh |glab |mcp__)", text, re.MULTILINE)
+        # Assert
+        assert rule, "local-only rule missing"
+        assert invoked is False
+        assert granted is False

@@ -110,8 +110,6 @@ CARRY_UP_SITES = [
     ("address-github-pull-request-review/references/flow.md", 1),
     ("address-gitlab-merge-request-review/references/flow.md", 1),
     ("review-code-changes/SKILL.md", 2),
-    ("review-github-pull-request/SKILL.md", 2),
-    ("review-gitlab-merge-request/SKILL.md", 2),
     ("commit-changes/SKILL.md", 1),
     ("update-license/SKILL.md", 1),
     ("update-contributing/SKILL.md", 1),

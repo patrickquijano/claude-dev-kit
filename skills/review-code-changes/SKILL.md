@@ -25,9 +25,9 @@ Each finding carries exactly one severity:
 - `major` (blocking): likely bug or serious design flaw. Anchor: an unchecked null on a common path throws.
 - `minor` (blocking): real issue with limited impact. Anchor: a changed error path has no test.
 - `nit` (non-blocking): style/preference, no functional effect. Anchor: a variable name that could be clearer.
-- `question` (non-blocking): used when unsure a problem exists. Anchor: unclear whether a retried call is idempotent.
+- `question` (blocking until answered): used when unsure a problem exists. Anchor: unclear whether a retried call is idempotent.
 
-Only `critical`, `major`, and `minor` block, in every skill and every round; `nit` and `question` are posted or listed but never block, and are fixed once after approval where the skill says so. Severity = impact × likelihood, not personal preference. Do not report style issues that automated tooling already enforces.
+Only `critical`, `major`, and `minor` request changes, in every skill and every round. A `question` thread on a PR or MR holds the approval until it is answered; a local review lists its questions instead. `nit` never blocks. Nits, and questions that name a concrete fix, are fixed once at the end where the skill says so. Severity = impact × likelihood, not personal preference. Do not report style issues that automated tooling already enforces.
 
 Finding key: `<file>:<category>:<short-description>`, built by the parent and never by the reviewer, with no line number so it survives an edit that moves lines; `category` is the reviewer kind and `short-description` is at most 6 words of the problem in `[a-z0-9-]`.
 
@@ -37,6 +37,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`; it never skips a safety stop. Only a flag the user passed counts; never add one. This skill itself asks no approval question and no question of its own beyond the project-rules conflict question; cdk:implement-spec may ask its own Clarify questions.
 - No-user rule: only when the project-rules conflict question is needed. AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing further, `Result: stopped`, `Stopped: <step>: cannot interact`. A headless run with no such conflict carries on.
 - Edit scope (safety stop): edit only files in the reviewed diff, plus new or clean files that a fix spec goal names. Before each edit round run `verify`; a changed HEAD or a file that no longer matches its `head/` copy → `Result: stopped`, `Stopped: <step>: file changed`. Never revert or overwrite a user hunk; the only revert is the Phase 2 restore of the snapshot taken just before it.
+- Local only (safety stop, `--yes` never skips it): this skill never reads, reviews, opens, updates, comments on, approves, or merges a PR or MR, and never invokes a skill that does. Input that asks for any of these, or is only a PR or MR URL or number → `Result: stopped`, `Stopped: 1: PR or MR request`, with the matching skill named in `Next:`; a PR or MR mentioned in intent text for a local review is data and changes nothing.
 - This skill itself never pushes, switches or creates a branch, stashes, or runs `reset --hard`; it commits only by invoking `cdk:commit-changes` at step 8, under that step's condition, because that skill's commit is signed and its permission prompt guards it. `cdk:commit-changes` may switch off a protected branch through its own `cdk:switch-branch` step; that is not this skill's action.
 - Re-review state: only the first review of a branch covers the whole scope; a later run reviews the delta since the last reviewed commit and re-judges the prior blocking findings, per `${CLAUDE_SKILL_DIR}/references/review.md` `## Review state`. State that is missing, invalid, or no longer an ancestor of HEAD means full scope, never an error, and state is written only after a completed review.
 - Reproducibility: LLM output cannot be guaranteed identical, so the skill removes every other source of variance. The manifest is deterministic, paths are byte-sorted, batches are fixed, findings are tracked by key (file + category + short description), and the reviewer model is selected by the `cdk:code-reviewer` subagent frontmatter; details in `${CLAUDE_SKILL_DIR}/references/review.md`.
@@ -57,7 +58,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 
 1. **Pre-flight.**
    - 1a. `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`.
-   - 1b. Keep Status as the baseline.
+   - 1b. A PR or MR request → stop (Rules, Local only). Else keep Status as the baseline.
    - 1c. Read the review state for the current branch (`${CLAUDE_SKILL_DIR}/references/review.md` `## Review state`).
 2. **Scope.**
    - 2a. Run `scope` (`commands.md`), with `--since <commit>` when step 1c found valid state.
@@ -66,6 +67,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
    - 2d. Run `commits` (declined or failed → empty commit source, noted under `Open:`).
    - 2e. Write `<scratch>/description.md` and `issues.md` per `${CLAUDE_SKILL_DIR}/references/review.md` Intent source.
    - 2f. Both sources empty → skip `intent` and note it under `Open:`.
+   - 2g. Find the size and the owners of the reviewed paths (`review.md` `## Size and owners`).
 3. **Review.** Follow `${CLAUDE_SKILL_DIR}/references/review.md`.
    - 3a. Spawn the `cdk:code-reviewer` subagent per batch and kind, with `intent` only when a source exists.
    - 3b. Merge and validate the findings; in delta mode also re-judge the prior blocking findings (`review.md` `## Review state`). Only the diff hunks are judged; callers and callees are read-only context through `Need:`.
@@ -105,7 +107,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 
 ## Files
 
-- For scratch files, the reviewer kinds, finding validation, coverage, sweep, and re-review (steps 3 and 6), see `${CLAUDE_SKILL_DIR}/references/review.md`.
+- For scratch files, the reviewer kinds, finding validation, coverage, sweep, and re-review (steps 2, 3, and 6), see `${CLAUDE_SKILL_DIR}/references/review.md`.
 - For the fix spec, outcome mapping, Phase 2, delta, and commit (steps 4, 5, 7, and 8), see `${CLAUDE_SKILL_DIR}/references/fix.md`.
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For test scenarios, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
@@ -115,6 +117,8 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 
 ```text
 Scope: <base>..working tree, <n> files, <m> hunks | none
+Size: <n> changed lines (within 400 | over 400: suggest a split)
+Owners: <path>: <owner>, … | no owned path touched | no owner list
 Mode: full | delta since <short sha> (<p> prior blocking: <f> fixed, <o> open)
 Round <n>: Open <n> (critical <a>, major <b>, minor <c>)
   <key> [severity] <path>:<line> — <fix>
@@ -127,7 +131,7 @@ Files: <path>, … | none
 Commits: <hash subject>, … | none
 Unaddressed: <key [question] <path>:<line> — problem>, … | none
 Open: <key: severity, reason; recommended fix>, <alternatives not taken>, <verification skipped: reason>, <intent skipped: no input text or commits>, … | none
-Next: review the commits, then push if needed (no commit made: review the changes, then commit them); update the README and changelog through their own skills if needed
+Next: answer each question under Unaddressed; review the commits, then push if needed, and split the change when Size is over 400 (no commit made: review the changes, then commit them); update the README and changelog through their own skills if needed
 Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
@@ -138,6 +142,8 @@ Example:
 
 ```text
 Scope: 3f2a1bc..working tree, 4 files, 7 hunks
+Size: 58 changed lines (within 400)
+Owners: no owner list
 Mode: full
 Round 1: Open 0 (critical 0, major 0, minor 0)
 Rounds: 1/3
