@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `cdk:change-verifier` and `cdk:conflict-analyzer` run at `high` effort instead of `medium`, still on Sonnet.
+
 ## [0.18.0] - 2026-12-29
 
 ### Changed
@@ -18,7 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/cdk:audit-subagent` accepts `model: inherit` without an `effort`, and fails `model: inherit` with one.
 - `/cdk:build-subagent` rejects a Haiku model with `xhigh` or `max` effort, and no longer warns when both fields are left out.
 - `cdk:security-reviewer` runs on Opus instead of Sonnet, still at `high` effort.
-- `cdk:change-verifier` and `cdk:conflict-analyzer` run at `high` effort instead of `medium`, still on Sonnet.
 
 ### Fixed
 
