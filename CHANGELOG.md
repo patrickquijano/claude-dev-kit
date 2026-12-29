@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.4] - 2026-12-29
+
+### Added
+
+- `/cdk:record-open-items` saves a run's `Open:` items as an unticked checklist under `.claude/open/`, skipping items already saved there.
+
+### Changed
+
+- Skills that end with `Open:` items now write them to a checklist file under `.claude/open/` as their last step.
+- The `.claude/open/` folder ignores itself in git, so saved checklists are not committed.
+- In a nested run only the outermost skill saves, and it lists the `Open:` items of the skills it calls.
+- `--dry-run` runs save no open items.
+- `/cdk:address-open-items` also works through saved, unticked items when you pass no items or report path.
+- `/cdk:address-open-items` ticks saved items it fixes or finds already resolved, and deletes a checklist once all are ticked.
+- `/cdk:address-open-items` skips saved checklists that git tracks and lists their paths under `Open:`.
+- `/cdk:address-open-items` now needs Python 3.12 or newer.
+
 ## [0.17.3] - 2026-12-29
 
 ### Added
@@ -1169,7 +1186,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.3...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.4...HEAD
+[0.17.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.3...v0.17.4
 [0.17.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.0...v0.17.1
