@@ -126,6 +126,20 @@ class TestAlignment:
         assert '"printWidth"' not in text
         assert '"proseWrap"' not in text
 
+    @pytest.mark.parametrize("skill", SETUPS)
+    def test_a_binary_on_this_machine_never_outranks_the_repo(self, skill):
+        # Arrange / Act
+        text = read(skill, "references", "configs.md")
+        # Assert
+        assert "belongs to the machine, not the repo: it fills a role only when it is the role's first" in text
+        assert "no config or manifest in the repo names another one" in text
+
+    def test_the_yamlfmt_config_stays_within_a_line_length_limit(self):
+        # Arrange / Act
+        rules = section(read("setup-formatters", "references", "configs.md"), "YAML alignment")
+        # Assert
+        assert "puts each `formatter` key on its own line" in rules
+
     def test_both_skills_name_the_same_hand_over_writes(self):
         # Arrange
         flows = [read(skill, "references", "flow.md") for skill in SETUPS]
