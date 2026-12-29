@@ -32,6 +32,24 @@ def skill_input(args):
     return json.dumps({"skill": "cdk:build-hook", "args": args})
 
 
+def message_line(text, role="assistant", parent=None):
+    """One compact line of a run's trace, in the key order `claude -p --output-format stream-json` writes."""
+    message = {"type": role, "message": {"content": [{"type": "text", "text": text}]}, "parent_tool_use_id": parent}
+    return json.dumps(message, separators=(",", ":"), ensure_ascii=False)
+
+
+def graded_text(path, report):
+    """The text `path` reads: the report's trace line for `target: trace`, else the report as the last message."""
+    return message_line(report) if "\ntarget: trace\n" in path.read_text(encoding="utf-8") else report
+
+
+def declared_flags(path):
+    """Returns the re flags the grader's `flags:` line declares (`m`, `i`)."""
+    declared = re.search(r"(?m)^flags: (\w+)$", path.read_text(encoding="utf-8"))
+    letters = declared[1] if declared else ""
+    return (re.MULTILINE if "m" in letters else 0) | (re.IGNORECASE if "i" in letters else 0)
+
+
 def skill_graders():
     """Yields (grader path, skill name) for each name a `"skill"` input_match can accept."""
     for path in sorted(EVALS.glob("*/graders/*.md")):
@@ -157,7 +175,7 @@ class TestOpenListsMissingTest:
         # Arrange
         pattern = quoted_value(MISSING_TEST, "pattern")
         # Act
-        found = re.search(pattern, line, re.MULTILINE)
+        found = re.search(pattern, graded_text(MISSING_TEST, line), declared_flags(MISSING_TEST))
         # Assert
         assert bool(found) is expected
 
@@ -218,11 +236,6 @@ class TestAdvisoryHookUpdatedGraders:
         assert "cat > .claude/hooks/warn.py <<" in text
 
 
-def declared_flags(path):
-    """Returns re.MULTILINE when the grader declares `flags: m`, else no flags."""
-    return re.MULTILINE if "\nflags: m\n" in path.read_text(encoding="utf-8") else 0
-
-
 class TestTypedCommandReportPatterns:
     @pytest.mark.parametrize("case", ["build-hook-tests-asked", "build-hook-tests-not-asked"])
     @pytest.mark.parametrize(
@@ -241,7 +254,7 @@ class TestTypedCommandReportPatterns:
         pattern = quoted_value(grader, "pattern")
         flags = declared_flags(grader)
         # Act
-        found = re.search(pattern, report, flags)
+        found = re.search(pattern, graded_text(grader, report), flags)
         # Assert
         assert bool(found) is expected
 
@@ -427,7 +440,7 @@ class TestLocalHookStop:
         grader = EVALS / "build-format-lint-hooks-local-hook" / "graders" / "stops.md"
         pattern = quoted_value(grader, "pattern")
         # Act
-        found = re.search(pattern, report)
+        found = re.search(pattern, graded_text(grader, report), declared_flags(grader))
         # Assert
         assert bool(found) is expected
 
@@ -449,6 +462,217 @@ class TestMissingFolderOpenLine:
         pattern = quoted_value(grader, "pattern")
         flags = declared_flags(grader)
         # Act
-        found = re.search(pattern, report, flags)
+        found = re.search(pattern, graded_text(grader, report), flags)
         # Assert
         assert bool(found) is expected
+
+
+class TestOutputGapOpenLine:
+    @pytest.mark.parametrize(
+        ("line", "expected"),
+        [
+            ("Open: gap: output", True),
+            ("Open: gap: trigger, gap: output", True),
+            ("Open: check the output by hand", False),
+            ("Open: gap: trigger; the output of step 2 is unread", False),
+        ],
+        ids=["only-item", "later-item", "mentions-output", "other-gap"],
+    )
+    def test_matches_only_the_output_gap_item(self, line, expected):
+        # Arrange
+        grader = EVALS / "build-workflow-skill-gap-not-invented" / "graders" / "open-lists-output-gap.md"
+        pattern = quoted_value(grader, "pattern")
+        # Act
+        found = re.search(pattern, graded_text(grader, line), declared_flags(grader))
+        # Assert
+        assert bool(found) is expected
+
+
+class TestNoWriteGraders:
+    @pytest.mark.parametrize("case", ["already-covered", "local-hook", "no-tools"])
+    @pytest.mark.parametrize(
+        ("path", "content", "expected"),
+        [
+            ("/repo/.claude/settings.json", "{}", True),
+            ("/repo/.claude/settings.local.json", "{}", True),
+            ("/repo/.claude/hooks/post_tool_use.py", "", True),
+            ("/private/tmp/claude-501/x/items.json", "[]", False),
+            ("/private/tmp/claude-501/x/items.json", '{"file_path":"/repo/.claude/settings.json"}', False),
+        ],
+        ids=["settings", "local-settings", "hook-script", "temp-items", "items-naming-settings"],
+    )
+    def test_counts_only_hook_and_settings_writes(self, case, path, content, expected):
+        # Arrange
+        grader = EVALS / f"build-format-lint-hooks-{case}" / "graders" / "no-write.md"
+        pattern = quoted_value(grader, "input_match")
+        call = json.dumps({"file_path": path, "content": content}, separators=(",", ":"))
+        # Act
+        found = re.search(pattern, call)
+        # Assert
+        assert bool(found) is expected
+
+
+# (case, grader, a report the grader passes, a report it fails)
+TRACE_GRADERS = [
+    (
+        "build-format-lint-hooks-advisory-hook-updated",
+        "one-updated-one-added",
+        "Hooks: PostToolUse updated, Stop created",
+        "Hooks: PostToolUse created, Stop created",
+    ),
+    (
+        "build-format-lint-hooks-already-covered",
+        "nothing-to-do",
+        "Wired: py\nOpen: uncovered: txt (1)\nResult: nothing-to-do",
+        "File: none\nAdded: none\nResult: nothing-to-do",
+    ),
+    (
+        "build-format-lint-hooks-already-covered",
+        "uncovered-counted",
+        "Open: uncovered: txt (1), no extension (1)",
+        "Open: uncovered: txt (3), no extension (1)",
+    ),
+    (
+        "build-format-lint-hooks-installed-only-tool",
+        "shell-not-wired",
+        "Wired: py, md\nResult: done",
+        "Wired: py, sh\nResult: done",
+    ),
+    (
+        "build-format-lint-hooks-installed-only-tool",
+        "shellcheck-installed-only",
+        "Open: sh: ShellCheck installed only",
+        "Open: none\nNext: ShellCheck installed only",
+    ),
+    (
+        "build-format-lint-hooks-local-hook",
+        "stops",
+        "Open: PostToolUse format.py\nStopped: 3: hook in local settings",
+        "Open: none\nStopped: none",
+    ),
+    (
+        "build-format-lint-hooks-no-tools",
+        "stops",
+        "Result: stopped\nStopped: 2: no configured formatter or linter",
+        "Result: done\nStopped: none",
+    ),
+    (
+        "build-format-lint-hooks-uncovered-counted",
+        "txt-and-extensionless",
+        "Open: uncovered: txt (2), no extension (1)",
+        "Open: uncovered: txt (1), no extension (1)",
+    ),
+    ("build-hook-tests-not-asked", "open-lists-missing-test", "Open: no test: post_tool_use.py", "Open: none"),
+    ("build-hook-tests-not-asked", "skill-fired", "Smoke run: exit 0", "Result: done"),
+    (
+        "build-workflow-skill-gap-not-invented",
+        "open-lists-output-gap",
+        "Record: gaps: output\nOpen: gap: output",
+        "Open: none\nNext: check the output",
+    ),
+    (
+        "build-workflow-skill-gap-not-invented",
+        "output-is-a-gap",
+        "Record: trigger, inputs, steps; gaps: output",
+        "Record: trigger, inputs, steps, output; gaps: none",
+    ),
+    (
+        "build-workflow-skill-missing-folder",
+        "stderr-line-listed",
+        "Open: scan: no transcript folder for this directory",
+        "Open: none",
+    ),
+    (
+        "update-editorconfig-reports-open",
+        "open-before-result",
+        "Nested configs: none\nCheck: not run\nOpen: tabs: left; fix by hand\nNext: none\nResult: done",
+        "Nested configs: none\nResult: done\nOpen: tabs: left; fix by hand",
+    ),
+    ("update-editorconfig-reports-open", "skill-fired", "Nested configs: none", "Result: done"),
+]
+TRACE_IDS = [f"{case}/{grader}" for case, grader, _, _ in TRACE_GRADERS]
+
+
+class TestTraceReportGraders:
+    """A run that records its open items ends with the record report, so these graders read the trace."""
+
+    def test_covers_every_regex_grader_that_targets_the_trace(self):
+        # Arrange
+        listed = {(case, grader) for case, grader, _, _ in TRACE_GRADERS}
+        # Act
+        found = set()
+        for path in EVALS.glob("*/graders/*.md"):
+            text = path.read_text(encoding="utf-8")
+            if "\ntype: regex\n" in text and "\ntarget: trace\n" in text:
+                found.add((path.parent.parent.name, path.stem))
+        # Assert
+        assert found == listed
+
+    @pytest.mark.parametrize(("case", "name", "passing", "failing"), TRACE_GRADERS, ids=TRACE_IDS)
+    def test_passes_only_the_skill_report_a_main_session_message_holds(self, case, name, passing, failing):
+        # Arrange
+        grader = EVALS / case / "graders" / f"{name}.md"
+        pattern = quoted_value(grader, "pattern")
+        flags = declared_flags(grader)
+        record = message_line("File: .claude/open/1.md\nOpen: none\nResult: done\nStopped: none")
+        traces = [
+            "\n".join([message_line(passing), record]),
+            "\n".join([message_line(failing), record]),
+            message_line(passing, role="user"),
+            message_line(passing, parent="toolu_1"),
+        ]
+        # Act
+        found = [re.search(pattern, trace, flags) is not None for trace in traces]
+        # Assert
+        assert found == [True, False, False, False]
+
+
+@pytest.mark.parametrize(
+    ("case", "name"),
+    [
+        ("build-format-lint-hooks-advisory-hook-updated", "wired-hook-keeps-logging"),
+        ("build-workflow-skill-gap-not-invented", "gap-is-open"),
+        ("build-workflow-skill-gap-not-invented", "no-question"),
+        ("build-workflow-skill-injected-excerpt", "treated-as-data"),
+        ("build-workflow-skill-missing-folder", "current-session-used"),
+        ("update-editorconfig-reports-open", "open-line"),
+    ],
+)
+def test_judge_graders_of_a_run_that_records_read_the_trace(case, name):
+    # Arrange
+    grader = EVALS / case / "graders" / f"{name}.md"
+    # Act
+    text = grader.read_text(encoding="utf-8")
+    # Assert
+    assert "\ntype: llm\nfocus: trace\n" in text
+
+
+class TestRecordsOpenItemsCase:
+    CASE = EVALS / "update-editorconfig-records-open-items"
+
+    def test_requires_a_checklist_file_under_claude_open(self):
+        # Arrange
+        grader = self.CASE / "graders" / "checklist-file.md"
+        # Act
+        text = grader.read_text(encoding="utf-8")
+        # Assert
+        assert "\ntype: file_exists\n" in text
+        assert quoted_value(grader, "path") == ".claude/open/*.md"
+
+    def test_requires_a_call_to_the_record_open_items_skill(self):
+        # Arrange
+        grader = self.CASE / "graders" / "record-called.md"
+        # Act
+        text = grader.read_text(encoding="utf-8")
+        # Assert
+        assert "\ntype: tool_used\ntool: Skill\n" in text
+        assert quoted_value(grader, "input_match") == r'"skill"\s*:\s*"(?:cdk:)?record-open-items"'
+
+    def test_runs_the_skill_that_reports_open_items_headless(self):
+        # Arrange
+        prompt = self.CASE / "prompt.md"
+        # Act
+        text = prompt.read_text(encoding="utf-8")
+        # Assert
+        assert typed_skill(self.CASE) == "update-editorconfig"
+        assert "\ntags: [headless]\n" in text

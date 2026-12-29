@@ -25,6 +25,7 @@ Input: $ARGUMENTS (strip `--yes` first). No request → ask what the workflow do
 - `cdk:implement-spec`'s `Output` is a return value, not the end of this run: go on with what follows that call in the same turn, because validation and this skill's report still follow.
 - Validate → fix loop: at most 3 rounds (one implement-spec call each, with the Fix-round variant), then report what is left under `Open:` with `Result: stopped` and `Stopped: 6: fix cap`.
 - AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless, such as a subagent) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

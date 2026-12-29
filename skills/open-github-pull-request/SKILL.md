@@ -23,6 +23,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Host ops: discover the GitHub MCP PR tools at runtime with ToolSearch (`github pull request`) and call them first; use `gh` only when MCP is unavailable; neither → stop.
 - No step spawns a subagent.
 - Loops: the title check runs at most 3 rounds; still failing → write nothing, `Result: stopped`, `Stopped: 5: title check failed`, the remaining errors under `Open:`.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

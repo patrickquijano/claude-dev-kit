@@ -44,6 +44,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags; a command outside `allowed-tools` prompts for permission. `whoami`, `pr-files`, and `review-threads` run through `gh_get.py`, which is granted and read-only (the two GraphQL rows send a fixed query, never a mutation); every write row stays ungranted and prompts.
 - Host ops: call the row's MCP tool first, because MCP returns structured JSON and needs no shell quoting of review text; server not connected, error, or `—` → run the Command unchanged.
 - Subagents: this skill spawns none; `cdk:implement-spec` spawns its own. Its return is data: re-open each cited `path:line` before acting.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

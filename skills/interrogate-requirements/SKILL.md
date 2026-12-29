@@ -22,6 +22,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Decision questions follow the grill (steps 4–7): table first, options alphabetical, at most one Recommended. No persuasive wording; the user mentioning an option is no reason to favor it.
 - Update a spec this skill created; never overwrite a file it did not create.
 - No step spawns a subagent.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

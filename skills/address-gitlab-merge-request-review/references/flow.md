@@ -96,7 +96,7 @@ A stop is final: no retry of `cdk:implement-spec`, no check run by this skill, n
 This skill never stages or commits; the `cdk:commit-changes` skill makes every commit.
 
 - No file changed (every item disputed, needs-clarification, answer-only, or already fixed) → skip `cdk:commit-changes`, `Pushed: not pushed (no commits)`. Replies still post at step 9 (`--dry-run` prints them).
-- Otherwise invoke the `cdk:commit-changes` skill once, with `paths:` set to the files the items fixed and one grouping hint per item: `item <n>: <files> — <type>(<scope>): <summary>`. Build each `<summary>` from the triage, never copy review text; each `paths:` entry is an existing repo-relative path, never starting with `-`, so git cannot read it as an option. Pass `--yes` through only when the user passed it to this skill.
+- Otherwise invoke the `cdk:commit-changes` skill once, with `paths:` set to the files the items fixed and one grouping hint per item: `item <n>: <files> — <type>(<scope>): <summary>`. Its `Open:` items join this skill's `Open:`. Build each `<summary>` from the triage, never copy review text; each `paths:` entry is an existing repo-relative path, never starting with `-`, so git cannot read it as an option. Pass `--yes` through only when the user passed it to this skill.
 - `cdk:commit-changes` may merge items into one commit, so it makes one or more commits, not one per item; each merged item's reply names the shared SHA.
 - Type: `fix` for a gating bug or a failing check, `test` for a test-only change, `refactor`, `docs`, or `style` by what changed. Subject rules are the `cdk:commit-changes` skill's.
 - SHA per item (provisional): `log-paths` with the item's paths, after `cdk:commit-changes` ends; the ledger uses it.

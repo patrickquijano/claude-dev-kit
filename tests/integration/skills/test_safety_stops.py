@@ -686,7 +686,8 @@ STOPS = {
             r"Round 1 is the baseline reference: a `fail` is pre-existing only when round 1's implement-spec "
             r"`Open:` lists it as pre-existing"
         ),
-        re.compile(r"Step 6 skipped, its `Commits:` empty or `none`, or `Result` not `done` → step 8"),
+        re.compile(r"Step 7 skipped, its `Commits:` empty or `none`, or `Result` not `done` → step 9"),
+        re.compile(r"^6\. \*\*Tick\.\*\* A stop → step 9, nothing ticked\.", re.MULTILINE),
     ],
     "update-statusline": [
         re.compile(

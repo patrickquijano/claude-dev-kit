@@ -1,0 +1,5 @@
+---
+schema_version: '1.1'
+name: update-editorconfig-records-open-items
+context:
+  scaffold_script: fixture.sh

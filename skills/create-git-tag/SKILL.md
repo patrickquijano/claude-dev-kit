@@ -22,6 +22,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - A signing failure → report the exact error line; never retry unsigned or edit signing config.
 - Touch no file, stage nothing, commit nothing.
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

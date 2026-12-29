@@ -1,6 +1,10 @@
 # Validate
 
-Detail for steps 6–8 (the reviews of steps 6c and 7e are in `review.md`): the change-set check, the verifier, the implementer's fix loop, and the iteration. Spawn briefs are in `SKILL.md` and `spawns.md`.
+Detail for step 1c and steps 6–8 (the reviews of steps 6c and 7e are in `review.md`): the no-git snapshot, the change-set check, the verifier, the implementer's fix loop, and the iteration. Spawn briefs are in `SKILL.md` and `spawns.md`.
+
+## Snapshot without git
+
+Save a content snapshot of the caller-passed write scope (path and content hash per file, or the content of a small file) as the baseline (no write scope passed: snapshot each planned file at step 5, before step 6; the snapshot is taken once per file: a step 8 re-entry snapshots only newly planned files and keeps earlier snapshots); also record a root file list (Glob) before the run; the Dirty set is empty.
 
 ## Verify
 

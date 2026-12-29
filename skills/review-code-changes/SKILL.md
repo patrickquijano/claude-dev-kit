@@ -51,6 +51,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 - Caps: Phase 1 runs at most 3 rounds of fix → re-review, with no extension and no extra loop; Phase 2 runs once; step 8 runs once with no retry; one respawn per trigger, then the inline fallback. A loop that stops without APPROVE ends with `Verdict: BLOCKED`, `Result: stopped`, `Stopped: <step>: <stop reason>`, where the reason is `round cap`, `blocking count did not decrease`, `no fix applied`, or `verification failed`; a dismissed `cdk:implement-spec` question ends with `Stopped: <step>: user cancelled`. `Result: done` only when the verdict is APPROVE; never claim a fix works unverified.
 - Spawns name the `cdk` subagent first with a plain-words fallback and an inline fallback; never Explore or general-purpose, since they run on the main conversation's model, not the pinned reviewer model.
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 
@@ -77,7 +78,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
    - 5a. Run `verify`; `ok` false → stop.
    - 5b. Run `snapshot`.
    - 5c. Invoke `cdk:implement-spec` with the spec path.
-   - 5d. Map its outcome; a verification failure → `Verdict: BLOCKED`, skip Phase 2, go to step 9.
+   - 5d. Map its outcome; a verification failure → `Verdict: BLOCKED`, skip Phase 2, go to step 9. Its `Open:` items join this skill's `Open:`.
    - 5e. Run `delta`; an empty delta (no file changed) → `Verdict: BLOCKED`, `Stopped: 5: no fix applied`, skip step 6 and Phase 2, go to step 9.
 6. **Re-judge the reported items.** Follow `${CLAUDE_SKILL_DIR}/references/review.md`.
    - 6a. Re-judge only the prior blocking findings (`threads`); no first-review kind runs and no new finding enters.
@@ -89,7 +90,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
    - 7b. Write `<scratch>/fix-spec-nits.md` with only the nit and question findings, per `fix.md`.
    - 7c. Run `verify`; `ok` false → stop.
    - 7d. Run `snapshot`.
-   - 7e. Invoke `cdk:implement-spec` with the spec path.
+   - 7e. Invoke `cdk:implement-spec` with the spec path. Its `Open:` items join this skill's `Open:`.
    - 7f. A verification failure → restore the snapshot files (`fix.md` `## Phase 2`).
    - 7g. List each restored finding under `Nits:` as `reverted`.
 8. **Commit.** Once, after the fixes; details in `${CLAUDE_SKILL_DIR}/references/fix.md` `## Commit`.

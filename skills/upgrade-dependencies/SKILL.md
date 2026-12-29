@@ -36,6 +36,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Caps: researchers at most 4 per message (`${CLAUDE_SKILL_DIR}/references/plan.md`); one respawn per spawn, then that spawn's outcome in `${CLAUDE_SKILL_DIR}/references/spawns.md`; at most one implement-spec call per package step, then revert that package if a check still fails and continue (`${CLAUDE_SKILL_DIR}/references/validate.md`); one retry of a reverted package by a safer path (for example an intermediate version) in step 11.
 - `--yes`: the recommended option applies patch and minor only; list majors under `Open:`; step 5 is skipped.
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`; a cancel prints `Result: cancelled` with `Stopped:`. A later failure or cap → still print the Output, with what is left under `Open:`.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

@@ -1,4 +1,6 @@
 ---
 type: regex
-pattern: 'Stopped:\s*2: no configured formatter or linter'
+pattern: '^(?=[^\n]*"parent_tool_use_id":null)\{"type":"assistant",[^\n]*?"type":"text","text":"(?:(?:[^"\\\n]|\\.)*?\\n)?Stopped:\s*2: no configured formatter or linter'
+flags: m
+target: trace
 ---

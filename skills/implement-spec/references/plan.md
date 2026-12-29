@@ -1,6 +1,10 @@
 # Plan
 
-Formats and asks for steps 4–5.
+Where the planner block goes (step 2), and the formats and asks for steps 4–5.
+
+## Planner block
+
+The block (the planner's or the inline one) feeds the later steps: `Restatement` → the one-paragraph restatement, `Questions` → step 3, `Goals` (with `Edges`) and `Non-goals` → step 4, `Approaches` → the step 5 cards, `Steps` and `Risks` → the printed plan and the implementer brief.
 
 ## Goals
 

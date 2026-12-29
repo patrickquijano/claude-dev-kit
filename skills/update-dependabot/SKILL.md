@@ -30,6 +30,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Decision questions: at most 4 per call, 2-4 options, the Recommended first; each asked once. Grill: mine the repo first, ask only what changes the output, never fill a gap with an assumption. Use the structured-question tool (unavailable → the no-ask rule below). Before each question show the score table per `${CLAUDE_SKILL_DIR}/references/grill.md`; a close call has no Recommended and goes under `Open:`; under `--yes` it takes the first Candidate listed for that question in `options.md` `## Questions` and lists it under `Open:`.
 - No-ask rule: AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option.
 - Cap: fix loop 3 rounds; the run then ends `Result: done` with the leftovers under `Open:`.
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

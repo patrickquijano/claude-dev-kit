@@ -24,7 +24,8 @@ Input: $ARGUMENTS (strip `--yes` and `--dry-run` first)
 - Facts marked Unverified in the references stay Unverified in the preview and the report; never state them as settled, and never assume a layout, a group-by, or a sort-by value.
 - Question loop: **Round limit.** Iterate at most 5 rounds; at the start of each round list the open findings and the fixes, then apply them; then report what is left.
 - Preview revision loop: **Round limit.** Iterate at most 3 rounds; at the start of each round list the open findings and the fixes, then apply them; then report what is left.
-- No step spawns a subagent or invokes another skill.
+- No step spawns a subagent or invokes another skill (the open-items record in Rules aside).
+- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 
