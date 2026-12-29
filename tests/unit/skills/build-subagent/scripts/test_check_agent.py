@@ -157,14 +157,51 @@ class TestParseFrontmatter:
 
 
 class TestCheckFrontmatter:
-    def test_warns_when_model_or_effort_is_not_set(self):
+    @pytest.mark.parametrize(
+        ("pair", "expected"),
+        [
+            ({"model": "sonnet"}, ["effort-missing"]),
+            ({"effort": "high"}, ["model-missing"]),
+            ({"model": "inherit", "effort": "high"}, ["model-missing"]),
+        ],
+    )
+    def test_warns_when_only_one_of_model_and_effort_is_set(self, pair, expected):
         # Arrange
-        fields = {"name": "demo", "description": "Use proactively.", "tools": "Read", "color": "cyan"}
+        fields = {"name": "demo", "description": "Use proactively.", "tools": "Read", "color": "cyan", **pair}
         # Act
         found = mod.check_frontmatter(fields, "demo", {"name": 2})
         # Assert
-        assert ids(found) == ["model-missing", "effort-missing"]
+        assert ids(found) == expected
         assert found[0]["rubric"] == "A5"
+
+    @pytest.mark.parametrize("pair", [{}, {"model": "inherit"}])
+    def test_accepts_a_subagent_that_inherits_the_session_model_and_effort(self, pair):
+        # Arrange
+        fields = {"name": "demo", "description": "Use proactively.", "tools": "Read", "color": "cyan", **pair}
+        # Act
+        found = mod.check_frontmatter(fields, "demo")
+        # Assert
+        assert found == []
+
+    @pytest.mark.parametrize("model", ["haiku", "claude-haiku-4-5"])
+    @pytest.mark.parametrize("effort", ["xhigh", "max"])
+    def test_flags_haiku_with_an_effort_above_high(self, model, effort):
+        # Arrange
+        fields = {"name": "demo", "description": "Use proactively.", "model": model, "effort": effort}
+        # Act
+        found = with_model(fields, "demo", {"effort": 5})
+        # Assert
+        assert ids(found) == ["model-effort-pair"]
+        assert found[0]["line"] == 5
+
+    @pytest.mark.parametrize(("model", "effort"), [("haiku", "high"), ("sonnet", "xhigh"), ("opus", "max")])
+    def test_accepts_the_allowed_pairs_next_to_the_haiku_limit(self, model, effort):
+        # Arrange
+        fields = {"name": "demo", "description": "Use proactively.", "model": model, "effort": effort}
+        # Act
+        found = with_model(fields, "demo")
+        # Assert
+        assert found == []
 
     def test_does_not_warn_when_model_and_effort_are_set(self):
         # Arrange
@@ -244,14 +281,6 @@ class TestCheckFrontmatter:
     def test_accepts_a_description_with_or_without_use_proactively(self, description):
         # Arrange
         fields = {"name": "demo", "description": description}
-        # Act
-        found = with_model(fields, "demo")
-        # Assert
-        assert ids(found) == []
-
-    def test_accepts_model_inherit(self):
-        # Arrange
-        fields = {"name": "demo", "description": "Reviews.", "model": "inherit"}
         # Act
         found = with_model(fields, "demo")
         # Assert

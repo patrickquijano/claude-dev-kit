@@ -36,6 +36,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Write scope: the backup at `<target path>.bak` beside the original, the fix-memory files in Claude auto memory (per Fix memory), and the delegation-test task file in the session scratchpad only.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags, since the snapshot's version gates assume them. `validate-agents` runs once per run; a failure goes to `Open:` with no retry.
 - Name: ask the actor-noun name question per `interview.md` `## Name`; a verb or gerund name is never silently kept or renamed.
+- Model and effort: per `model-effort.md`, at item 9; the user's choice wins in step 9 (`verify.md` `## The audit's F8 row`).
 - One subagent, one job: several jobs found are asked (Split | Narrow | Skill | Stop) per `interview.md` `## Several jobs`; never build a multi-job subagent, since a mixed allowlist breaks least privilege.
 - `check-agent` is the source of truth for mechanical rules: never hand-check what it covers, never edit a subagent only to silence it; its findings are the fix list sent through `cdk:implement-spec`. In update and improve, an `unknown-field` finding on a field the file already had is never a fix goal; handle it per `verify.md` `## Run the check`.
 - Done means the target is written, the last `check-agent` run exits 0, and the report-only audit has no Fail; anything short of that goes to `Open:`.
@@ -67,7 +68,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 4. **Mode.**
 
-   a. No match → create; one match with a stated change → update; "improve" or no change → improve (ask when unclear).
+   a. No match → create, but a named update or improve target → ask which (`--yes`: the 2a stop); one match with a stated change → update; "improve" or no change → improve (ask when unclear).
 
    b. Improve: run `check-agent` as the Baseline per `verify.md` `## Baseline`.
 
@@ -125,6 +126,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 ## Files
 
 - For the interview, fit, several jobs, scope, name, model, effort, optional capabilities, and the Brief, see `${CLAUDE_SKILL_DIR}/references/interview.md`.
+- For model/effort pairs, see `${CLAUDE_SKILL_DIR}/references/model-effort.md`.
 - For every rule on the subagent being built, see `${CLAUDE_SKILL_DIR}/references/agent-checklist.md`.
 - For the documented field, tool, scope, and version facts, see `${CLAUDE_SKILL_DIR}/references/docs-snapshot.md`.
 - For the subagent skeleton, see `${CLAUDE_SKILL_DIR}/assets/agent.template.md`.
@@ -145,7 +147,7 @@ Mode: create | update | improve | n/a
 Name: <name> (<total> vs <total>) | n/a
 Baseline: check-agent pass | fail | n/a
 File: <path> | n/a
-Subagent: <name> — <model>, <effort>, <tools> | n/a
+Subagent: <name> — <model>, <effort> | inherit, <tools> | n/a
 Invoke: @<[plugin:]name> | n/a
 Audit: <p> pass, <f> fail, <n> not checked (report-only, <n> rounds) | n/a
 Checks: check-agent pass | fail | not run; validate-agents pass | fail | not tested
@@ -167,7 +169,7 @@ Mode: create
 Name: todo-lister (90 vs 70)
 Baseline: n/a
 File: /repo/.claude/agents/todo-lister.md
-Subagent: todo-lister — haiku, low, Read Grep Glob
+Subagent: todo-lister — sonnet, low, Read Grep Glob
 Invoke: @todo-lister
 Audit: 29 pass, 0 fail, 3 not checked (report-only, 1 rounds)
 Checks: check-agent pass; validate-agents pass

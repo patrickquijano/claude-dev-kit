@@ -190,6 +190,10 @@ EVAL_ROWS = [
     "report-only",
     "default-flow",
     "not-checked-informational",
+    "pair-correct",
+    "pair-suboptimal-asks",
+    "pair-half-set",
+    "pair-report-only",
     "plugin-scope-fields",
     "version-gated-unverified",
     "scorer-missing",
@@ -605,6 +609,6 @@ class TestAuditSubagentEvalsCoverRoutingAndBehavior:
         # Arrange
         files = sorted(file.name for file in (DIR / "references").iterdir() if not file.name.endswith(".bak"))
         # Act
-        expected = ["briefs.md", "checks.md", "evals.md", "rubric.md"]
+        expected = ["briefs.md", "checks.md", "evals.md", "model-effort.md", "rubric.md"]
         # Assert
         assert files == expected

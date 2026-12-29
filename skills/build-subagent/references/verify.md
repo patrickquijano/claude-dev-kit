@@ -1,6 +1,6 @@
 # Verify
 
-Steps 2, 4, 8–11 of `SKILL.md`: locate, baseline an improve, an improve with nothing flagged, after the write, the check, validation, the delegation test, and `Open:`. The audit belongs to the `cdk:audit-subagent` skill, invoked in step 9 with `--report-only`; it never edits, and fixes for its Fail rows go through `cdk:implement-spec` (`SKILL.md` step 9d).
+Steps 2, 4, 8–11 of `SKILL.md`: locate, baseline an improve, an improve with nothing flagged, after the write, the check, the audit's F8 row, validation, the delegation test, and `Open:`. The audit belongs to the `cdk:audit-subagent` skill, invoked in step 9 with `--report-only`; it never edits, and fixes for its Fail rows go through `cdk:implement-spec` (`SKILL.md` step 9d).
 
 ## Locate
 
@@ -26,6 +26,18 @@ A new agents dir created → `Reload: restart`.
 - Each finding has `id`, `rubric`, `file`, `line`, `message`. A warning is not an error, but the audit checks it.
 - The script cannot run → `Checks: check-agent not run`, `Not tested: check-agent (cannot run)`; the audit judges the mechanical criteria by hand.
 - In update and improve, an `unknown-field` finding on a field the file already had is never a fix goal: it goes to `Open:`, the step 9b fix list and its cap skip it, and step 9j still ends `check-agent fail`. Such fields' audit Fail gets no fix, round, or ask; 9j then ends `audit fail` instead.
+
+## The audit's F8 row
+
+Step 9, for the `model` and `effort` pair (`model-effort.md`):
+
+- Settled pair: one the user gave, picked at interview item 9, or (`--yes`) taken as recommended, Inherit included. An F8 Fail that only judges its fit is treated as Pass, since the user's choice wins.
+- Suffix: whenever the settled pair differs from the recommended one, with or without an F8 Fail, the `Subagent:` line adds `(chosen over <recommended pair>)`.
+- Treated as Pass: the row counts as a Pass in the `Audit:` line and in the Done rule, and is not listed under `Open:` (only the update case below lists it there).
+- Violation in every mode, always a Fail: an invalid value, one field without the other, or a forbidden haiku pair.
+- No settled pair, and an F8 Fail in improve or a violation in update: ask the four-option question (`model-effort.md` `## Ask`) before the step 9d fix call and pass the answer as that row's fix, after which the pair is settled. Keeping a valid current pair through Other settles it with no fix. `--yes` → the recommended pair, listed under `Open:`.
+- No settled pair, and `check-agent` reports `model-effort-pair`, `model-missing`, `effort-missing`, or an `enum-value` on `model` or `effort`: ask that question before the step 9b fix call instead and pass the answer as that finding's fix; the pair is then settled, so step 9d does not ask again. `--yes` as above.
+- Update whose request leaves both fields alone, with no settled pair and an F8 Fail that only judges the fit of a valid pair (both omitted included): no question and no fix; the row goes to `Open:` and is otherwise treated as Pass.
 
 ## Validate
 

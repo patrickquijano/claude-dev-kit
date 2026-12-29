@@ -83,7 +83,7 @@ Plugin agents ignore `permissionMode`, `hooks`, `mcpServers`, `initialPrompt`. C
 ## Trust and environment
 
 - Inline `mcpServers` need trust of the agent file's own folder (v2.1.238); frontmatter `hooks` in an untrusted folder are skipped (v2.1.218); user-scope hooks need no trust. Changed.
-- `CLAUDE_CODE_SUBAGENT_MODEL` overrides `model` unless `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` is set. Changed.
+- `CLAUDE_CODE_SUBAGENT_MODEL` applies only when neither the call nor the frontmatter sets `model`; with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` the frontmatter `model` and the call parameter are ignored. Changed.
 
 ## Changed facts
 
