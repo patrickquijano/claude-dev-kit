@@ -1,9 +1,9 @@
 ---
 name: setup-formatters
-description: Sets up one formatter per repo file type at a verified version, with its config and ignore paths. Use only when the user explicitly asks to set up formatters, Prettier, or code formatting. Not for linters.
+description: Sets up one formatter per repo file type at a verified version, with its config and ignore paths, aligned with any linter already present. Safe to re-run. Use only when the user explicitly asks to set up formatters, Prettier, or code formatting. Not for linters.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes]'
-allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(command -v *) Bash(npm view *) Bash(brew info *) Bash(node --version) Bash(php --version) Bash(dotnet --version) Bash(python3 --version) Bash(go version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/pm_detect.py *) WebFetch(domain:pypi.org) WebFetch(domain:repo.packagist.org) WebFetch(domain:api.nuget.org) WebFetch(domain:proxy.golang.org)
+allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(git check-ignore *) Bash(command -v *) Bash(npm view *) Bash(brew info *) Bash(node --version) Bash(php --version) Bash(dotnet --version) Bash(python3 --version) Bash(go version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/pm_detect.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/file_types.py *) WebFetch(domain:pypi.org) WebFetch(domain:repo.packagist.org) WebFetch(domain:api.nuget.org) WebFetch(domain:proxy.golang.org)
 ---
 
 # Setup Formatters
@@ -23,14 +23,15 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one.
 - Spawn only the subagents named in the steps; briefs in `${CLAUDE_SKILL_DIR}/references/flow.md` `## Spawn briefs`.
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags.
-- Analysis in subagents: the `cdk:format-lint-analyzer` subagent (fallback: a read-only repo analyst) detects (step 2) and checks (step 9), and the `cdk:version-resolver` subagent (fallback: a read-only version resolver) resolves packages (step 5). They cannot ask or install; relay their `Gaps` and an `unknown` manager with AskUserQuestion. Each spawn has an inline fallback, so no step stops on an unavailable subagent.
+- Analysis in subagents: the `cdk:format-lint-analyzer` subagent (fallback: a read-only repo analyst) detects (step 2) and checks (step 9), and the `cdk:version-resolver` subagent (fallback: a read-only version resolver) resolves packages (step 5). They cannot ask or install; relay their `Gaps`, and an `unknown` manager when step 4 needs it, with AskUserQuestion. Each spawn has an inline fallback, so no step stops on an unavailable subagent.
 - Spawn paths: pass the analyst `${CLAUDE_SKILL_DIR}/references/tools.md`, `configs.md`, `package-manager.md`, and `ignores.md`, and the resolver `tools.md`, as absolute paths.
-- Spawn input: root, the step's mode, and answers to earlier `Gaps`; the detect spawn also takes `cwd`, the directory the session started in, labelled as the working directory for package-dir resolution; the resolver takes the packages to install and the package dir; the check adds the tools, package dir, manager, the shell, Bats, and XML file lists, and the other file lists and ktlint ignore globs its brief names; the Dockerfile list is carried for the shared analyzer and unused here (this skill runs no linter).
-- Tool names come from `tools.md` plus the project manifests; a file type or tool not in them → ask the user for a tool name, never guess one.
+- Spawn input: root, the step's mode, and answers to earlier `Gaps`; the detect spawn also takes `cwd`, the directory the session started in, labelled as the working directory for package-dir resolution, and the `file-types` JSON; the resolver takes the packages to install and the package dir; the check adds the tools, package dir, manager, the shell, Bats, and XML file lists, and the other file lists and ktlint ignore globs its brief names; the Dockerfile list is carried for the shared analyzer and unused here (this skill runs no linter).
+- Tool names come from `tools.md` plus the project manifests; a file type or tool not in them → ask the user for a tool name (a re-run asks nothing, `flow.md` `## Choose tools`), never guess one.
 - No pinned versions: never write or remember a version; every install and version-dependent config uses a version the `versions` step returned. A tool in `Unverified` is skipped with the reason.
-- Idempotent: installed tool → skip install; ignore entry present → skip; ignores are explicit, never left to a tool's default skips. Ignore edits append only missing entries, so a re-run adds no duplicates.
-- Existing config: show the diff against the catalog's keys and ask `Overwrite` | `Keep`; `Keep` is Recommended. Never overwrite without that answer; `--yes` takes `Keep` and lists the file under `Open:`.
-- Write only non-default keys: a config key that restates the tool's default is never written; each key is checked against the tool's docs (`configs.md`).
+- Idempotent: a second run writes nothing; after the linter setup adds a tool, both skills settle once the hand-over write is done; a later run adds only what is missing. Every config and ignore write follows `${CLAUDE_SKILL_DIR}/references/flow.md` `## Reconcile`. Installed tool → skip install, never upgrade.
+- Linter alignment: a formatter config this run creates must not produce output a present linter rejects, per `${CLAUDE_SKILL_DIR}/references/linter-alignment.md`. No linter config is ever edited: a clash there is an `Open:` item with the exact fix.
+- Existing config: show the diff against the catalog's keys and ask `Overwrite` | `Keep`; `Keep` is Recommended. Never overwrite without that answer; `--yes` takes `Keep` and lists the file under `Open:`. A re-run (at least one tool is already set up and this run adds none) asks nothing: `kept` in `Configs:` with the differences. A request in the input to overwrite a config is the `Overwrite` answer in either run, also with `--yes`: no question, and the plan shows the differences.
+- No redundant config: never write a key or entry that restates the tool's own default, that another config the tool reads already sets (such as `.editorconfig` or `.gitignore`), or that cannot change a result for this repo's files. No key left → write no file. Each key is checked against the tool's docs (`configs.md`).
 - Config format: `.jsonc` > `.json` > `.yaml`; a tool supporting none uses its native format from the catalog.
 - Native tools change the machine: install one only through its `tools.md` channel command. Git hooks and CI are out of scope; ask before touching either.
 - Decision questions: at most 4 per call, 2-4 options each, the Recommended first. Grill (decision questions only): mine the conversation, files, and repo first, ask only what changes the output. Use the structured-question tool (discover its name and limits at runtime; unavailable → the no-ask rule below). A fact-dependent question gets one web search per topic, official docs preferred, URLs cited; no source → "unverified", never an invented fact. Before each question show the score table, the recommendation, and the option descriptions per `${CLAUDE_SKILL_DIR}/references/grill.md`. A choice with one possible answer is taken without a question; a tool-name ask offers the two options of `flow.md` `## Choose tools`.
@@ -43,40 +44,44 @@ Input: $ARGUMENTS (strip `--yes` first)
 ## Workflow
 
 1. **Pre-flight.** `python-version` fails or reports below 3.12 → stop ("Python 3.12+ is required for the skill scripts and python3 was not found") and tell the user to install it and put `python3` on PATH. Context Repo root `<none>` → stop ("not a git repository"). Work from the git root.
-2. **Detect.** Spawn the analyst (detect); keep `File types`, `Uncovered`, `Lists`, `Filled roles`, `Unfilled roles`, `Package`, `Ignore candidates`. `Gaps` → ask, respawn once. Unavailable or malformed → detect inline (`flow.md` `## Spawn briefs`). A filled formatter role keeps its tool; a type absent from `tools.md` → ask for a tool name.
-3. **Choose formatter.** Per `flow.md` `## Choose tools`.
-4. **Package manager.** Only when an npm tool is installed or checked; run `pm-detect` (`commands.md`) with `--cwd <directory the session started in>` (step 1 works from the git root, so this is the start directory, not the current one), ask on `unknown`; when an npm tool is to be installed, a missing `package.json` is only listed in the plan, and step 6 creates it (`package-manager.md` `## Missing package.json`).
+2. **Detect.** Run `file-types` (`commands.md`): it lists every tracked or not-ignored file once, so no type is missed. Spawn the analyst (detect) with that JSON; keep `File types`, `Uncovered`, `Lists`, `Filled roles`, `Unfilled roles`, `Package`, `Ignore candidates`. Every group is a catalog type, a no-tool type, or `uncovered`, and the counts add up to `total` (`tools.md` `## Inventory`); a group left out → place it yourself. `Gaps` → ask, respawn once. Unavailable or malformed → detect inline (`flow.md` `## Spawn briefs`). A filled formatter role keeps its tool; a type absent from `tools.md` → ask for a tool name; a re-run lists it under `Open:` instead.
+3. **Choose formatter.** Per `flow.md` `## Choose tools`; then find the linters (`flow.md` `## Linters present`), load `linter-alignment.md` when there is one, and plan its entries. Then ask the setup choices (`configs.md` `## Setup choices`), in batches of at most 4.
+4. **Package manager.** Only when an npm tool is installed or checked; run `pm-detect` (`commands.md`) with `--cwd <directory the session started in>` (step 1 works from the git root, so this is the start directory, not the current one); `unknown` → ask only when an npm tool is to be installed, else check with `npx --no-install`; when an npm tool is to be installed, a missing `package.json` is only listed in the plan, and step 6 creates it (`package-manager.md` `## Missing package.json`).
 5. **Versions.** Only for tools to install or version-dependent configs; first pick the install channel of each native tool to install (`tools.md` `## Install`, `tool-check`; no channel → skip the tool), then spawn the version resolver with each native tool's package under that channel's ecosystem. `Unverified` → skip that tool. Unavailable or malformed → resolve inline (`flow.md` `## Spawn briefs`). At its end, even when the version spawn is skipped, print the plan (`flow.md` `## Plan`), then go on with no wait.
 6. **Install.** When an npm tool is to be installed, create a missing `package.json` first. Install missing formatters only, each at its resolved version (workspace-root flag per `package-manager.md`); native tools run the command the plan names (`flow.md` `## Install`).
-7. **Configure.** Create each missing config with the catalog's non-default keys; an existing config → diff and ask `Overwrite` | `Keep` (`configs.md` `## Config files and defaults`, `## YAML alignment`).
-8. **Overlaps and ignores.** Apply the catalog overlaps (`configs.md` `## Overlaps`), then re-Glob the `ignores.md` candidate paths (the install creates `node_modules/` and lockfiles) and append every one that exists and is missing, in each tool's syntax (`ignores.md`).
+7. **Configure.** Create each missing config that has a key to hold: the catalog's non-default keys, the setup choices, and the planned alignment values; an existing config → reconcile, then diff and ask `Overwrite` | `Keep`, except on a re-run (`flow.md` `## Reconcile`; `configs.md` `## Config files and defaults`, `## YAML alignment`).
+8. **Overlaps and ignores.** Apply the catalog overlaps (`configs.md` `## Overlaps`), then re-Glob the `ignores.md` candidate paths (the install creates `node_modules/` and lockfiles) and append, in each tool's syntax, only those the tool does not skip already (`ignores.md` `## Only what is not skipped already`).
 9. **Check.** Spawn the analyst (check) for the installed and kept formatters in check mode; report counts and first `Problems` lines; never auto-fix user code.
-10. **Resolve.** One pass, capped (`flow.md` `## Resolve`): fix a config this run wrote only when itself invalid; re-run the check once; list leftovers in `Open:`.
+10. **Resolve.** One pass, capped (`flow.md` `## Resolve`): fix a config this run wrote only when itself invalid; re-run the check once; run the settle check (`flow.md` `## Reconcile`); list leftovers in `Open:`.
 11. **Report.** Print the Output; `Result:` is `stopped` per Rules, else `nothing-to-do` only when no step failed and steps 6 to 8 wrote nothing (every tool, config, and ignore already present), else `done`.
 
 ## Files
 
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the formatter catalog, versions, and install channels (steps 2-6), see `${CLAUDE_SKILL_DIR}/references/tools.md`.
-- For configs, check commands, overlaps, and YAML alignment (steps 7-9), see `${CLAUDE_SKILL_DIR}/references/configs.md`.
-- For the plan, tool choice, installs, the resolve pass (steps 3, 5, 6, 10), and spawn briefs (steps 2, 5, 9), see `${CLAUDE_SKILL_DIR}/references/flow.md`.
+- For configs, setup choices, check commands, overlaps, and YAML alignment (steps 3, 7-9), see `${CLAUDE_SKILL_DIR}/references/configs.md`.
+- For the plan, linter detection, tool choice, installs, the reconcile rules, the resolve pass (steps 3, 5, 6, 7, 8, 10), and spawn briefs (steps 2, 5, 9), see `${CLAUDE_SKILL_DIR}/references/flow.md`.
+- For the values to align with a linter (steps 3, 7, 8), read `${CLAUDE_SKILL_DIR}/references/linter-alignment.md` when a linter is present.
 - For package dir, manager detection, and exec forms (steps 4, 6, 9), see `${CLAUDE_SKILL_DIR}/references/package-manager.md`.
 - For ignore syntax and candidate paths (step 8), see `${CLAUDE_SKILL_DIR}/references/ignores.md`.
 - For the package-dir and manager detector (step 4; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/pm_detect.py`.
+- For the file-type inventory (step 2; run, never read), see `${CLAUDE_SKILL_DIR}/scripts/file_types.py`.
 - For test cases, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
 - For the grill table, anchors, and sensitivity rule, read `${CLAUDE_SKILL_DIR}/references/grill.md` when a step asks a decision question.
 
 ## Output
 
 ```text
-File types: <type (count)>, … | uncovered: <types>
+File types: <type (count)>, … | no tool: <count> | uncovered: <types>
 Package manager: <pm> (<packageManager | lockfile | default | chosen>), package dir <pkg> | n/a
 Formatters: <type>: <formatter> (<kept | chosen | only option>), …
+Aligned with: <linter: key = value | nothing to write>, … | none
+Choices: <tool: answer (chosen | recommended | derived)>, … | none
 Versions: <pkg: version (source)>, … | not needed
 Installed: <packages/tools> | already present
 Skipped tools: <tool: reason (including Unverified)> | none
 Constraints: <pkg: limit — reason> | none
-Configs: <file> (<written | overwritten | kept>), …
+Configs: <file> (<written | overwritten | kept[: <differences from the catalog>]>), …
 Ignores: <file: added paths>, … | up to date
 Check: <tool: N problems>, … | not run
 Problems: <tool: first lines>, … | none
@@ -89,15 +94,17 @@ Stopped: <step>: <reason> | none
 Example:
 
 ```text
-File types: TypeScript (42), JSON (6), Markdown (9)
+File types: TypeScript (42), JSON (6), Markdown (9) | no tool: 4 | uncovered: none
 Package manager: npm (lockfile), package dir .
 Formatters: TypeScript: prettier (only option), JSON: prettier (only option), Markdown: prettier (only option)
+Aligned with: eslint: nothing to write
+Choices: prettier: single quotes, no trailing commas (chosen)
 Versions: prettier: <version> (npm)
 Installed: prettier
 Skipped tools: none
 Constraints: none
 Configs: .prettierrc.json (written)
-Ignores: .prettierignore: dist/, coverage/, node_modules/, package-lock.json
+Ignores: .prettierignore: package-lock.json
 Check: prettier: 0 problems
 Problems: none
 Open: none

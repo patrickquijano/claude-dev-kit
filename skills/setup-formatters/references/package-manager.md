@@ -18,9 +18,9 @@ Order, first match wins:
 
 1. `packageManager` field in the package's `package.json` → name before `@` (`pnpm@9.1.0+sha…` → pnpm).
 2. Lockfile in the package dir, then the git root: `pnpm-lock.yaml` pnpm, `yarn.lock` yarn, `bun.lock` or `bun.lockb` bun, `package-lock.json` npm.
-3. No lockfile → npm (ships with Node), no question. Several lockfiles in the same dir → `unknown`: a subagent cannot ask, so it reports `unknown` and the skill asks: npm (Recommended) | pnpm | yarn | bun.
+3. No lockfile → npm (ships with Node), no question. Several lockfiles in the same dir → `unknown`: a subagent cannot ask, so it reports `unknown`, and the skill asks only when an npm tool is to be installed: npm (Recommended) | pnpm | yarn | bun. A check alone asks nothing and runs the installed binary with `npx --no-install`.
 
-`tool-check` on `<pm>` fails → stop ("install <pm>").
+An npm tool is to be installed and `tool-check` on `<pm>` fails → stop ("install <pm>").
 
 ## Commands
 

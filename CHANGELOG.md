@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/cdk:setup-linters` and `/cdk:setup-formatters` list every file git does not ignore, tracked or not, and report how many files need no tool.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` cover more file types, for example JSON5, Astro, MDX, GraphQL, Protobuf, more XML files, and Git hooks with no file extension.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` ask for the main style and strictness choices of a new tool, with a scored recommendation.
+- `/cdk:setup-formatters` reads the existing linter configs, writes matching formatter settings, and lists what it cannot match.
+
+### Changed
+
+- `/cdk:setup-linters` and `/cdk:setup-formatters` are idempotent: a second run on an unchanged repository writes nothing and asks nothing, whichever skill ran first.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` write only settings and ignore entries that change a result, and no config file when the tool defaults are enough.
+- `/cdk:setup-formatters` recommends single quotes and no trailing commas for Prettier, and no longer sets its print width or prose wrap.
+- `/cdk:setup-linters` takes line length, quotes, and spacing from the formatter already present.
+
+### Fixed
+
+- `/cdk:setup-linters` lints `.jsx` and `.markdown` files, and TypeScript inside Vue and Svelte files.
+- `/cdk:setup-linters` quotes and checks repository file names before it passes them to a linter.
+
 ## [0.18.1] - 2026-12-29
 
 ### Added
