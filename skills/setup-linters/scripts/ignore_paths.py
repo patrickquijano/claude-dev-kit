@@ -32,8 +32,8 @@ LOCKFILE = re.compile(
     re.IGNORECASE,
 )
 MINIFIED = re.compile(r"\.min\.(js|mjs|cjs|css|html)$|\.(js|mjs|cjs|css)\.map$", re.IGNORECASE)
-COMMENT = re.compile(r"^\s*(?://+|#+|/\*+|\*+/?|<!--|--|;+|%+)!?\s?(.*)$")
-MARKER = re.compile(r"^\s*(?:this (?:file|code) is )?@generated\b|^\s*<auto-?generated", re.IGNORECASE)  # one line
+COMMENT_STARTS = ("//", "#", "/*", "*", "<!--", "--", ";", "%")
+MARKER = re.compile(r"(?:this (?:file|code) is )?@generated\b|auto-?generated>", re.IGNORECASE)  # starts a comment line
 NOTICE = re.compile(
     r"code generated .{0,200}do not edit|this file (?:was|is|has been) auto(?:matically |-)?generated"
     r"|(?:auto-?generated|generated (?:by|from|automatically))\b.{0,200}do not (?:edit|modify|change|make)",
@@ -97,9 +97,9 @@ def is_generated(head: bytes) -> bool:
     if b"\0" in head:
         return False
     lines = head.decode("utf-8-sig", "replace").splitlines()[:HEAD_LINES]
-    comments = [match[1] for match in map(COMMENT.match, lines) if match]
+    comments = [line.strip().lstrip("/#*<!-;% ") for line in lines if line.strip().startswith(COMMENT_STARTS)]
     # A notice may span lines, so the sentence is searched in the joined comment text.
-    return any(MARKER.search(text) for text in comments) or bool(NOTICE.search(" ".join(comments)))
+    return any(MARKER.match(text) for text in comments) or bool(NOTICE.search(" ".join(comments)))
 
 
 def package_dir(path: str, files: set[str]) -> str | None:
