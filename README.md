@@ -4,7 +4,7 @@ Claude Code plugin providing a development kit — skills and custom agents — 
 
 Adds guided Git and GitHub workflows (signed atomic commits, rebases, issues, pull requests, reviews, releases) plus skill, README, and CLAUDE.md authoring with scored rubrics, so Claude follows the same conventions in every repository.
 
-> **Status:** pre-1.0 (v0.18.1). This repo changes a lot: skills and agents may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
+> **Status:** pre-1.0 (v0.18.2). This repo changes a lot: skills and agents may be renamed or removed in any minor release, so pin a version. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 - [Compatibility](#compatibility)
 - [Install](#install)
@@ -104,8 +104,8 @@ A skill that reports findings (failed or skipped checks, gaps, open items) runs 
 | `/cdk:setup-devcontainer` | Detect stack and services, ask services and Claude Code, write a pinned image, Dockerfile, or Compose devcontainer with `/workspaces` mount and host extensions. |
 | `/cdk:setup-dotnet-api` | Set up a .NET Clean Architecture Web API with the latest stable SDK: EF Core, Scalar, ULID, Serilog, FluentValidation, tests, and JSON:API; an existing solution gets only what is missing, verified with `dotnet build -warnaserror` and `dotnet test`. Runs only when you explicitly ask. |
 | `/cdk:update-editorconfig` | Detect file types; create or update .editorconfig with a 4-space base, no final newline for Git, Markdown, and text files, and only non-redundant per-type overrides. |
-| `/cdk:setup-formatters` | Set up one formatter per repo file type at a verified version, with its config and ignore paths, aligned with any linter already present; asks for the style choices and is safe to re-run. |
-| `/cdk:setup-linters` | Set up linters per repo file type at verified versions, with recommended configs, ignores, and rules aligned with any formatter already present; asks for the strictness choices and is safe to re-run. |
+| `/cdk:setup-formatters` | Set up one formatter per repo file type at a verified version, with its recommended config and the ignore paths found in the repo, aligned with any linter already present; asks for the style choices and is safe to re-run. |
+| `/cdk:setup-linters` | Set up linters per repo file type at verified versions, with recommended configs, the ignore paths found in the repo, and rules aligned with any formatter already present; asks for the strictness choices and is safe to re-run. |
 | `/cdk:setup-git` | Init repo; validate and repair identity and signing config, ask when unsure, test a signature; ignore lines for signing artifacts only. |
 | `/cdk:setup-graphify` | Install graphify, add Claude and git hooks, build the graph, name communities, share graph and report, add ignores and rules. |
 | `/cdk:setup-husky` | Install Husky; add commit message (header ≤72) and signing checks, commit rules file; LF endings, ignores. |
