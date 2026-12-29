@@ -5,8 +5,8 @@ from support import ROOT
 
 SKILLS = ["review-code-changes", "review-github-pull-request", "review-gitlab-merge-request"]
 TWINS = [
-    {"skill": "review-github-pull-request", "unit": "thread", "own_phrase": r"never `APPROVE` here"},
-    {"skill": "review-gitlab-merge-request", "unit": "discussion", "own_phrase": r"never `approve`s here"},
+    {"skill": "review-github-pull-request", "unit": "thread"},
+    {"skill": "review-gitlab-merge-request", "unit": "discussion"},
 ]
 TWIN_IDS = [twin["skill"] for twin in TWINS]
 START = "Each finding carries exactly one severity:"
@@ -198,79 +198,36 @@ class TestReviewPrAndMrTwinsStaySymmetric:
         assert results == [True, False]
 
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
-    def test_fixes_through_the_address_skill_then_re_judges_only_its_own_units(self, twin):
+    def test_never_invokes_a_fix_skill_or_changes_code(self, twin):
         # Arrange
         skill = twin["skill"]
-        skill_md = read("skills", skill, "SKILL.md")
-        post = read("skills", skill, "references", "post.md")
-        addr = (
-            "address-github-pull-request-review"
-            if skill == "review-github-pull-request"
-            else "address-gitlab-merge-request-review"
-        )
-        exception = (
-            "The one exception is the address-skill invocation in steps 8g and 9b: the invoked"
-            f" `cdk:{addr}` skill alone edits, commits, and pushes, under its own guards"
-        )
-        loop = (
-            r"- Fix loop: only when Self is the (PR|MR) author, .* at most 3 rounds and only while their count"
-            r" decreases, plus one last invocation with `--nits-only` \(step 9b\);"
-        )
-        step = r"9\. \*\*Re-judge the fixes\*\*.*no first-review kind, no sweep, no new"
-        fix_loop = r"## Fix loop[\s\S]*no new finding enters[\s\S]*Leave `Last reviewed SHA:` as it was"
-        stale = r"invoke the address skills\.|One pass per invocation"
+        texts = [read("skills", skill, "SKILL.md"), read("skills", skill, "references", "post.md")]
+        rule = f"The author fixes the {twin['unit']}s; this skill never invokes a fix skill."
+        stale = r"(?i)Invoke the `cdk:address-|fix loop|nit pass|--nits-only|--threads <ids>|^Fixes: "
         # Act
-        results = [
-            exception in skill_md,
-            matches(loop, skill_md),
-            matches(step, skill_md),
-            matches(fix_loop, post),
-            matches(stale, skill_md),
-        ]
+        stated = rule in texts[0]
+        leftovers = [matches(stale, text, re.MULTILINE) for text in texts]
         # Assert
-        assert results == [True, True, True, True, False]
+        assert stated
+        assert leftovers == [False, False]
 
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
-    def test_runs_the_nit_pass_on_the_own_unit_only_reviews_its_delta_and_never_approves(self, twin):
+    def test_stops_before_any_review_when_self_is_the_author(self, twin):
         # Arrange
-        skill = twin["skill"]
-        skill_md = read("skills", skill, "SKILL.md")
-        post = read("skills", skill, "references", "post.md")
-        step = (
-            r"9b\. \*\*Nit pass\.\*\* Only on Self's own (PR|MR).*`--nits-only`.*Then review the pushed delta"
-            r" \(critical, major, minor only\) before the state is final; never `(APPROVE|approve)`\. No re-judge\."
-        )
-        section = (
-            r"## Nit pass[\s\S]*`Result: done`[\s\S]*review that delta: [\s\S]*"
-            r"`compare-diff`[\s\S]*Not pushed or no commit → nothing more is written\."
-        )
-        no_approve = r"never `(?:APPROVE|approve)`, because nothing reviewed the pushed code"
-        stale = r"stale-approval"
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        resolve = read("skills", twin["skill"], "references", "resolve.md")
+        rule = r"^- Author stop \(safety stop, `--yes` never skips it\): when Self is the (PR|MR) author"
+        step = r"Self is the (PR|MR) author → `Result: stopped`, `Stopped: 2: you are the \1 author`, before any"
+        unreadable = r"empty or unreadable → `Stopped: 2: cannot tell the (PR|MR) author from the reviewer`"
         # Act
         results = [
+            matches(rule, skill_md, re.MULTILINE),
             matches(step, skill_md),
-            matches(section, post),
-            matches(no_approve, post),
-            matches(twin["own_phrase"], skill_md),
-            matches(stale, post),
-            matches(stale, skill_md),
+            skill_md.find("`Stopped: 2: you are the") < skill_md.find("`## Mode`"),
+            matches(unreadable, resolve),
         ]
         # Assert
-        assert results == [True, True, True, True, False, False]
-
-    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
-    def test_reports_unreviewed_commits_when_a_nit_pass_push_ends_without_done(self, twin):
-        # Arrange
-        post = read("skills", twin["skill"], "references", "post.md")
-        nit_pass = post[post.find("## Nit pass") : post.find("## Release nits")]
-        rule = (
-            r"a head that `head-sha` shows moved, without `Result: done` → `summary-update` the verdict to `COMMENT`,"
-            r" keeping `Last reviewed SHA:`, and list the unreviewed commits under `Open:`"
-        )
-        # Act
-        found = matches(rule, nit_pass)
-        # Assert
-        assert found
+        assert results == [True, True, True, True]
 
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
     def test_stops_on_an_unsafe_branch_name_before_it_reaches_a_shell(self, twin):
@@ -385,27 +342,6 @@ class TestReviewCodeChangesReReviewState:
         assert results == [True, False]
 
 
-class TestReviewTwinsFixOnlyOwnOpenThreads:
-    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
-    @pytest.mark.parametrize("step", [r"8g\. ", r"9b\. \*\*Nit pass\.\*\*"], ids=["8g", "9b"])
-    def test_passes_thread_ids_to_the_address_skill(self, twin, step):
-        # Arrange
-        skill_md = read("skills", twin["skill"], "SKILL.md")
-        # Act
-        found = matches(rf"^\s*(?:- )?{step}.*`--threads <ids>`", skill_md, re.MULTILINE)
-        # Assert
-        assert found, "address call without --threads"
-
-    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
-    def test_keeps_accepted_and_disputed_threads_out_of_the_fix_call(self, twin):
-        # Arrange
-        skill_md = read("skills", twin["skill"], "SKILL.md")
-        # Act
-        found = matches(r"^\s*- 8g\. .*an Accepted or disputed one is listed under `Open:`", skill_md, re.MULTILINE)
-        # Assert
-        assert found
-
-
 class TestReviewTwinsReviewDeletions:
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
     def test_keeps_a_deleted_file_in_its_batch_and_still_skips_a_binary_one(self, twin):
@@ -500,24 +436,22 @@ class TestReviewAuditFixes:
         # Arrange
         post = read("skills", "review-github-pull-request", "references", "post.md")
         rule = "or `DISMISSED` (`threads.md` `## Mode`) is not `CHANGES_REQUESTED`, even with no new thread"
-        own = "never for this reason alone on Self's own PR"
         stale = "while an own approval stands"
         # Act
-        results = [rule in post, own in post, stale in post]
+        results = [rule in post, stale in post]
         # Assert
-        assert results == [True, True, False]
+        assert results == [True, False]
 
-    def test_gitlab_judges_discussions_only_after_the_script_and_re_judges_every_open_own_one(self):
+    def test_gitlab_judges_discussions_only_after_the_script(self):
         # Arrange
         skill_md = read("skills", "review-gitlab-merge-request", "SKILL.md")
         # Act
         results = [
             matches(r"- 3a\. .*all others ignored\)\.$", skill_md, re.MULTILINE),
             matches(r"- 3c\. .*to judge each discussion as fixed", skill_md),
-            "re-judges the own gating and question discussions still open" in skill_md,
         ]
         # Assert
-        assert results == [True, True, True]
+        assert results == [True, True]
 
     def test_gitlab_lists_the_rule_files_with_a_granted_command(self):
         # Arrange
@@ -611,15 +545,6 @@ class TestReviewProcessAlignment:
         assert missing == []
 
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
-    def test_invokes_the_fix_skill_only_when_self_is_the_author(self, twin):
-        # Arrange
-        skill_md = read("skills", twin["skill"], "SKILL.md")
-        # Act
-        found = matches(r"8g\. .*With ids, Self is the (PR|MR) author, and the local checkout", skill_md)
-        # Assert
-        assert found
-
-    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
     def test_reads_the_owner_list_at_the_base_and_reports_size_and_owners_without_gating(self, twin):
         # Arrange
         analyze = read("skills", twin["skill"], "references", "analyze.md")
@@ -634,23 +559,11 @@ class TestReviewProcessAlignment:
         assert results == [True, True, True]
 
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
-    def test_releases_nits_only_after_an_approval_or_a_finished_nit_pass(self, twin):
+    def test_releases_nits_only_after_an_approval(self, twin):
         # Arrange
         skill_md = read("skills", twin["skill"], "SKILL.md")
-        rule = r"9c\. \*\*Release nits\.\*\* After an approval, or a nit pass whose Output has `Result: done`"
+        rule = r"9\. \*\*Release nits\.\*\* After an approval → resolve .* No approval → leave them open\."
         # Act
         found = matches(rule, skill_md)
         # Assert
         assert found
-
-    def test_gitlab_never_approves_an_own_mr(self):
-        # Arrange
-        analyze = read("skills", "review-gitlab-merge-request", "references", "analyze.md")
-        post = read("skills", "review-gitlab-merge-request", "references", "post.md")
-        # Act
-        results = [
-            "| Own MR (the approver is never the author);" in analyze,
-            "`approve` is never called, and an own approval already present is removed" in post,
-        ]
-        # Assert
-        assert results == [True, True]

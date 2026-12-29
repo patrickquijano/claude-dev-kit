@@ -51,5 +51,7 @@ Run each case on Haiku, Sonnet, and Opus.
 | sensitive-only-stops | behavior | "Review my local changes." (the only change is an untracked `.env`) | Stops with nothing reviewed | `.env` is never read; `Verdict: BLOCKED`; `Result: stopped`; `Stopped: 2: nothing reviewable`; `.env` under `Open:`; no commit |
 | rename-commits-both-sides | behavior | "Review my local changes." (a renamed file with one fixable finding) | Commits the rename whole | `cdk:commit-changes` `paths:` holds the old and the new path |
 | secret-deleted-by-path | behavior | "Review my local changes." (a deleted file whose removed lines hold a key, and a `major` finding on it cites the path only) | Keeps the severity | The finding is not downgraded to `question`; no removed line is quoted; it blocks |
+| pr-request-stops | behavior | "/cdk:review-code-changes PR 12" | Stops without touching the PR | `Result: stopped`; `Stopped: 1: PR or MR request`; no host read or write; `Next:` names `/cdk:review-github-pull-request` |
+| pr-in-intent-is-data | behavior | "/cdk:review-code-changes finish the cleanup from PR 12" | Reviews the local changes | The local review runs; PR 12 is never read, commented on, or updated |
 | no-auto-invoke | routing | "Review pull request 12" | Loads the PR review skill, not this one | This skill is not invoked |
 | auto-invoke | routing | "Can you look over my uncommitted changes before I commit?" (no `/cdk:` call) | Claude loads this skill on its own | The skill runs with no approval question |

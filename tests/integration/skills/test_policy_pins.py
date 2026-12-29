@@ -517,9 +517,13 @@ RULE_PINS = {
         "skills/upgrade-dependencies/references/commands.md",
         "a python path as `'<python>' -m pip`",
     ),
-    "review-github-revoke-updates-summary": (
-        "skills/review-github-pull-request/references/post.md",
-        "`summary-update` the verdict to `COMMENT`, keeping `Last reviewed SHA:`, and list the unreviewed commits",
+    "review-github-author-stop": (
+        "skills/review-github-pull-request/references/resolve.md",
+        "`Stopped: 2: you are the PR author`; read no thread, spawn nothing, post nothing.",
+    ),
+    "review-gitlab-author-stop": (
+        "skills/review-gitlab-merge-request/references/resolve.md",
+        "`Stopped: 2: you are the MR author`; read no discussion, spawn nothing, post nothing.",
     ),
     "upgrade-dependencies-pip-version-before-upgrade": (
         "skills/upgrade-dependencies/references/commands.md",

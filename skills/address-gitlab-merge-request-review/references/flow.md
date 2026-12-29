@@ -32,7 +32,7 @@
 
 Read each item's severity from the comment label its text starts with (`SKILL.md` `## Severity`; an older `[<severity>]` prefix counts too), after stripping the marker.
 
-- `critical`, `major`, `minor`: gating, must be addressed (under `--nits-only` they are skipped, because the review skill already settled them). Fix via `cdk:implement-spec`, or, when the code or requirement contradicts the item, dispute it with a justification and flag it under `For you:`. Reply on the discussion; never resolve it.
+- `critical`, `major`, `minor`: gating, must be addressed (under `--nits-only` they are skipped, because the caller asked for the small items only). Fix via `cdk:implement-spec`, or, when the code or requirement contradicts the item, dispute it with a justification and flag it under `For you:`. Reply on the discussion; never resolve it.
 - `nit`: optional and never gating; not fixed by default, listed under `Skipped:` with no reply. Fixed only on the opt-in below or under `--nits-only`.
 - `question`: answered in a reply, because an unanswered question discussion holds the approval. Code changes only when the answer reveals a needed fix (under `--nits-only`, only when it names a concrete fix); that fix is a goal whose severity is inferred from the criteria in `SKILL.md` `## Severity`.
 

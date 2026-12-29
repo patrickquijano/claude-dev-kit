@@ -23,4 +23,7 @@ Run in order:
 - `MERGED` or `CLOSED` → `Result: stopped`, `Stopped: 2: PR is <state>`; post nothing.
 - `isDraft` true → continue; the verdict is never `APPROVE`: `COMMENT`, or `REQUEST_CHANGES` when a gating thread requires it (`analyze.md` `## Verdict`).
 - Keep: owner, repo, number, URL, title, author login, head SHA (`headRefOid`, the full 40 characters), base ref, base SHA (`baseRefOid`; cloud rows: `base.sha`), and `isCrossRepository`. A fork PR is read-only and reviewed the same way, since nothing is checked out.
-- Own PR = author login equals Self; `post.md` `## Own PR` covers it.
+
+## Author stop
+
+Right after the state rules, compare the author login with Self (ignoring case, with `app/<name>` read as `<name>[bot]`). The same person → `Result: stopped`, `Stopped: 2: you are the PR author`; read no thread, spawn nothing, post nothing. An author or Self that is empty or unreadable → `Stopped: 2: cannot tell the PR author from the reviewer`. The reviewer must not be the author: GitHub also rejects `APPROVE` and `REQUEST_CHANGES` on your own PR. `Next:` says that another person must review the PR, and names `/cdk:review-code-changes` for the author's local changes and `/cdk:address-github-pull-request-review` for its open threads. Neither is invoked.

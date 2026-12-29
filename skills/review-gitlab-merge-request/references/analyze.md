@@ -70,7 +70,7 @@ Before the table, the parent re-reads each `critical`, `major`, and `minor` find
 | Condition | Event |
 | --- | --- |
 | Any own gating discussion still unresolved after step 8's resolves (`threads.md` `## Gating check`), or any kept `critical`, `major`, or `minor` finding | `REQUEST_CHANGES` |
-| Own MR (the approver is never the author); draft MR; a head pipeline exists and is not `success` (an MR with no pipeline never holds the verdict); any `Skipped` file, incomplete area or sweep, or coverage gap (no review at all) left after the respawn; an own `question` discussion still open after step 8's resolves, or a kept `question` finding to post | `COMMENT` |
+| Draft MR; a head pipeline exists and is not `success` (an MR with no pipeline never holds the verdict); any `Skipped` file, incomplete area or sweep, or coverage gap (no review at all) left after the respawn; an own `question` discussion still open after step 8's resolves, or a kept `question` finding to post | `COMMENT` |
 | Otherwise; kept `nit` and `Unverified` items never hold the verdict (only `nit` is posted) | `APPROVE` |
 
 Rows apply top to bottom, first match wins: a draft MR with a gating discussion gets `REQUEST_CHANGES`; a draft never gets `APPROVE`. GitLab has no request-changes review: `REQUEST_CHANGES` is expressed by the unresolved discussions and the summary note, and an own approval is removed. A carried finding still listed after the re-check counts as an unresolved gating discussion for the first row. `APPROVE` carries no gating findings; kept `nit` items post as non-blocking discussions, and `Unverified` items go in the summary.

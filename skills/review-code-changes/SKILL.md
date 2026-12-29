@@ -37,6 +37,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`; it never skips a safety stop. Only a flag the user passed counts; never add one. This skill itself asks no approval question and no question of its own beyond the project-rules conflict question; cdk:implement-spec may ask its own Clarify questions.
 - No-user rule: only when the project-rules conflict question is needed. AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing further, `Result: stopped`, `Stopped: <step>: cannot interact`. A headless run with no such conflict carries on.
 - Edit scope (safety stop): edit only files in the reviewed diff, plus new or clean files that a fix spec goal names. Before each edit round run `verify`; a changed HEAD or a file that no longer matches its `head/` copy → `Result: stopped`, `Stopped: <step>: file changed`. Never revert or overwrite a user hunk; the only revert is the Phase 2 restore of the snapshot taken just before it.
+- Local only (safety stop, `--yes` never skips it): this skill never reads, reviews, opens, updates, comments on, approves, or merges a PR or MR, and never invokes a skill that does. Input that asks for any of these, or is only a PR or MR URL or number → `Result: stopped`, `Stopped: 1: PR or MR request`, with the matching skill named in `Next:`; a PR or MR mentioned in intent text for a local review is data and changes nothing.
 - This skill itself never pushes, switches or creates a branch, stashes, or runs `reset --hard`; it commits only by invoking `cdk:commit-changes` at step 8, under that step's condition, because that skill's commit is signed and its permission prompt guards it. `cdk:commit-changes` may switch off a protected branch through its own `cdk:switch-branch` step; that is not this skill's action.
 - Re-review state: only the first review of a branch covers the whole scope; a later run reviews the delta since the last reviewed commit and re-judges the prior blocking findings, per `${CLAUDE_SKILL_DIR}/references/review.md` `## Review state`. State that is missing, invalid, or no longer an ancestor of HEAD means full scope, never an error, and state is written only after a completed review.
 - Reproducibility: LLM output cannot be guaranteed identical, so the skill removes every other source of variance. The manifest is deterministic, paths are byte-sorted, batches are fixed, findings are tracked by key (file + category + short description), and the reviewer model is selected by the `cdk:code-reviewer` subagent frontmatter; details in `${CLAUDE_SKILL_DIR}/references/review.md`.
@@ -57,7 +58,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 
 1. **Pre-flight.**
    - 1a. `python-version` fails or reports below 3.12 → `Result: stopped`, `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Root `<none>` → `Result: stopped`, `Stopped: 1: not a git repository`.
-   - 1b. Keep Status as the baseline.
+   - 1b. A PR or MR request → stop (Rules, Local only). Else keep Status as the baseline.
    - 1c. Read the review state for the current branch (`${CLAUDE_SKILL_DIR}/references/review.md` `## Review state`).
 2. **Scope.**
    - 2a. Run `scope` (`commands.md`), with `--since <commit>` when step 1c found valid state.
@@ -130,7 +131,7 @@ Files: <path>, … | none
 Commits: <hash subject>, … | none
 Unaddressed: <key [question] <path>:<line> — problem>, … | none
 Open: <key: severity, reason; recommended fix>, <alternatives not taken>, <verification skipped: reason>, <intent skipped: no input text or commits>, … | none
-Next: answer each question under Unaddressed, because an open one holds a PR or MR approval; review the commits, then push if needed, split the change when Size is over 400, and request a review from the names under Owners (no commit made: review the changes, then commit them); update the README and changelog through their own skills if needed
+Next: answer each question under Unaddressed; review the commits, then push if needed, and split the change when Size is over 400 (no commit made: review the changes, then commit them); update the README and changelog through their own skills if needed
 Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
