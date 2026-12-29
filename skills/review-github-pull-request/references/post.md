@@ -12,7 +12,7 @@ Before any write, print the mode, the verdict, the coverage, the finding counts,
 
 ## Head check
 
-Run `head-sha`. State not `OPEN` → `Result: stopped`, `Stopped: 8: PR is <state>`. The head differs from the reviewed SHA → redo steps 3–7 once at the new head and use it for this post; it changes again → `Result: stopped`, `Stopped: 8: head moved twice`, nothing posted.
+Run `head-sha`. State not `OPEN` (a late review: not `MERGED`) → `Result: stopped`, `Stopped: 8: PR is <state>`. The head differs from the reviewed SHA → redo steps 3–7 once at the new head and use it for this post; it changes again → `Result: stopped`, `Stopped: 8: head moved twice`, nothing posted.
 
 ## Threads
 
@@ -27,10 +27,10 @@ Write `<Scratch>/summary.md` with the verdict line, the `Coverage:`, `Size:`, an
 
 ## State review
 
-The review is the state: `REQUEST_CHANGES` while any gating thread is unresolved, `APPROVE` when none is and no hold applies, `COMMENT` for a hold (`analyze.md` `## Verdict`). Its body is only the marker; the summary comment is the report.
+The review is the state: `REQUEST_CHANGES` while any gating thread is unresolved, `APPROVE` when none is and no hold applies, `COMMENT` for a hold (`analyze.md` `## Verdict`) and always for a late review (`resolve.md` `## Late review`), which submits it even with no new thread. Its body is only the marker; the summary comment is the report.
 
 1. First review: `review-create` (`commit_id` = the full head SHA, `body` = the marker), then `add-comment` for each new thread: `critical`, `major`, `minor`, and `question` findings plus at most 5 inline non-blocking `nit` findings, so non-blocking noise does not bury the others. Every other finding goes in the summary. Post the summary comment, then `review-submit` with the verdict event.
-2. Re-review: submit a review only when it carries something GitHub cannot express otherwise: new `critical`, `major`, or `minor` threads (created as in item 1 with `review-create` and `add-comment`, since a thread needs a review object; the review keeps the event `REQUEST_CHANGES`), a `REQUEST_CHANGES` verdict while Self's latest review among those in state `APPROVED`, `CHANGES_REQUESTED`, or `DISMISSED` (`threads.md` `## Mode`) is not `CHANGES_REQUESTED`, even with no new thread, such as for a summary-level `Carried:` finding (`review-create`, then `review-submit`), or an `APPROVE` once no gating or question thread is unresolved. Nothing new, still unresolved, and `CHANGES_REQUESTED` already standing → no review; the state stays as it is. `APPROVE` carries no findings.
+2. A late review that is a re-review: `review-create` with any new thread, then `review-submit` as `COMMENT`; the rest of this item does not apply. Any other re-review: submit a review only when it carries something GitHub cannot express otherwise: new `critical`, `major`, or `minor` threads (created as in item 1 with `review-create` and `add-comment`, since a thread needs a review object; the review keeps the event `REQUEST_CHANGES`), a `REQUEST_CHANGES` verdict while Self's latest review among those in state `APPROVED`, `CHANGES_REQUESTED`, or `DISMISSED` (`threads.md` `## Mode`) is not `CHANGES_REQUESTED`, even with no new thread, such as for a summary-level `Carried:` finding (`review-create`, then `review-submit`), or an `APPROVE` once no gating or question thread is unresolved. Nothing new, still unresolved, and `CHANGES_REQUESTED` already standing → no review; the state stays as it is. `APPROVE` carries no findings.
 3. Verify with `pr-view` that the review's `commit.oid` equals the head SHA; a mismatch is reported under `Errors:`.
 4. GitHub rejects the event → resubmit the same pending review once as `COMMENT`, note the exact error under `Errors:`, and continue.
 

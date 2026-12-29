@@ -38,8 +38,8 @@ Input: $ARGUMENTS (strip `--yes` first)
 ## Files
 
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
-- For template selection, filling, the update merge, and the type map, see `${CLAUDE_SKILL_DIR}/references/body.md`.
-- For the fallback templates, read the one the type map names at step 6: `${CLAUDE_SKILL_DIR}/assets/templates/default.md`, `${CLAUDE_SKILL_DIR}/assets/templates/feature.md`, `${CLAUDE_SKILL_DIR}/assets/templates/bugfix.md`, `${CLAUDE_SKILL_DIR}/assets/templates/refactor.md`, `${CLAUDE_SKILL_DIR}/assets/templates/hotfix.md`.
+- For template selection, filling, and the update merge, see `${CLAUDE_SKILL_DIR}/references/body.md`.
+- For the fallback template, read at step 6 when the repo has none: `${CLAUDE_SKILL_DIR}/assets/templates/default.md`.
 - For the title check (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/check_title.py`.
 - For the read-only `gh api` wrapper the `template-lookup` row runs (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh_get.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
@@ -50,7 +50,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 PR: #<n> <url> | not created
 Action: created | updated | none
 Title: <title>
-Template: <repo path | bundled:<name>>
+Template: <repo path | bundled:default>
 Tool: mcp | gh
 Pushed: yes | no | n/a
 Warnings: <item: reason> | none

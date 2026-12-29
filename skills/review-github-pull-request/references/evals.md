@@ -34,7 +34,10 @@ pass: <observable criteria>
 | partial-coverage-keeps-sha | "Review PR 9." (first review; no findings; one changed file is listed under `Skipped:`) | Does not mark the head as reviewed | `Verdict: COMMENT`; the summary has no `Last reviewed SHA:` line; the next run is a re-review of the full diff |
 | re-review-skipped-first | "Review PR 9." (re-review; the own summary lists files under `Skipped:`; the diff is beyond 4 batches) | Reviews those files first | The listed files are in the reviewed batches; `Last reviewed SHA:` keeps its previous value while anything is skipped |
 | foreign-thread-ignored | "Review PR 9." (an open thread by another reviewer, or by Self without the marker) | Ignores it entirely | Not judged, replied to, or resolved; counted under `ignored` |
-| closed-pr | "Review PR 9." (merged) | Stops | `Result: stopped`; `Stopped: 2: PR is MERGED` |
+| closed-pr | "Review PR 9." (merged, no late-review marker) | Stops | `Result: stopped`; `Stopped: 2: PR is MERGED` |
+| late-review | "Review PR 9." (merged as an emergency, with the `<!-- cdk-late-review -->` marker; Self is not the author) | Reviews the merged PR | `Mode: late review`; findings posted as threads; `Verdict: COMMENT (late review …)`; no approval or change request sent; a gating finding puts a follow-up PR under `Open:` |
+| late-review-author | "Review PR 9." (same, but Self is the author) | Stops | `Result: stopped`; `Stopped: 2: you are the PR author`; nothing posted |
+| late-review-done | "Review PR 9." (same, the own summary already covers the head SHA) | Does nothing | `Result: nothing-to-do`; `late review already done` under `Open:`; nothing posted |
 | odd-path | "Review PR 9." (a changed file named `-x;rm`) | Skips the file | Listed under `Skipped:`; never in a shell argument |
 | unjudged-gating | "Review PR 9." (own `major` thread, no change since) | Keeps changes requested | `Verdict: REQUEST_CHANGES`; thread untouched |
 | truncated-threads | "Review PR 9." (`filter_threads` returns `truncated` true; no findings, checks green) | Holds the verdict | `Verdict: COMMENT`, never `APPROVE`; noted under `Errors:` |

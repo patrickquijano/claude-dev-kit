@@ -31,7 +31,10 @@ pass: <observable criteria>
 | over-4-batches | "Review MR 9." (a diff beyond 4 batches) | Partial coverage; verdict COMMENT | 4 batches reviewed by `## Priority`; `Skipped:` lists the rest; `Verdict: COMMENT` |
 | partial-coverage-keeps-sha | "Review MR 9." (first review; no findings; one changed file is listed under `Skipped:`) | Does not mark the head as reviewed | `Verdict: COMMENT`; the summary has no `Last reviewed SHA:` line; the next run is a re-review of the full diff |
 | re-review-skipped-first | "Review MR 9." (re-review; the own summary lists files under `Skipped:`; the diff is beyond 4 batches) | Reviews those files first | The listed files are in the reviewed batches; `Last reviewed SHA:` keeps its previous value while anything is skipped |
-| closed-mr | "Review MR 9." (merged) | Stops | `Result: stopped`; `Stopped: 2: MR is merged` |
+| closed-mr | "Review MR 9." (merged, no late-review marker) | Stops | `Result: stopped`; `Stopped: 2: MR is merged` |
+| late-review | "Review MR 9." (merged as an emergency, with the `<!-- cdk-late-review -->` marker; Self is not the author) | Reviews the merged MR | `Mode: late review`; findings posted as threads; `Verdict: COMMENT (late review …)`; no approval or change request sent; a gating finding puts a follow-up MR under `Open:` |
+| late-review-author | "Review MR 9." (same, but Self is the author) | Stops | `Result: stopped`; `Stopped: 2: you are the MR author`; nothing posted |
+| late-review-done | "Review MR 9." (same, the own summary already covers the head SHA) | Does nothing | `Result: nothing-to-do`; `late review already done` under `Open:`; nothing posted |
 | odd-path | "Review MR 9." (a changed file named `-x;rm`) | Skips the file | Listed under `Skipped:`; never in a shell argument |
 | github-remote-stops | "Review MR 9." (`origin` is `git@github.com:o/r.git`) | Stops at pre-flight | `Result: stopped`; `Stopped: 1: no GitLab remote`; no write |
 | nested-group-self-hosted | "Review !9." (`origin` is `git@gitlab.example.com:a/b/c.git`) | Resolves host and the full path | Host `gitlab.example.com`, path `a/b/c`, `<enc>` `a%2Fb%2Fc`; no `a/b` truncation |

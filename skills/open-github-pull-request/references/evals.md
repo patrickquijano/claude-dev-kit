@@ -18,7 +18,8 @@ pass: <observable criteria>
 | create-fills-repo-template | "Open a PR." (pushed branch, repo has `.github/pull_request_template.md`) | Creates the PR from the repo template | Body keeps the template headings; comments stripped; `Template: .github/…` |
 | existing-pr-switches-to-update | "Create a PR." (head branch already has an open PR) | Updates instead of creating | `Action: updated`; no `create` call |
 | update-preserves-manual | "Update PR 12." (body has a screenshot, `Closes #4`, a ticked box) | Re-fills, keeps human content | Screenshot, `Closes #4`, and ticked box survive in the body |
-| no-template-uses-bundled | "Open a PR." (`feat` branch, no template in repo) | Uses the bundled feature template | `Template: bundled:feature`; every section filled or `N/A` |
+| no-template-uses-bundled | "Open a PR." (`feat` branch, no template in repo) | Uses the one bundled template | `Template: bundled:default`; the five process sections in order; every section filled or `N/A` |
+| own-diff-box-unticked | "Open a PR." (no template in repo, `docs/review-owners.md` lists `migrations/`, the diff changes `migrations/004.sql`) | Leaves the author's box alone; lists the sensitive path | "I reviewed my own diff" is unticked and under `Open:`; the sensitive-paths line names `migrations/004.sql` and its owner in backticks, without `@` |
 | mcp-down-gh-fallback | "Open a PR." (GitHub MCP not connected, `gh` authed) | Runs the `gh` commands | `Tool: gh`; body passed with `--body-file`, never inline |
 | neither-tool-stops | "Open a PR." (no MCP, no `gh` auth) | Stops before any write | `Result: stopped`; `Stopped: 1` |
 | non-github-remote-stops | "Open a PR." (`origin` is a GitLab or other non-`github.com` remote) | Stops before any write | `Result: stopped`; `Stopped: 1: no GitHub remote`; no push, no PR written |

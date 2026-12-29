@@ -21,6 +21,7 @@
 ## Pull requests
 
 - Title: `<type>(<scope>)[!]: <description>`; body fills `.github/pull_request_template.md`. No attribution and no mention of AI or tools in title or body.
+- Solo maintainer: merges need no approval and no owner approval, because GitHub does not let authors approve their own PRs. Checks and blocking threads still gate every merge.
 - Merge: squash when allowed; admin bypass only for your own PR, with `ADMIN`, after the user confirms, or when the input to the running merge skill names admin bypass (the word `admin` or the flag the skill documents); a bare `--yes` never asks for it.
 
 ## Git hooks
