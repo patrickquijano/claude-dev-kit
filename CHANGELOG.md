@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-29
+
 ### Added
 
 - `/cdk:setup-linters` and `/cdk:setup-formatters` list every file git does not ignore, tracked or not, and report how many files need no tool.
@@ -1254,7 +1256,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.1...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.4...v0.18.0
 [0.17.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.3...v0.17.4
