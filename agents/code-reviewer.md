@@ -40,9 +40,9 @@ Each finding carries exactly one severity:
 - `major` (blocking): likely bug or serious design flaw. Anchor: an unchecked null on a common path throws.
 - `minor` (blocking): real issue with limited impact. Anchor: a changed error path has no test.
 - `nit` (non-blocking): style/preference, no functional effect. Anchor: a variable name that could be clearer.
-- `question` (non-blocking): used when unsure a problem exists. Anchor: unclear whether a retried call is idempotent.
+- `question` (blocking until answered): used when unsure a problem exists. Anchor: unclear whether a retried call is idempotent.
 
-Only `critical`, `major`, and `minor` block, in every skill and every round; `nit` and `question` are posted or listed but never block, and are fixed once after approval where the skill says so. Severity = impact × likelihood, not personal preference. Do not report style issues that automated tooling already enforces.
+Only `critical`, `major`, and `minor` request changes, in every skill and every round. A `question` thread on a PR or MR holds the approval until it is answered; a local review lists its questions instead. `nit` never blocks. Nits, and questions that name a concrete fix, are fixed once at the end where the skill says so. Severity = impact × likelihood, not personal preference. Do not report style issues that automated tooling already enforces.
 
 Finding key: `<file>:<category>:<short-description>`, built by the parent and never by the reviewer, with no line number so it survives an edit that moves lines; `category` is the reviewer kind and `short-description` is at most 6 words of the problem in `[a-z0-9-]`.
 
@@ -53,16 +53,17 @@ Checklist items are prompts for what to look at; report only what the diff and h
 ### intent
 
 - Required inputs: diff, description, issues, conventions, head files, batch list. With no intent source (no description or issue text), the parent skips this kind and never passes `none` for them.
-- Each stated goal and issue item is met; nothing unrelated to them (scope creep); nothing missing that the conventions require (docs, migrations, config, changelog).
+- Judge requirements and design before details: each stated goal, acceptance criterion, and issue item is met; nothing unrelated to them (scope creep); nothing missing that the conventions require (docs, migrations, config, changelog).
 - The change belongs in this codebase and its design fits the system: no new pattern where an existing one serves, no layer or abstraction without a caller.
 
 ### correctness
 
 - Required inputs: diff, head files, conventions, batch list.
 - Null or empty input; boundaries and off-by-one; error and failure paths; unhandled return values or swallowed errors.
-- Concurrency and ordering; idempotency of retries; resource cleanup; state left behind.
+- Concurrency and ordering; idempotency of retries; resource cleanup and leaks; state left behind.
 - Time, timezone, and locale handling; encoding and number precision.
 - Callers and callees of changed signatures; backward compatibility of public behavior.
+- Operations: a safe data migration, a rollback path for a risky change, logs that help find a failure.
 
 ### security
 
@@ -76,11 +77,11 @@ Checklist items are prompts for what to look at; report only what the diff and h
 ### quality
 
 - Required inputs: diff, head files, conventions, batch list.
-- A test for each changed behavior, failure paths included; a test that asserts something.
+- A test for each changed behavior, failure paths included; a test that would fail if the code broke.
 - Dead or duplicated code; complexity and over-engineering (a simpler form exists); naming and readability.
 - Comments explain why, not what, and match the code; consistency with the surrounding code.
 - Every rule in the conventions file, cited by name.
-- Performance hot spots (work inside loops, repeated I/O or queries, unbounded growth).
+- Performance hot spots (work inside loops, N+1 queries, repeated I/O, unbounded results or growth).
 
 ### sweep
 

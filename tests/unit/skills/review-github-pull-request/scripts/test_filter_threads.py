@@ -65,6 +65,13 @@ class TestParseSeverity:
             ("[critical] x", "critical"),
             (" [question] y", "question"),
             ("[blocker] z", None),
+            ("issue (blocking, critical): x", "critical"),
+            ("issue (blocking, minor): x", "minor"),
+            ("question: x", "question"),
+            ("nitpick (non-blocking): x", "nit"),
+            ("issue (blocking): x", None),
+            ("issue (non-blocking, major): x", None),
+            ("questionable: x", None),
             ("plain", None),
             (None, None),
         ],
@@ -125,16 +132,40 @@ class TestClassifyThreads:
         # Assert
         assert (res["nongating"], [(t["id"], t["severity"]) for t in res["judged"]]) == ([], [("m", "minor")])
 
-    def test_lists_own_nit_and_question_threads_as_non_gating(self):
+    @pytest.mark.parametrize("label", ["[nit]", "nitpick (non-blocking):"])
+    def test_lists_an_own_nit_as_non_gating(self, label):
         # Arrange
-        nodes = [
-            thread(thread_id="n", body=f"[nit] x\n{MARKER}", last="dev"),
-            thread(thread_id="q", body=f"[question] x\n{MARKER}", last="dev"),
-        ]
+        nodes = [thread(thread_id="n", body=f"{label} x\n{MARKER}", last="dev")]
         # Act
         res = classify(nodes)
         # Assert
-        assert (res["nongating"], res["judged"]) == (["n", "q"], [])
+        assert (res["nongating"], res["judged"]) == (["n"], [])
+
+    def test_judges_an_answered_question_and_lists_one_with_no_reply_as_unanswered(self):
+        # Arrange
+        body = f"question: is it idempotent?\n{MARKER}"
+        nodes = [thread(thread_id="a", body=body, last="dev"), thread(thread_id="u", body=body)]
+        # Act
+        res = classify(nodes)
+        # Assert
+        assert (ids(res["judged"]), res["unanswered"], res["unjudged"]) == (["a"], ["u"], [])
+
+    def test_judges_a_question_answered_by_self_on_an_own_pr(self):
+        # Arrange
+        nodes = [thread(body=f"question: why?\n{MARKER}", middle=[{"author": {"login": "me"}, "body": "Answer: yes"}])]
+        # Act
+        res = classify(nodes, author="me")
+        # Assert
+        assert ids(res["judged"]) == ["t1"]
+
+    def test_skips_a_question_resolved_by_the_author(self):
+        # Arrange
+        by = {"isResolved": True, "resolvedBy": {"login": "dev"}}
+        nodes = [thread(body=f"question: why?\n{MARKER}", **by)]
+        # Act
+        res = classify(nodes)
+        # Assert
+        assert (res["judged"], res["unanswered"], res["nongating"]) == ([], [], [])
 
     def test_leaves_an_own_gating_thread_with_no_change_since_the_last_comment_unjudged(self):
         # Arrange

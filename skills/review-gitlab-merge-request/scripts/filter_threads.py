@@ -19,9 +19,14 @@ from typing import Any, NoReturn
 
 LABEL = "filter-threads"
 PAGE = 100
-# Gating severities: an own thread of one of these is judged; nit and question threads are only listed as nongating.
+# Gating severities: an own thread of one of these is judged. A question is judged once answered; a nit never is.
 GATING = frozenset({"critical", "major", "minor"})
-SEVERITY = re.compile(r"\s*\[(critical|major|minor|nit|question)\]")
+# A comment label (`issue (blocking, major):`, `question:`, `nitpick (non-blocking):`) or the older `[major]` prefix.
+SEVERITY = re.compile(
+    r"\s*(?:\[(critical|major|minor|nit|question)\]"
+    r"|issue \(blocking, (critical|major|minor)\):"
+    r"|(question|nitpick)(?: \((?:non-)?blocking\))?:)"
+)
 
 
 def _dig(value: Any, *keys: str) -> Any:
@@ -41,7 +46,8 @@ def _first(*values: Any) -> Any:
 def parse_severity(body: Any) -> str | None:
     """The severity a note body starts with, or None when it has no valid prefix."""
     match = SEVERITY.match("" if body is None else str(body))
-    return match.group(1) if match else None
+    severity = match.group(match.lastindex) if match and match.lastindex else None
+    return "nit" if severity == "nitpick" else severity
 
 
 def _read_file(path: str) -> str:
@@ -122,11 +128,13 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
     """Classify own threads only: opened by `self` with the marker.
 
     An own gating thread is judged when the MR author spoke last (unless `self` is the MR author), the last note
-    predates the head, `self` answered an author reply, or someone but `self` resolved it. A discussion of an unknown
-    shape raises ValueError.
+    predates the head, `self` answered an author reply, or someone but `self` resolved it. An open question is
+    also judged once it has any reply, else it is unanswered; a resolved one is closed. A discussion of an unknown shape
+    raises ValueError.
     """
     judged: list[dict[str, Any]] = []
     unjudged: list[Any] = []
+    unanswered: list[Any] = []
     nongating: list[Any] = []
     ignored = 0
     for t in nodes:
@@ -157,7 +165,7 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
         if not own:
             ignored += 1
             continue
-        if severity not in GATING:
+        if severity == "nit":
             nongating.append(t.get("id"))
             continue
         last = notes[-1]
@@ -167,11 +175,12 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
         is_judged = (
             reopened
             or author_last
+            or (severity == "question" and len(notes) > 1)
             or _first(note_head(last), head) != head
             or (_same(last_login, self_login) and author_replied_before)
         )
         if not is_judged:
-            unjudged.append(t.get("id"))
+            (unanswered if severity == "question" else unjudged).append(t.get("id"))
             continue
         position = notes[0].get("position")
         judged.append(
@@ -186,6 +195,7 @@ def classify_threads(nodes: Sequence[Any], author: str, self_login: str, head: s
     return {
         "judged": judged,
         "unjudged": unjudged,
+        "unanswered": unanswered,
         "nongating": nongating,
         "ignored": ignored,
         "truncated": len(nodes) >= PAGE,

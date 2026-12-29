@@ -61,8 +61,9 @@ class TestReviewSeverityText:
         text = block(SOURCES[0]["text"])
         # Act
         rule = matches(
-            r"Only `critical`, `major`, and `minor` block, in every skill and every round; `nit` and `question` are"
-            r" posted or listed but never block, and are fixed once after approval where the skill says so\.",
+            r"Only `critical`, `major`, and `minor` request changes, in every skill and every round\. A `question`"
+            r" thread on a PR or MR holds the approval until it is answered; a local review lists its questions"
+            r" instead\. `nit` never blocks\.",
             text,
         )
         key = matches(r"Finding key: `<file>:<category>:<short-description>`.*no line number", text)
@@ -119,8 +120,8 @@ class TestReviewPrAndMrTwinsStaySymmetric:
         skill, unit = twin["skill"], twin["unit"]
         skill_md = read("skills", skill, "SKILL.md")
         rule = (
-            f"- Gating {unit}s are the own `[critical]`, `[major]`, and `[minor]` {unit}s, cleared only when resolved."
-            f" `[nit]` and `[question]` {unit}s never gate"
+            f"- Gating {unit}s are the own `critical`, `major`, and `minor` {unit}s, cleared only when resolved."
+            f" An own `question` {unit} still open holds the verdict at `COMMENT` until it is answered."
         )
         # Act
         found = any(line.startswith(rule) for line in skill_md.split("\n"))
@@ -133,13 +134,16 @@ class TestReviewPrAndMrTwinsStaySymmetric:
         analyze = read("skills", twin["skill"], "references", "analyze.md")
         blocking = r"or any kept `critical`, `major`, or `minor` finding \| `REQUEST_CHANGES` \|"
         approving = (
-            r"\| Otherwise; kept `nit`, `question`, and `Unverified` items are non-gating \(the first two posted\)"
+            r"\| Otherwise; kept `nit` and `Unverified` items never hold the verdict \(only `nit` is posted\)"
             r" \| `APPROVE` \|"
         )
+        holding = (
+            r"an own `question` (thread|discussion) still open .* or a kept `question` finding to post \| `COMMENT` \|"
+        )
         # Act
-        results = [matches(blocking, analyze), matches(approving, analyze)]
+        results = [matches(blocking, analyze), matches(approving, analyze), matches(holding, analyze)]
         # Assert
-        assert results == [True, True]
+        assert results == [True, True, True]
 
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
     def test_re_reviews_only_the_delta_since_the_approved_sha_with_a_full_diff_fallback(self, twin):
@@ -209,8 +213,8 @@ class TestReviewPrAndMrTwinsStaySymmetric:
             f" `cdk:{addr}` skill alone edits, commits, and pushes, under its own guards"
         )
         loop = (
-            r"- Fix loop: after step 8 .* at most 3 rounds and only while the blocking count decreases, plus one"
-            r" post-approval invocation with `--nits-only` \(step 9b\);"
+            r"- Fix loop: only when Self is the (PR|MR) author, .* at most 3 rounds and only while their count"
+            r" decreases, plus one last invocation with `--nits-only` \(step 9b\);"
         )
         step = r"9\. \*\*Re-judge the fixes\*\*.*no first-review kind, no sweep, no new"
         fix_loop = r"## Fix loop[\s\S]*no new finding enters[\s\S]*Leave `Last reviewed SHA:` as it was"
@@ -227,18 +231,18 @@ class TestReviewPrAndMrTwinsStaySymmetric:
         assert results == [True, True, True, True, False]
 
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
-    def test_reviews_the_nit_pass_delta_before_keeping_the_approval_and_never_approves_unreviewed_fix_code(self, twin):
+    def test_runs_the_nit_pass_on_the_own_unit_only_reviews_its_delta_and_never_approves(self, twin):
         # Arrange
         skill = twin["skill"]
         skill_md = read("skills", skill, "SKILL.md")
         post = read("skills", skill, "references", "post.md")
         step = (
-            r"9b\. \*\*Nit pass\.\*\* Verdict `APPROVE`.*`--nits-only`.*Then review the pushed delta \(critical,"
-            r" major, minor only\) before keeping the approval;.*No re-judge\."
+            r"9b\. \*\*Nit pass\.\*\* Only on Self's own (PR|MR).*`--nits-only`.*Then review the pushed delta"
+            r" \(critical, major, minor only\) before the state is final; never `(APPROVE|approve)`\. No re-judge\."
         )
         section = (
-            r"## Nit pass[\s\S]*`Result: done`[\s\S]*review that delta before keeping the approval[\s\S]*"
-            r"`compare-diff`[\s\S]*Not pushed or no commit → nothing more is written and the approval stands"
+            r"## Nit pass[\s\S]*`Result: done`[\s\S]*review that delta: [\s\S]*"
+            r"`compare-diff`[\s\S]*Not pushed or no commit → nothing more is written\."
         )
         no_approve = r"never `(?:APPROVE|approve)`, because nothing reviewed the pushed code"
         stale = r"stale-approval"
@@ -254,21 +258,19 @@ class TestReviewPrAndMrTwinsStaySymmetric:
         # Assert
         assert results == [True, True, True, True, False, False]
 
-    def test_revokes_the_github_approval_when_a_nit_pass_push_ends_without_done(self):
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_reports_unreviewed_commits_when_a_nit_pass_push_ends_without_done(self, twin):
         # Arrange
-        post = read("skills", "review-github-pull-request", "references", "post.md")
-        nit_pass = post[post.find("## Nit pass") : post.find("## Errors")]
-        revoke = (
-            r"a `Pushed: <head ref> @ <short sha>`, or a head that `head-sha` shows moved, without `Result: done` → a"
-            r" `REQUEST_CHANGES` review \(`review-create`, then `review-submit`\) pinned to the new head, listed under"
-            r" `Open:`, because nothing reviewed those commits"
+        post = read("skills", twin["skill"], "references", "post.md")
+        nit_pass = post[post.find("## Nit pass") : post.find("## Release nits")]
+        rule = (
+            r"a head that `head-sha` shows moved, without `Result: done` → `summary-update` the verdict to `COMMENT`,"
+            r" keeping `Last reviewed SHA:`, and list the unreviewed commits under `Open:`"
         )
-        narrowed = r"the approval stands when the Output has `Result: done`"
-        held = r"else a `COMMENT` review .*; with the `COMMENT` review, the standing approval is listed under `Open:`"
         # Act
-        results = [matches(revoke, nit_pass), matches(narrowed, nit_pass), matches(held, nit_pass)]
+        found = matches(rule, nit_pass)
         # Assert
-        assert results == [True, True, True]
+        assert found
 
     @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
     def test_stops_on_an_unsafe_branch_name_before_it_reaches_a_shell(self, twin):
@@ -288,7 +290,7 @@ class TestReviewPrAndMrTwinsStaySymmetric:
     def test_posts_non_blocking_items_under_one_cap_of_5(self, twin):
         # Arrange
         post = read("skills", twin["skill"], "references", "post.md")
-        rule = r"at most 5 inline non-blocking `nit` or `question` findings"
+        rule = r"`minor`, and `question` findings plus at most 5 inline non-blocking `nit` findings"
         # Act
         found = matches(rule, post)
         # Assert
@@ -512,7 +514,7 @@ class TestReviewAuditFixes:
         results = [
             matches(r"- 3a\. .*all others ignored\)\.$", skill_md, re.MULTILINE),
             matches(r"- 3c\. .*to judge each discussion as fixed", skill_md),
-            "re-judges the own gating discussions still open" in skill_md,
+            "re-judges the own gating and question discussions still open" in skill_md,
         ]
         # Assert
         assert results == [True, True, True]
@@ -588,3 +590,67 @@ class TestGitlabReviewRequiresGlab:
         found = matches(r"A file the diff deletes has no head file: judge its removed lines", agent)
         # Assert
         assert found
+
+
+class TestReviewProcessAlignment:
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_labels_comments_per_conventional_comments_and_still_reads_the_older_prefix(self, twin):
+        # Arrange
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        labels = [
+            "`issue (blocking, critical):`",
+            "`issue (blocking, major):`",
+            "`issue (blocking, minor):`",
+            "`question:`",
+            "`nitpick (non-blocking):`",
+            "older `[<severity>]` prefix keeps that severity",
+        ]
+        # Act
+        missing = [label for label in labels if label not in skill_md]
+        # Assert
+        assert missing == []
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_invokes_the_fix_skill_only_when_self_is_the_author(self, twin):
+        # Arrange
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        # Act
+        found = matches(r"8g\. .*With ids, Self is the (PR|MR) author, and the local checkout", skill_md)
+        # Assert
+        assert found
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_reads_the_owner_list_at_the_base_and_reports_size_and_owners_without_gating(self, twin):
+        # Arrange
+        analyze = read("skills", twin["skill"], "references", "analyze.md")
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        # Act
+        results = [
+            matches(r"## Size and owners\n\nBoth are reported .*; neither changes the verdict\.", analyze),
+            matches(r"Owner list: .*`docs/review-owners\.md` that exists, read .* never at the head", analyze),
+            matches(r"^Size: <n> changed lines .*\nOwners: ", skill_md, re.MULTILINE),
+        ]
+        # Assert
+        assert results == [True, True, True]
+
+    @pytest.mark.parametrize("twin", TWINS, ids=TWIN_IDS)
+    def test_releases_nits_only_after_an_approval_or_a_finished_nit_pass(self, twin):
+        # Arrange
+        skill_md = read("skills", twin["skill"], "SKILL.md")
+        rule = r"9c\. \*\*Release nits\.\*\* After an approval, or a nit pass whose Output has `Result: done`"
+        # Act
+        found = matches(rule, skill_md)
+        # Assert
+        assert found
+
+    def test_gitlab_never_approves_an_own_mr(self):
+        # Arrange
+        analyze = read("skills", "review-gitlab-merge-request", "references", "analyze.md")
+        post = read("skills", "review-gitlab-merge-request", "references", "post.md")
+        # Act
+        results = [
+            "| Own MR (the approver is never the author);" in analyze,
+            "`approve` is never called, and an own approval already present is removed" in post,
+        ]
+        # Assert
+        assert results == [True, True]

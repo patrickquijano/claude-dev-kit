@@ -1,6 +1,6 @@
 ---
 name: review-github-pull-request
-description: 'Reviews one GitHub PR: resolves its addressed threads, posts severity-labeled threads, has a fix skill edit, commit, and push fixes when the PR head is checked out, and approves when none is unresolved. Use when asked to review a GitHub PR. Not for reviewing local diffs or answering review threads.'
+description: 'Reviews one GitHub PR: resolves its addressed threads, posts severity-labeled threads, has a fix skill push fixes on your own PR, and approves when none blocks. Use when asked to review a GitHub PR. Not for reviewing local diffs or answering review threads.'
 when_to_use: Use for review PR 42, a PR URL, or a re-review after new commits.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number]'
@@ -26,11 +26,13 @@ Each finding carries exactly one severity:
 - `major` (blocking): likely bug or serious design flaw. Anchor: an unchecked null on a common path throws.
 - `minor` (blocking): real issue with limited impact. Anchor: a changed error path has no test.
 - `nit` (non-blocking): style/preference, no functional effect. Anchor: a variable name that could be clearer.
-- `question` (non-blocking): used when unsure a problem exists. Anchor: unclear whether a retried call is idempotent.
+- `question` (blocking until answered): used when unsure a problem exists. Anchor: unclear whether a retried call is idempotent.
 
-Only `critical`, `major`, and `minor` block, in every skill and every round; `nit` and `question` are posted or listed but never block, and are fixed once after approval where the skill says so. Severity = impact × likelihood, not personal preference. Do not report style issues that automated tooling already enforces.
+Only `critical`, `major`, and `minor` request changes, in every skill and every round. A `question` thread on a PR or MR holds the approval until it is answered; a local review lists its questions instead. `nit` never blocks. Nits, and questions that name a concrete fix, are fixed once at the end where the skill says so. Severity = impact × likelihood, not personal preference. Do not report style issues that automated tooling already enforces.
 
 Finding key: `<file>:<category>:<short-description>`, built by the parent and never by the reviewer, with no line number so it survives an edit that moves lines; `category` is the reviewer kind and `short-description` is at most 6 words of the problem in `[a-z0-9-]`.
+
+Comment label (review and address skills only): `issue (blocking, critical):`, `issue (blocking, major):`, `issue (blocking, minor):`, `question:`, or `nitpick (non-blocking):` for a `nit`, per [Conventional Comments](https://conventionalcomments.org/). A comment that starts with the older `[<severity>]` prefix keeps that severity.
 
 Marker (review and address skills only): `<!-- cdk-review -->`
 
@@ -43,13 +45,13 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Flags: `--yes` runs unattended: no questions, recommended options taken, assumptions under `Open:`. Only a flag the user passed counts; never add one.
 - Every finding carries evidence (`path:line` at the head SHA; a deleted file: its path and removed lines, or the path alone when secret-bearing); a claim without it is `Unverified`: never a thread, never gating, listed under `Unverified:`. Never echo a secret found in the PR; name the file and line only.
 - This skill itself never checks out, builds, runs, pushes, merges, edits the PR, or modifies repo files; its only local writes are scratch files (and, by the open-items record in Rules, files under `.claude/open/`). The one exception is the address-skill invocation in steps 8g and 9b: the invoked `cdk:address-github-pull-request-review` skill alone edits, commits, and pushes, under its own guards (same-repo branch, clean tree, branch equal to the head ref, not protected, signed commits).
-- Comment format: every new thread comment starts with its severity in brackets (`[critical]`, `[major]`, `[minor]`, `[nit]`, `[question]`), then the problem, its impact, and the suggested fix in plain English, with no other label, then a blank line and the marker. The summary comment carries the marker but no severity prefix. Never post a style issue that automated tooling already enforces.
+- Comment format: every new thread comment starts with its comment label (`## Severity`), then the problem, its impact, and the suggested fix in plain English, then a blank line and the marker. The summary comment carries the marker but no label. Never post a style issue that automated tooling already enforces.
 - Own = authored by Self AND carrying the marker; both are required. Never reply to, edit, resolve, or approve based on a thread or comment that is not own; ignore other reviewers' threads entirely.
-- Gating threads are the own `[critical]`, `[major]`, and `[minor]` threads, cleared only when resolved. `[nit]` and `[question]` threads never gate; this skill neither requires nor resolves them.
-- The only GitHub writes of this skill, all in steps 8 and 9: resolves of own threads, one summary conversation comment (created once, then edited in place), and one state review per run, plus one per fix round and one from the nit pass (`REQUEST_CHANGES`, `COMMENT`, or `APPROVE`) pinned to the head SHA. A missing PR, authentication, or permission → stop with the exact error.
+- Gating threads are the own `critical`, `major`, and `minor` threads, cleared only when resolved. An own `question` thread still open holds the verdict at `COMMENT` until it is answered. `nit` threads never hold the verdict; step 9c resolves them.
+- The only GitHub writes of this skill, all in steps 8 and 9: resolves of own threads, one summary conversation comment (created once, then edited in place), and at most one state review per run, plus one from the nit pass when it posts a new thread (`REQUEST_CHANGES`, `COMMENT`, or `APPROVE`) pinned to the head SHA. A missing PR, authentication, or permission → stop with the exact error.
 - Cannot resolve an own thread or edit the summary → stop and tell the user; never work around it by posting another comment or summary.
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`.
-- Fix loop: after step 8 the skill invokes `cdk:address-github-pull-request-review` once per round and re-judges the own gating threads still open (steps 8g–9), at most 3 rounds and only while the blocking count decreases, plus one post-approval invocation with `--nits-only` (step 9b); each call carries `--threads <ids>` with own open threads only; it never polls, re-triggers this skill, or invokes the address skill anywhere else; the questions that skill asks are its own.
+- Fix loop: only when Self is the PR author, because on GitHub a reviewer who pushes to another author's branch can lose the right to approve it (approval by someone other than the last pusher); on any other PR the author fixes the threads. After step 8 the skill invokes `cdk:address-github-pull-request-review` once per round and re-judges the own gating and question threads still open (steps 8g–9), at most 3 rounds and only while their count decreases, plus one last invocation with `--nits-only` (step 9b); each call carries `--threads <ids>` with own open threads only; it never polls, re-triggers this skill, or invokes the address skill anywhere else; the questions that skill asks are its own.
 - A branch name goes into a shell argument only when it matches `^[A-Za-z0-9._/+-]+$`, holds no `..`, and does not start with `-`, and it is single-quoted; otherwise `Result: stopped`, `Stopped: 2: unsafe branch name`, because git allows `'` and `;` in a branch name.
 - A PR path used in a shell argument or scratch path must match `[A-Za-z0-9._/@+-]+` with no `..` segment and no leading `/` or `-`, and goes in single quotes; any other path is skipped and listed under `Skipped:`.
 - Orchestrator vs subagents: only this skill talks to the user and the host; at most 4 read-only subagents per parallel turn, over scratch copies, spawned per `## Spawn briefs` in the reference of the step, each with an inline fallback.
@@ -70,8 +72,8 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
    3c. Spawn the judges: up to 4 `cdk:code-reviewer` subagents (fallback: read-only subagents that judge threads) per `threads.md` `## Spawn briefs`, to judge each thread as fixed, accepted, obsolete, or still open. A gating thread Self cannot resolve → stop.
 
-4. **Gating threads.** Any own gating thread judged Open or Accepted, or left unjudged (`threads.md` `## Gating check`) → the check fails and the state stays changes requested; continue to step 5 either way.
-5. **Scratch.** Write the diff (re-review: only the changes since the last reviewed SHA), head-SHA files, description, linked issues, and conventions per `${CLAUDE_SKILL_DIR}/references/analyze.md`.
+4. **Gating threads.** Any own gating thread judged Open or Accepted, or left unjudged (`threads.md` `## Gating check`) → the check fails and the state stays changes requested. An own question thread left open only holds the approval (step 7). Continue to step 5 either way.
+5. **Scratch.** Write the diff (re-review: only the changes since the last reviewed SHA), head-SHA files, description, linked issues, conventions, size, and owner list per `${CLAUDE_SKILL_DIR}/references/analyze.md`.
 6. **Analyze** per `analyze.md`:
 
    6a. Spawn four `cdk:code-reviewer` reviewer subagents (fallback: read-only subagents) in one turn per `analyze.md` `## Spawn briefs`.
@@ -97,11 +99,12 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
    8f. Set the state.
 
-   - 8g. Own gating (`[critical]`, `[major]`, or `[minor]`) threads still open: take the ids of those posted in step 8, plus each older one judged Open and not disputed, or unjudged (no reply to weigh); an Accepted or disputed one is listed under `Open:` for the user instead. No id left → skip. With ids, and the local checkout is the PR head (same repo, branch equal to the head ref, clean tree per `status`, head not protected) → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` with the PR reference, `--threads <ids>` (those ids, `post.md` `## Fix loop`), and `--yes` only when the user passed it. Its `Open:` items join this skill's `Open:`. Any mismatch (fork, wrong branch, dirty tree, protected head) → skip, and list each open thread under `Open:` with the reason.
+   - 8g. Own gating (`critical`, `major`, or `minor`) or question threads still open: take the ids of those posted in step 8, plus each older one judged Open and not disputed, or unjudged (no reply to weigh), and each unanswered question; an Accepted or disputed one is listed under `Open:` for the user instead. No id left → skip. With ids, Self is the PR author, and the local checkout is the PR head (same repo, branch equal to the head ref, clean tree per `status`, head not protected) → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` with the PR reference, `--threads <ids>` (those ids, `post.md` `## Fix loop`), and `--yes` only when the user passed it. Its `Open:` items join this skill's `Open:`. Any mismatch (another author's PR, fork, wrong branch, dirty tree, protected head) → skip, and list each open thread under `Open:` with the reason.
 
-9. **Re-judge the fixes** (`${CLAUDE_SKILL_DIR}/references/post.md` `## Fix loop`). Only when the address skill reported `Result: done` and `Pushed: <head ref> @ <short sha>` and the new head SHA differs from the reviewed SHA: re-fetch the head, run kind `threads` over every own gating thread still open after step 8 (steps 3a–3c; no first-review kind, no sweep, no new thread), resolve those judged Fixed or Obsolete, then update the summary comment and the state review, which is never `APPROVE` here because nothing reviewed the pushed code. `Pushed: not pushed`, or no commit → no re-review; stop with the open threads under `Open:`.
-   - 9a. Repeat steps 8g–9 only while the blocking count decreased; stop at round 3 or when no gating thread is open.
-   - 9b. **Nit pass.** Verdict `APPROVE` and all of these conditions (step 9's `Pushed:` condition does not apply to 9b): (1) the verdict is from step 8 itself; (2) the step 8g–9 loop was skipped (no fix round pushed commits in this run; nothing reviewed pushed fixes); (3) own `[nit]` or `[question]` threads are open (those in `filter_threads` `nongating` plus any posted in step 8); (4) the same checkout guards as 8g hold. All hold → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` once with the PR reference, `--nits-only`, and `--threads <ids>` of those own `[nit]` and `[question]` threads (plus `--yes` only when the user passed it), per `${CLAUDE_SKILL_DIR}/references/post.md` `## Nit pass`. Its `Open:` items join this skill's `Open:`. Then review the pushed delta (critical, major, minor only) before keeping the approval; `APPROVE` again at the new head only when it is clean and no `COMMENT` row of the verdict table holds. No re-judge. A fix-round push or any guard mismatch → list each such thread under `Open:` with the reason.
+9. **Re-judge the fixes** (`${CLAUDE_SKILL_DIR}/references/post.md` `## Fix loop`). Only when the address skill reported `Result: done` and `Pushed: <head ref> @ <short sha>` and the new head SHA differs from the reviewed SHA: re-fetch the head, run kind `threads` over every own gating or question thread still open after step 8 (steps 3a–3c; no first-review kind, no sweep, no new thread), resolve those judged Fixed or Obsolete, then update the summary comment; no state review is submitted (Self's own PR), and never `APPROVE` here, because nothing reviewed the pushed code. `Pushed: not pushed`, or no commit → no re-review; stop with the open threads under `Open:` (a later run judges an answered question).
+   - 9a. Repeat steps 8g–9 only while the count of these threads decreased; stop at round 3 or when none is open.
+   - 9b. **Nit pass.** Only on Self's own PR, when no gating or question thread is open and all of these hold: (1) no `Carried:` finding is open, and no `COMMENT` row of the verdict table holds except the own-PR one; (2) no fix round (steps 8g–9) pushed commits in this run; (3) own `nit` threads are open (those in `filter_threads` `nongating` plus any posted in step 8); (4) the same checkout guards as 8g hold. All hold → invoke ``Invoke the `cdk:address-github-pull-request-review` skill (fallback: run the `cdk:address-github-pull-request-review` skill)`` once with the PR reference, `--nits-only`, and `--threads <ids>` of those own `nit` threads (plus `--yes` only when the user passed it), per `${CLAUDE_SKILL_DIR}/references/post.md` `## Nit pass`. Its `Open:` items join this skill's `Open:`. Then review the pushed delta (critical, major, minor only) before the state is final; never `APPROVE`. No re-judge.
+   - 9c. **Release nits.** After an approval, or a nit pass whose Output has `Result: done` and left no gating thread or `Carried:` finding open → resolve the own open `nit` threads, per `post.md` `## Release nits`. Otherwise list them under `Open:` with the reason.
 10. **Report.** Print the Output; list what is left under `Open:`.
 
 ## Files
@@ -109,8 +112,8 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For pre-flight, PR resolution, and the closed, merged, and draft rules (steps 1–2), see `${CLAUDE_SKILL_DIR}/references/resolve.md`.
 - For the mode, own-thread digest, thread states, the gating check, and the changes-requested branch (steps 2–4), see `${CLAUDE_SKILL_DIR}/references/threads.md`.
-- For scratch files, the four reviewer subagents, findings, the coverage check, the sweep, and the verdict table (steps 5–7), see `${CLAUDE_SKILL_DIR}/references/analyze.md`.
-- For the pre-post report, head-SHA check, resolves, summary comment, state review, errors, and the report (steps 8–10), see `${CLAUDE_SKILL_DIR}/references/post.md`.
+- For scratch files, size and owners, the four reviewer subagents, findings, the coverage check, the sweep, and the verdict table (steps 5–7), see `${CLAUDE_SKILL_DIR}/references/analyze.md`.
+- For the pre-post report, head-SHA check, resolves, summary comment, state review, fix loop, nits, errors, and the report (steps 8–10), see `${CLAUDE_SKILL_DIR}/references/post.md`.
 - For the thread classifier (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/filter_threads.py`.
 - For the read-only GitHub GET wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/gh_get.py`.
 - For the evals, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
@@ -122,8 +125,10 @@ PR: #<n> <url> (<head ref> → <base ref>) @ <full head SHA>
 Path: argument url | argument number | branch match
 Tool: mcp | gh | mcp+gh
 Mode: first review | re-review (last reviewed <short SHA>) | already approved
-Threads: <r> resolved (<f> fixed, <o> obsolete), <k> left open, <d> disputed, <u> unjudged, <i> ignored (not own or non-gating)
+Threads: <r> resolved (<f> fixed, <o> obsolete, <z> nits released), <k> left open, <d> disputed, <u> unjudged, <i> ignored (not own or non-gating)
 Coverage: <files reviewed>/<files changed> files, <batches> batches
+Size: <n> changed lines (within 400 | over 400: suggest a split)
+Owners: <path>: <owner> (approved | needed | not checked), … | no owned path touched | no owner list
 Verdict: REQUEST_CHANGES | COMMENT | APPROVE (<reason>)
 Findings: <c> critical, <m> major, <n> minor, <t> nit, <q> question, <d> dropped (<already open | duplicate | unverified | re-review>)
 Review: summary <comment url> (created | updated) | state review <review url> (<n> new threads) | not needed (<reason>) | not posted (<reason: stopped>)
@@ -137,7 +142,7 @@ Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
 
-`<files reviewed>` is the changed files minus those under `Skipped:`.
+`<files reviewed>` is the changed files minus those under `Skipped:`. `<k> left open` counts the threads judged Open or Accepted plus the `unanswered` questions.
 
 Example:
 
@@ -146,8 +151,10 @@ PR: #9 https://github.com/acme/app/pull/9 (fix/null-guard → main) @ 3f2c9a1b7d
 Path: argument number
 Tool: mcp+gh
 Mode: first review
-Threads: 0 resolved (0 fixed, 0 obsolete), 0 left open, 0 disputed, 0 unjudged, 0 ignored (not own or non-gating)
+Threads: 0 resolved (0 fixed, 0 obsolete, 0 nits released), 0 left open, 0 disputed, 0 unjudged, 0 ignored (not own or non-gating)
 Coverage: 4/4 files, 1 batches
+Size: 86 changed lines (within 400)
+Owners: no owner list
 Verdict: REQUEST_CHANGES (1 major finding)
 Findings: 0 critical, 1 major, 0 minor, 2 nit, 0 question, 0 dropped
 Review: summary https://github.com/acme/app/pull/9#issuecomment-7654321 (created) | state review https://github.com/acme/app/pull/9#pullrequestreview-1234567 (3 new threads)
@@ -155,7 +162,7 @@ Fixes: none
 Skipped: none
 Unverified: none
 Errors: none
-Open: [major] thread https://github.com/acme/app/pull/9#discussion_r2345678 unresolved (fix skipped: PR branch not checked out): author acts
+Open: [major] thread https://github.com/acme/app/pull/9#discussion_r2345678 unresolved (fix skipped: another author's PR): author acts
 Next: none
 Result: done
 Stopped: none

@@ -25,9 +25,9 @@ Each finding carries exactly one severity:
 - `major` (blocking): likely bug or serious design flaw. Anchor: an unchecked null on a common path throws.
 - `minor` (blocking): real issue with limited impact. Anchor: a changed error path has no test.
 - `nit` (non-blocking): style/preference, no functional effect. Anchor: a variable name that could be clearer.
-- `question` (non-blocking): used when unsure a problem exists. Anchor: unclear whether a retried call is idempotent.
+- `question` (blocking until answered): used when unsure a problem exists. Anchor: unclear whether a retried call is idempotent.
 
-Only `critical`, `major`, and `minor` block, in every skill and every round; `nit` and `question` are posted or listed but never block, and are fixed once after approval where the skill says so. Severity = impact × likelihood, not personal preference. Do not report style issues that automated tooling already enforces.
+Only `critical`, `major`, and `minor` request changes, in every skill and every round. A `question` thread on a PR or MR holds the approval until it is answered; a local review lists its questions instead. `nit` never blocks. Nits, and questions that name a concrete fix, are fixed once at the end where the skill says so. Severity = impact × likelihood, not personal preference. Do not report style issues that automated tooling already enforces.
 
 Finding key: `<file>:<category>:<short-description>`, built by the parent and never by the reviewer, with no line number so it survives an edit that moves lines; `category` is the reviewer kind and `short-description` is at most 6 words of the problem in `[a-z0-9-]`.
 
@@ -66,6 +66,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
    - 2d. Run `commits` (declined or failed → empty commit source, noted under `Open:`).
    - 2e. Write `<scratch>/description.md` and `issues.md` per `${CLAUDE_SKILL_DIR}/references/review.md` Intent source.
    - 2f. Both sources empty → skip `intent` and note it under `Open:`.
+   - 2g. Find the size and the owners of the reviewed paths (`review.md` `## Size and owners`).
 3. **Review.** Follow `${CLAUDE_SKILL_DIR}/references/review.md`.
    - 3a. Spawn the `cdk:code-reviewer` subagent per batch and kind, with `intent` only when a source exists.
    - 3b. Merge and validate the findings; in delta mode also re-judge the prior blocking findings (`review.md` `## Review state`). Only the diff hunks are judged; callers and callees are read-only context through `Need:`.
@@ -105,7 +106,7 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 
 ## Files
 
-- For scratch files, the reviewer kinds, finding validation, coverage, sweep, and re-review (steps 3 and 6), see `${CLAUDE_SKILL_DIR}/references/review.md`.
+- For scratch files, the reviewer kinds, finding validation, coverage, sweep, and re-review (steps 2, 3, and 6), see `${CLAUDE_SKILL_DIR}/references/review.md`.
 - For the fix spec, outcome mapping, Phase 2, delta, and commit (steps 4, 5, 7, and 8), see `${CLAUDE_SKILL_DIR}/references/fix.md`.
 - For every runnable command, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For test scenarios, see `${CLAUDE_SKILL_DIR}/references/evals.md`.
@@ -115,6 +116,8 @@ Finding key: `<file>:<category>:<short-description>`, built by the parent and ne
 
 ```text
 Scope: <base>..working tree, <n> files, <m> hunks | none
+Size: <n> changed lines (within 400 | over 400: suggest a split)
+Owners: <path>: <owner>, … | no owned path touched | no owner list
 Mode: full | delta since <short sha> (<p> prior blocking: <f> fixed, <o> open)
 Round <n>: Open <n> (critical <a>, major <b>, minor <c>)
   <key> [severity] <path>:<line> — <fix>
@@ -127,7 +130,7 @@ Files: <path>, … | none
 Commits: <hash subject>, … | none
 Unaddressed: <key [question] <path>:<line> — problem>, … | none
 Open: <key: severity, reason; recommended fix>, <alternatives not taken>, <verification skipped: reason>, <intent skipped: no input text or commits>, … | none
-Next: review the commits, then push if needed (no commit made: review the changes, then commit them); update the README and changelog through their own skills if needed
+Next: answer each question under Unaddressed, because an open one holds a PR or MR approval; review the commits, then push if needed, split the change when Size is over 400, and request a review from the names under Owners (no commit made: review the changes, then commit them); update the README and changelog through their own skills if needed
 Result: done | nothing-to-do | stopped
 Stopped: <step>: <reason> | none
 ```
@@ -138,6 +141,8 @@ Example:
 
 ```text
 Scope: 3f2a1bc..working tree, 4 files, 7 hunks
+Size: 58 changed lines (within 400)
+Owners: no owner list
 Mode: full
 Round 1: Open 0 (critical 0, major 0, minor 0)
 Rounds: 1/3

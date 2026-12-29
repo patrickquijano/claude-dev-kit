@@ -519,7 +519,7 @@ RULE_PINS = {
     ),
     "review-github-revoke-updates-summary": (
         "skills/review-github-pull-request/references/post.md",
-        "also `summary-update` the verdict to `REQUEST_CHANGES`, keeping `Last reviewed SHA:`",
+        "`summary-update` the verdict to `COMMENT`, keeping `Last reviewed SHA:`, and list the unreviewed commits",
     ),
     "upgrade-dependencies-pip-version-before-upgrade": (
         "skills/upgrade-dependencies/references/commands.md",

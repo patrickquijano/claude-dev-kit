@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/cdk:review-code-changes`, `/cdk:review-github-pull-request`, and `/cdk:review-gitlab-merge-request` report when a change is over 400 lines and who owns its paths.
+
 ### Changed
 
+- An unanswered review question now holds a PR or MR approval; it never requests changes.
+- Review threads start with `issue (blocking, <severity>):`, `question:`, or `nitpick (non-blocking):` instead of `[<severity>]`; older threads are still recognized.
+- `/cdk:review-github-pull-request` and `/cdk:review-gitlab-merge-request` run the fix skill only when you are the author; otherwise they post threads or approve, and never push.
+- `/cdk:review-gitlab-merge-request` never approves your own MR.
+- `/cdk:review-github-pull-request` and `/cdk:review-gitlab-merge-request` resolve their own nit threads after an approval, so those threads do not block the merge.
+- `cdk:code-reviewer` checks requirements and design first, and also checks resource leaks, migrations, rollback, and logs.
 - `cdk:change-verifier` and `cdk:conflict-analyzer` run at `high` effort instead of `medium`, still on Sonnet.
 
 ## [0.18.0] - 2026-12-29
