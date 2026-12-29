@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `/cdk:build-subagent` picks a subagent's `model` and `effort` as one pair from a criteria table.
+- `/cdk:build-subagent` asks you to choose the recommended pair, one step up, one step down, or inheriting the session defaults.
+- `/cdk:audit-subagent` judges `model` and `effort` against the same table and passes a pair that fits.
+- `/cdk:audit-subagent` asks with the same four options before it changes a pair that does not fit.
+- `/cdk:audit-subagent` accepts `model: inherit` without an `effort`, and fails `model: inherit` with one.
+- `/cdk:build-subagent` rejects a Haiku model with `xhigh` or `max` effort, and no longer warns when both fields are left out.
+
+### Fixed
+
+- `/cdk:build-subagent` asks which subagent you mean when an update or improve request names one that does not exist, instead of creating it.
+- `/cdk:build-subagent` states the correct order in which Claude Code reads `CLAUDE_CODE_SUBAGENT_MODEL` and a subagent's `model`.
+
 ## [0.17.4] - 2026-12-29
 
 ### Added

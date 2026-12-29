@@ -8,7 +8,7 @@ Steps 3–6 of `SKILL.md` (preflight, interview, Brief): ask only what the input
 
 ## Protocol
 
-- At most 3 questions per batch, 2–4 options plus Other, the Recommended option first, worded as a proposal whose reason cites a `file:line`, a sibling agent, or a doc line; no evidence → say "no evidence", give no recommendation. A Stop option on every batch. Grill (decision questions only): mine the conversation, files, and repo first, ask only what changes the output, and never fill a gap with an assumption. Use the structured-question tool (discover its name and limits at runtime; unavailable → follow `SKILL.md` step 1). A fact-dependent question gets one web search per topic, official docs preferred, URLs cited; no search tool or source → "unverified", never an invented fact, source, or number. Before each decision question show the score table, the recommendation, and the option descriptions per `grill.md`.
+- At most 3 questions per batch, 2–4 options plus Other, the Recommended option first, worded as a proposal whose reason cites a `file:line`, a sibling agent, or a doc line; no evidence → say "no evidence", give no recommendation. A Stop option on every batch. Grill (decision questions only): mine the conversation, files, and repo first, ask only what changes the output, and never fill a gap with an assumption. Use the structured-question tool (discover its name and limits at runtime; unavailable → follow `SKILL.md` step 1). A fact-dependent question gets one web search per topic, official docs preferred, URLs cited; no search tool or source → "unverified", never an invented fact, source, or number. Before each decision question show the score table, the recommendation, and the option descriptions per `grill.md`. Exception: the model and effort question has no Stop option (Stop comes through Other) and no score table.
 - At most 8 batches per subagent (13 items less item 2, Fit, which asks no question per `## Fit`, and item 12, asked as the capability questions, is 11 asked items; plus up to 4 capability questions is 15 at 3 per batch = 5, plus up to 3 follow-ups); every batch asked at step 5 counts, including follow-ups. Cap hit before the Brief is printed → `Result: stopped`, `Stopped: <step>: batch cap`, nothing written. Skip an item the input or a named file already answers; record its source (`user` or the path). Exception: item 4 (Name) is always asked in create, the user's name being a candidate; update and improve follow `## Name`.
 - Resolved means a user choice or a named file; never an assumption or a default.
 - A vague answer ("whatever", "not sure") or "I don't know" → one follow-up with concrete options, or offer a read-only look-up (Grep, Read) and ask again with its result; still unresolved → stop with `Result: stopped`, never fill the gap.
@@ -25,7 +25,7 @@ Steps 3–6 of `SKILL.md` (preflight, interview, Brief): ask only what the input
 | 6 | Inputs | Each input the parent passes in the delegation prompt |
 | 7 | Tools, with the reason | An explicit minimal list; each tool tied to a Task step |
 | 8 | Writes | Files it edits or creates, or read-only; a writer returns what it changed (`agent-checklist`) |
-| 9 | Model and effort | `## Model and effort` (one batch) |
+| 9 | Model and effort | `## Model and effort` (one question) |
 | 10 | Return | The fixed fields the parent uses, and which caller reads each |
 | 11 | Boundaries | Out of scope, and the stop condition or cap for any loop |
 | 12 | Optional capabilities | `## Optional capabilities` |
@@ -114,33 +114,11 @@ Under `--yes` in update and improve, the current name is kept, with no close-cal
 
 ## Model and effort
 
-Asked in every create; in update and improve only when the request or a violation touches them; a question the input already answers is skipped. Ground each recommendation:
+Asked in every create; in update and improve only when the request or a violation touches it. A pair the input already gives is skipped; an input that gives only one of the two limits the recommendation to rows with it.
 
-1. Take the job, tools, and return shape from the items. Glob the target scope's agents directory, Grep `^model:`, `^effort:` in the siblings, and sort each sibling into a role by its `description`.
-2. Siblings of the same role agree → recommend that value and cite it ("matches 6 sibling analyzers"). None, or they disagree → use the tables.
-3. The job fits two rows → recommend the row for its hardest step, which decides for this question even when its total trails by more than 5 (an exception to `grill.md` `## Recommend`), and name the other row; totals 5 or fewer apart follow `grill.md` `## Recommend` (`--yes` then takes the hardest step's row and lists the close call under `Open:`).
-4. Every reason cites a job, tool, or sibling fact and names the deciding criterion; never recommend from the name alone. Update: recommend the current value when the evidence supports it.
-
-Criteria: reasoning depth, cost of a miss, context size, spawn frequency and latency, tool power, sibling consensus; a downstream gate that catches a miss favors the lower level. Weights: integers summing to 100, set from the job and printed before any option is scored (`grill.md` `## Weights`).
-
-| Model | Pick for | Trade-off |
-| --- | --- | --- |
-| `haiku` | Fixed-rule lookups, inventories, fact collection, data normalization | Fastest and cheapest; enough when no judgment is needed |
-| `sonnet` | Judgment over a moderate scope: rubric scoring, analysis, drafting, docs, maintainability or test review, correctness or security review, merge conflicts, independent verification where a downstream gate catches a miss (parent validation, a user decision, a check run) | Balanced cost and quality |
-| `opus` | Hard multi-step reasoning where a miss is costly: interdependent planning, or review where no downstream gate catches a miss | More capable than `sonnet`, slower and costlier; use only when an error costs more than the run |
-| `fable` | Demanding reasoning and long-horizon agentic work, or a job where `opus` falls short (models overview: <https://platform.claude.com/docs/en/about-claude/models/overview>) | Slowest and costlier than `opus` (prices: see the models overview); recommend only when the input says `opus` is not enough |
-
-`model` and `inherit`: per `agent-checklist.md` `## Fields on signal`; otherwise recommend the alias the criteria support and say why.
-
-| Effort | Pick for | Trade-off |
-| --- | --- | --- |
-| `low` | Single-shot lookups where a skipped check costs nothing, or high-volume fan-out where latency beats thoroughness | Fastest and cheapest; shallow reasoning, may skip a check |
-| `medium` | Fixed-rule lookups, inventories, and fact collection; bounded judgment (scoring, drafting, analysis); repeated verification decided by command exit codes; analysis the user approves item by item | Balanced speed and depth |
-| `high` | Multi-step reasoning whose miss nothing downstream catches: final correctness or security review, interdependent planning that drives later edits | Slower and costlier; catches more |
-| `xhigh` | Long-running agentic or coding work (over 30 minutes, million-token budgets), or work where `high` misses cross-step dependencies | Slower still; use only for that scope |
-| `max` | Only when the input says `xhigh` is not enough | Slowest and most expensive level |
-
-Layout: model options the recommended alias first and one alternate it was weighed against, the other aliases and `inherit` under Other; effort: the recommended level first, then its two neighbours; "Other" covers a full model ID only for model.
+- Choose the pair per `model-effort.md` `## Choose` and ask per its `## Ask`. Update: recommend the current pair when it fits a row.
+- Record the user's choice as the source. Inherit omits both fields.
+- `--yes` takes the recommended pair and lists it under `Open:`.
 
 ## Color
 

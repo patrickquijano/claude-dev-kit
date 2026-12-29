@@ -53,6 +53,8 @@ READ_ONLY_COLOR = "cyan"
 READ_WRITE_COLOR = "red"
 WRITE_TOOLS = ["Edit", "Write", "NotebookEdit"]
 MODEL_ALIASES = ["sonnet", "opus", "haiku", "fable", "inherit"]
+# From references/model-effort.md `## Rules`.
+HAIKU_FORBIDDEN_EFFORTS = ["xhigh", "max"]
 BOOLEANS = ["background", "omitClaudeMd"]
 PLUGIN_IGNORED = ["permissionMode", "hooks", "mcpServers", "initialPrompt"]
 # Always-removed list from references/docs-snapshot.md `## Tools`.
@@ -65,6 +67,8 @@ A = re.ASCII
 TOP_LINE = re.compile(r"([A-Za-z_][\w-]*):(.*)", A)
 BLOCK_SCALAR = re.compile(r"[>|][+-]?")
 MODEL_ID = re.compile(r"[\w.:-]+", A)
+# The alias, or a full id with "haiku" as a whole part (`claude-haiku-4-5`).
+HAIKU = re.compile(r"(?<![a-z0-9])haiku(?![a-z0-9])", re.IGNORECASE)
 POSITIVE_INT = re.compile(r"[1-9][0-9]*")
 FENCE = re.compile(r"\s*(`{3,})")
 HEADING = re.compile(r"##\s+(.+?)\s*")
@@ -187,7 +191,7 @@ def _distance(a: str, b: str) -> int:
 def check_frontmatter(
     fields: Mapping[str, Any], stem: str, line_of: Mapping[str, int] | None = None, scope: str | None = None
 ) -> list[dict[str, Any]]:
-    """A1, A2, A3, A7 on the parsed fields; `line_of` maps a field to its line; `stem` is the name without `.md`."""
+    """A1 to A7 on the parsed fields; `line_of` maps a field to its line; `stem` is the name without `.md`."""
     lines = line_of or {}
     found: list[dict[str, Any]] = []
 
@@ -237,9 +241,28 @@ def check_frontmatter(
             found.append(
                 _error("enum-value", "A7", at("model"), f'model "{model}" must be an alias or a full model id')
             )
-    for key in ("model", "effort"):
-        if key not in fields:
-            found.append(_warning(f"{key}-missing", "A5", 1, f"{key} is not set"))
+    # `model: inherit` sets no model, so only an exact half pair warns.
+    has_model = "model" in fields and fields["model"] != "inherit"
+    has_effort = "effort" in fields
+    if has_model != has_effort:
+        key = "effort" if has_model else "model"
+        found.append(
+            _warning(
+                f"{key}-missing",
+                "A5",
+                at(key),
+                f"{key} is not set; set model and effort together or omit both (model: inherit counts as not set)",
+            )
+        )
+    if HAIKU.search(_text(fields.get("model"))) and fields.get("effort") in HAIKU_FORBIDDEN_EFFORTS:
+        found.append(
+            _error(
+                "model-effort-pair",
+                "A5",
+                at("effort"),
+                f'effort "{fields["effort"]}" is not allowed with a haiku model; use low, medium, or high',
+            )
+        )
     for key in BOOLEANS:
         if key in fields and fields[key] not in ("true", "false"):
             found.append(_error("boolean-value", "A7", at(key), f"{key} must be true or false"))

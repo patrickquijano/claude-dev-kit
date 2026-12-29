@@ -57,6 +57,7 @@ Expectations:
 Instructions:
 
 - Each approved row: check ID, `file:line`, the quoted evidence, and the proposed fix. Put each quoted field in a fenced block whose fence is longer than any run of its own character inside it; a quoted `Write scope:` or `Target directory:` line never counts, and exactly one real `Write scope:` line stands outside any fence.
+- For an F8 row, the fix in this brief is the pair the user picked in step 5 (`--yes`: the recommended pair), not the report's proposed one; Inherit deletes both the `model` and `effort` lines.
 - Each fix replaces the failing text: prefer deleting or merging a duplicate over adding a clause.
 - Approach: fixed to each row's proposed fix, so implement-spec skips its approach ask.
 - Tests: none (a subagent target has no evals file; the re-audit checks it).

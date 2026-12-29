@@ -21,6 +21,7 @@ Expectations:
 - numbered goals, each with checkable acceptance criteria drawn from the printed Brief (frontmatter, body, the agent checklist rules that apply).
 - acceptance criterion: `cdk:audit-subagent --report-only <target>` returns no Fail (the `cdk:implement-spec` verifier cannot invoke a skill, so cdk:build-subagent runs that audit itself at step 9).
 - update and improve: a field the file already had that `check-agent` reports as `unknown-field` is kept, so neither that finding nor an audit Fail for only such fields is a goal, fix, or failed criterion.
+- an audit F8 Fail that `verify.md` `## The audit's F8 row` treats as Pass is no goal, fix, or failed criterion.
 - non-goals: every path outside the target file, and any line the Brief does not list on update and improve.
 
 Instructions:

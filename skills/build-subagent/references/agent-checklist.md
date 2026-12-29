@@ -21,7 +21,7 @@ Set a field only on a signal; omit every field at its default.
 | --- | --- | --- |
 | `tools` | Always: an explicit minimal allowlist | Read-only `Read, Grep, Glob`; tests `Bash, Read, Grep`; edits `Read, Edit, Write, Grep, Glob` |
 | `disallowedTools` | Inheriting all tools but one must go (a specifier removes the whole tool) | Omit |
-| `model`, `effort` | Always set; asked per `interview.md` `## Model and effort` (update and improve: only when the request or a violation touches them); `inherit` only as a confirmed choice | `interview.md` item 9 |
+| `model`, `effort` | Set together per `model-effort.md`, or both omitted when the user chose to inherit; asked per `interview.md` `## Model and effort` (update and improve: only when the request or a violation touches them) | `interview.md` item 9 |
 | `maxTurns` | Runs can loop or wander; it is the stop condition | Set for loops |
 | `isolation` | Parallel writers can touch overlapping files: `worktree` | Omit otherwise |
 | `background` | It should always run in the background | Omit |
