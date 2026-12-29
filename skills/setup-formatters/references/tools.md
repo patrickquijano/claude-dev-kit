@@ -2,26 +2,34 @@
 
 ## Contents
 
-- Candidates by file type · Versions · Install
+- Inventory · Candidates by file type · Versions · Install
 
-Formatter catalog; configs and overlaps are in `configs.md`. The first candidate is the recommended one: the type's dedicated tool, else the most widely used option. Prettier is the dedicated formatter for web types (JS/TS, JSON, CSS, SCSS, Less, HTML); for YAML, XML, and PHP it is the last formatter, a fallback when no dedicated one fits.
+Formatter catalog; configs and overlaps are in `configs.md`, alignment with linters in `linter-alignment.md`. The first candidate is the recommended one: the type's dedicated tool, else the most widely used option. Prettier is the dedicated formatter for web types (JS/TS, JSON, CSS, SCSS, Less, HTML); for YAML, XML, and PHP it is the last formatter, a fallback when no dedicated one fits.
+
+## Inventory
+
+The `file-types` command (`commands.md`) lists every tracked file and every untracked file git does not ignore, grouped by `kind` and `key`; its counts are the only source of file types. An untracked path under `node_modules/` or `vendor/` is an installed package: it goes to a `skipped` group, and every file list passed to a check leaves it out too. Every group goes to exactly one of three places, and the three counts add up to its `total`:
+
+1. A line of `## Candidates by file type`: `extension` by its keys, `shebang` by its interpreter, `name` by file name. A file with a special name (`Dockerfile.dev`, `Containerfile`, `Gemfile`, a workflow, `tsconfig.json`) goes by its name first.
+2. No tool, never asked about: `binary` and `skipped` groups; lockfiles; plain text and data (`txt`, `csv`, `tsv`, `log`, `svg`); `LICENSE`, `NOTICE`, `CODEOWNERS`; git, editor, and ignore files (`.gitattributes`, `.gitmodules`, `.gitkeep`, `.editorconfig`, every `.*ignore`); runtime version files (`.nvmrc`, `.python-version`, `.tool-versions`); `.env*` and key files (never opened); `Makefile`, `bat`, `cmd`.
+3. Everything else is `uncovered`.
 
 ## Candidates by file type
 
-Format: file type (keys) — formatters. `—` = no formatter; skip the type. A type gets one formatter. Toolchain tools (gofmt, `terraform fmt`, rustfmt) fill the role only when they are its only candidate.
+Format: file type (keys) — formatters. `—` = no formatter; skip the type. A type gets one formatter: one already configured that fills the role (`configs.md` `## Config files and defaults`), else the first candidate. Toolchain tools (gofmt, `terraform fmt`, rustfmt) fill the role only when they are its only candidate.
 
 - JavaScript/TypeScript (`js mjs cjs jsx ts mts cts tsx`) — Prettier.
-- JSON (`json jsonc`) — Prettier.
+- JSON (`json jsonc json5 webmanifest`) — Prettier.
 - CSS (`css`) — Prettier.
 - SCSS (`scss`) — Prettier.
 - Less (`less`) — Prettier.
 - HTML (`html htm`) — Prettier.
 - Markdown (`md markdown`) — Prettier when no Markdown linter exists, else no formatter.
 - YAML (`yaml yml`) — yamlfmt | Prettier.
-- Dockerfile (`Dockerfile`, `Dockerfile.*` except `*.dockerignore`, `*.dockerfile`) — no formatter.
-- Shell (`sh bash`, and extensionless files whose first line is a `#!` line ending in `sh` or `bash`) — shfmt.
-- Bats (`bats`, and extensionless files whose first line is a `#!` line ending in `bats`) — shfmt (`-ln bats`). The files go in the `bats` list of the detect step's `Lists:` line, not in the `shell` list.
-- Python (`py`) — Ruff | Black.
+- Dockerfile (`Dockerfile`, `Containerfile`, `Dockerfile.*` except `*.dockerignore`, `*.dockerfile`) — no formatter.
+- Shell (`sh bash dash ksh`, extensionless files whose first line is a `#!` line for one of them, and extensionless files directly in `.husky/`, which Husky runs with `sh`) — shfmt.
+- Bats (`bats`, and extensionless files whose first line is a `#!` line ending in `bats`) — shfmt. The files go in the `bats` list of the detect step's `Lists:` line, not in the `shell` list.
+- Python (`py pyi`) — Ruff | Black.
 - PHP (`php`) — Pint (first when `composer.json` requires `laravel/framework`) | PHP-CS-Fixer (first otherwise) | Prettier with `@prettier/plugin-php` (fallback; repos with `*.blade.php` files → not offered, the plugin cannot format mixed PHP/HTML).
 - C# (`cs`) — CSharpier.
 - Go (`go`) — gofmt (ships with Go).
@@ -36,11 +44,14 @@ Format: file type (keys) — formatters. `—` = no formatter; skip the type. A 
 - Swift (`swift`) — SwiftFormat.
 - Vue (`vue`) — Prettier.
 - Svelte (`svelte`) — Prettier with `prettier-plugin-svelte`.
+- Astro (`astro`) — Prettier with `prettier-plugin-astro`.
+- GraphQL (`graphql gql`), MDX (`mdx`) — Prettier.
+- Protobuf (`proto`) — Buf (`buf format`).
 - C/C++ (`c h cc cpp cxx hh hpp`) — clang-format.
 - Lua (`lua`) — StyLua.
-- XML (`xml`) — xmlstarlet | xmllint | Prettier with `@prettier/plugin-xml`. Format with Prettier when configured for XML, else the first of xmlstarlet (`fo`) and xmllint (`--format`) found.
+- XML (`xml xsd xsl xslt xlf resx csproj props targets nuspec plist`) — xmlstarlet | xmllint | Prettier with `@prettier/plugin-xml`. Format with Prettier when configured for XML, else the first of xmlstarlet (`fo`) and xmllint (`--format`) found.
 
-A file type not listed (including `.sass`, whose indented syntax Prettier cannot parse) → ask the user for a formatter name; a name the user gives is verified with the version step before any install.
+A file type not listed (including `.sass`, whose indented syntax Prettier cannot parse) → ask the user for a formatter name (a re-run asks nothing and lists the type under `Open:`); a name the user gives is verified with the version step before any install.
 
 ## Versions
 
@@ -48,7 +59,7 @@ Never pin or remember versions in this skill. Before any install or config write
 
 Retained constraints (each applied only when the check fails; report under `Constraints`):
 
-- Companion peer ranges: a Prettier plugin (`@prettier/plugin-xml`, `@prettier/plugin-php`, `prettier-plugin-svelte`) must admit the resolved `prettier` in its `peerDependencies`. Reason: an out-of-range peer breaks loading. Resolve `prettier` first, then pick the newest plugin admitting it; none → lower `prettier` to the newest version every plugin admits.
+- Companion peer ranges: a Prettier plugin (`@prettier/plugin-xml`, `@prettier/plugin-php`, `prettier-plugin-svelte`, `prettier-plugin-astro`) must admit the resolved `prettier` in its `peerDependencies`. Reason: an out-of-range peer breaks loading. Resolve `prettier` first, then pick the newest plugin admitting it; none → lower `prettier` to the newest version every plugin admits.
 - Native and runtime tools resolve against the detected runtime (Node for npm, PHP for Composer, Python for PyPI, Go for modules). Reason: a version whose declared minimum exceeds the installed runtime fails at run time.
 
 Install forms with the resolved version `<v>`:
@@ -64,7 +75,7 @@ Install forms with the resolved version `<v>`:
 
 Installed = npm package in `dependencies`/`devDependencies`, Composer package in `require-dev`, .NET tool in `.config/dotnet-tools.json`, or native binary found by `command -v`. Every install uses the version from the Versions step.
 
-- npm dev dependencies: Prettier `prettier`, plus `@prettier/plugin-xml` when Prettier formats XML, `@prettier/plugin-php` when it formats PHP, and `prettier-plugin-svelte` when it formats Svelte; Taplo `@taplo/cli`.
+- npm dev dependencies: Prettier `prettier`, plus `@prettier/plugin-xml` when Prettier formats XML, `@prettier/plugin-php` when it formats PHP, `prettier-plugin-svelte` when it formats Svelte, and `prettier-plugin-astro` when it formats Astro; Taplo `@taplo/cli`; Buf `@bufbuild/buf`.
 - Composer dev (needs `composer.json` and `command -v composer`): Pint `laravel/pint`; PHP-CS-Fixer `friendsofphp/php-cs-fixer`.
 - .NET local tool (needs `command -v dotnet`): `dotnet new tool-manifest` when `.config/dotnet-tools.json` is missing, then `dotnet tool install csharpier --version <v>`.
 - Native tools: use the first channel whose command exists.
