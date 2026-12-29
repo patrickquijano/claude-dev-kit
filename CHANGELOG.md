@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/cdk:review-github-pull-request` and `/cdk:review-gitlab-merge-request` no longer fix, commit, or push; run the matching address skill to fix review threads.
 
+### Fixed
+
+- `/cdk:build-subagent` no longer rejects a valid subagent file when a comment follows a quoted value or a list item.
+
 ## [0.18.0] - 2026-12-29
 
 ### Changed

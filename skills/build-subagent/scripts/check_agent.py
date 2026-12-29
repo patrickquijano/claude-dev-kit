@@ -65,6 +65,7 @@ REFERENCE = re.compile(r"\b[a-z0-9-]+:[a-z0-9]+-[a-z0-9-]+\b|\bspawned by\b", re
 
 A = re.ASCII
 TOP_LINE = re.compile(r"([A-Za-z_][\w-]*):(.*)", A)
+QUOTED_THEN_COMMENT = re.compile(r"""("(?:[^"\\]|\\.)*"|'(?:[^']|'')*')\s+#.*""")
 BLOCK_SCALAR = re.compile(r"[>|][+-]?")
 MODEL_ID = re.compile(r"[\w.:-]+", A)
 # The alias, or a full id with "haiku" as a whole part (`claude-haiku-4-5`).
@@ -100,6 +101,14 @@ def _unquote(value: str) -> str:
     v = value.strip()
     quoted = len(v) >= 2 and v[0] in "\"'" and v[-1] == v[0]
     return v[1:-1] if quoted else v
+
+
+def _strip_comment(raw: str) -> str:
+    """Drop a trailing YAML comment; a `#` inside a quoted value stays."""
+    if raw[:1] in ("'", '"'):
+        quoted = QUOTED_THEN_COMMENT.fullmatch(raw)
+        return quoted.group(1) if quoted else raw
+    return re.sub(r"\s+#.*$", "", raw)
 
 
 def _split_flow(text: str) -> list[str]:
@@ -147,7 +156,7 @@ def parse_frontmatter(text: str) -> dict[str, Any]:
             line_of[key] = i + 1
             raw = top.group(2).strip()
             quoted = re.match(r"[\"']", raw) is not None
-            value = raw if quoted else re.sub(r"\s+#.*$", "", raw)
+            value = _strip_comment(raw)
             # YAML 1.2.2 section 7.3.3: a plain scalar cannot hold ": ".
             if not quoted and ": " in value:
                 raise FrontmatterError(f'line {i + 1}: plain value holds ": "; quote it')
@@ -159,7 +168,7 @@ def parse_frontmatter(text: str) -> dict[str, Any]:
         elif key and re.match(r"\s+-\s", line):
             if not isinstance(fields[key], list):
                 fields[key] = []
-            fields[key].append(_unquote(re.sub(r"^\s+-\s+", "", line)))
+            fields[key].append(_unquote(_strip_comment(re.sub(r"^\s+-\s+", "", line))))
         elif key and re.match(r"\s+\S", line):
             if isinstance(fields[key], str):
                 fields[key] = f"{fields[key]} {line.strip()}".strip()

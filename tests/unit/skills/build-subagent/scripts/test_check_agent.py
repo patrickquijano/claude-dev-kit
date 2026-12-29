@@ -147,6 +147,33 @@ class TestParseFrontmatter:
         with pytest.raises(mod.FrontmatterError, match=re.escape(message)):
             mod.parse_frontmatter(text)
 
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ('"sonnet" # routine', "sonnet"),
+            ("'sonnet'  # routine", "sonnet"),
+            ('"keep # this" # drop this', "keep # this"),
+            ('"say \\"hi\\" # now" # drop this', 'say \\"hi\\" # now'),
+            ("'it''s # kept' # drop this", "it''s # kept"),
+            ('"keep # this"', "keep # this"),
+        ],
+    )
+    def test_strips_a_comment_only_after_a_closing_quote(self, raw, expected):
+        # Arrange
+        text = f"---\nname: x\nmodel: {raw}\n---\n"
+        # Act
+        fields = mod.parse_frontmatter(text)["fields"]
+        # Assert
+        assert fields["model"] == expected
+
+    def test_strips_a_comment_after_a_block_list_item(self):
+        # Arrange
+        text = '---\nname: x\ntools:\n  - Edit # writes\n  - "Bash(ls #1)" # lists\n---\n'
+        # Act
+        fields = mod.parse_frontmatter(text)["fields"]
+        # Assert
+        assert fields["tools"] == ["Edit", "Bash(ls #1)"]
+
     def test_skips_comment_and_blank_lines_and_strips_trailing_comments(self):
         # Arrange
         text = "---\n# note\n\nname: x # trailing\n---\n"
