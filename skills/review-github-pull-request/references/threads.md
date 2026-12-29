@@ -10,6 +10,7 @@ Steps 2–4 of `SKILL.md`. Judging writes nothing to GitHub; resolves are posted
 
 Run `issue-comments` and use `pr-view` `reviews`. The own summary is the newest conversation comment authored by Self whose body carries the marker; its last `Last reviewed SHA:` line outside any fenced block holds the last reviewed head. Own approval = Self's latest review among those in state `APPROVED`, `CHANGES_REQUESTED`, or `DISMISSED` is `APPROVED`. For **already approved**, that review's commit (`commit.oid`, or `commit_id` in REST/MCP output) must also equal the head SHA: an approval on any other commit is stale and counts as "the head SHA differs" below, even when the head equals the last reviewed SHA. "The approved SHA" below is the summary's last reviewed SHA, which a later run may have moved past the approval's commit.
 
+- Late review (`resolve.md` `## Late review`): an own summary that already covers the head SHA ends the run there; otherwise pick **first review** or **re-review** below, and report `Mode: late review`.
 - No own summary → **first review**.
 - Own summary and no own approval → **re-review**: the scope is the changes since the last reviewed SHA (`analyze.md` `## Scratch`, with its full-diff fallback); no new summary; the existing one is edited in place.
 - Own approval and the head SHA equals the last reviewed SHA → **already approved**: print `already approved` under `Open:`, `Result: nothing-to-do`, and stop; nothing is posted.

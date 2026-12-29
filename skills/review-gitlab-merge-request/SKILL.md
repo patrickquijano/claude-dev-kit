@@ -69,7 +69,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
    - 1c. Run `self`; no GitLab remote or no working tool → stop.
 2. **Resolve** (per `${CLAUDE_SKILL_DIR}/references/resolve.md`):
    - 2a. Match a URL, IID, or the branch's open MR; no match → `Result: nothing-to-do`.
-   - 2b. Closed, merged, or locked stops; draft blocks `APPROVE`.
+   - 2b. Closed or locked stops; merged stops too, unless `/cdk:merge-gitlab-merge-request` marked it for a late review (`resolve.md` `## Late review`); draft blocks `APPROVE`.
    - 2c. Self is the MR author → `Result: stopped`, `Stopped: 2: you are the MR author`, before any discussion is read (`resolve.md` `## Author stop`).
    - 2d. Pick the mode per `${CLAUDE_SKILL_DIR}/references/threads.md` `## Mode`: first review, re-review (also the first run after an approval, which reviews only the changes since the approved SHA), or already approved (report `already approved`, `Result: nothing-to-do`, and stop).
 3. **Threads** (per `${CLAUDE_SKILL_DIR}/references/threads.md`):
@@ -91,11 +91,11 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 8. **Post** (per `${CLAUDE_SKILL_DIR}/references/post.md`):
    - 8a. Print the verdict, counts, and writes.
    - 8b. Re-fetch the head SHA.
-   - 8c. Revoke own approval when the verdict is not APPROVE.
+   - 8c. Revoke own approval when the verdict is not APPROVE, never in a late review.
    - 8d. Resolve addressed own discussions; a refusal → stop.
    - 8e. Post the new discussions (`post.md` `## State` 1).
    - 8f. Post or edit the summary, re-check the head, then approve (`post.md` `## State` 2–3).
-9. **Release nits.** After an approval → resolve the own open `nit` discussions, per `post.md` `## Release nits`. No approval → leave them open.
+9. **Release nits.** After an approval → resolve the own open `nit` discussions, per `post.md` `## Release nits`. No approval → leave them open. A late review skips this step.
 10. **Report.** Print the Output; list what is left under `Open:`.
 
 ## Files
@@ -103,7 +103,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
 - For the read-only GitLab API wrapper (run, never read), see `${CLAUDE_SKILL_DIR}/scripts/glab_get.py`.
 - For the term map, remote parsing, the MCP host check, the request-changes fallback, and the 403/404 fix, see `${CLAUDE_SKILL_DIR}/references/gitlab-mapping.md`.
-- For pre-flight, MR resolution, and the closed, merged, locked, and draft rules (steps 1–2), see `${CLAUDE_SKILL_DIR}/references/resolve.md`.
+- For pre-flight, MR resolution, and the closed, merged, locked, late-review, and draft rules (steps 1–2), see `${CLAUDE_SKILL_DIR}/references/resolve.md`.
 - For the mode, own-thread digest, thread states, the gating check, and the changes-requested branch (steps 2–4), see `${CLAUDE_SKILL_DIR}/references/threads.md`.
 - For scratch files, size and owners, the four reviewer subagents, findings, the coverage check, the sweep, and the verdict table (steps 5–7), see `${CLAUDE_SKILL_DIR}/references/analyze.md`.
 - For the pre-post summary, head-SHA check, resolves, summary comment, state review, nit release, errors, and the report (steps 8–10), see `${CLAUDE_SKILL_DIR}/references/post.md`.
@@ -116,7 +116,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 MR: !<iid> <url> (<source branch> → <target branch>) @ <full head SHA>
 Path: argument url | argument iid | branch match
 Tool: glab | mcp+glab
-Mode: first review | re-review (last reviewed <short SHA>) | already approved
+Mode: first review | re-review (last reviewed <short SHA>) | already approved | late review
 Threads: <r> resolved (<f> fixed, <o> obsolete, <z> nits released), <k> left open, <d> disputed, <u> unjudged, <i> ignored (not own or non-gating)
 Coverage: <files reviewed>/<files changed> files, <batches> batches
 Size: <n> changed lines (within 400 | over 400: suggest a split)

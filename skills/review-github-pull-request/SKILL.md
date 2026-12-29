@@ -63,7 +63,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 ## Workflow
 
 1. **Pre-flight.** `python-version` fails or reports below 3.12 → `Stopped: 1: Python 3.12+ is required for the skill scripts and python3 was not found`, and tell the user to install it and put `python3` on PATH. Check `auth-status`, `origin` is `github.com`, then `repo-view`; failure → stop. Per `${CLAUDE_SKILL_DIR}/references/resolve.md`.
-2. **Resolve.** Match a URL, number, or the branch's open PR; no match → `Result: nothing-to-do`. Closed or merged stops; draft blocks `APPROVE`. Self is the PR author → `Result: stopped`, `Stopped: 2: you are the PR author`, before any thread is read (`resolve.md` `## Author stop`). Then pick the mode per `${CLAUDE_SKILL_DIR}/references/threads.md` `## Mode`: first review, re-review (also the first run after an approval, which reviews only the changes since the approved SHA), or already approved (report `already approved`, `Result: nothing-to-do`, and stop).
+2. **Resolve.** Match a URL, number, or the branch's open PR; no match → `Result: nothing-to-do`. Closed stops; merged stops too, unless `/cdk:merge-github-pull-request` marked it for a late review (`resolve.md` `## Late review`); draft blocks `APPROVE`. Self is the PR author → `Result: stopped`, `Stopped: 2: you are the PR author`, before any thread is read (`resolve.md` `## Author stop`). Then pick the mode per `${CLAUDE_SKILL_DIR}/references/threads.md` `## Mode`: first review, re-review (also the first run after an approval, which reviews only the changes since the approved SHA), or already approved (report `already approved`, `Result: nothing-to-do`, and stop).
 3. **Threads** per `${CLAUDE_SKILL_DIR}/references/threads.md`:
 
    3a. Digest the own open threads (Self + marker; all others ignored).
@@ -99,13 +99,13 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 
    8f. Set the state.
 
-9. **Release nits.** After an approval → resolve the own open `nit` threads, per `post.md` `## Release nits`. No approval → leave them open.
+9. **Release nits.** After an approval → resolve the own open `nit` threads, per `post.md` `## Release nits`. No approval → leave them open. A late review skips this step.
 10. **Report.** Print the Output; list what is left under `Open:`.
 
 ## Files
 
 - For every runnable command and its MCP tool, see `${CLAUDE_SKILL_DIR}/references/commands.md`.
-- For pre-flight, PR resolution, and the closed, merged, and draft rules (steps 1–2), see `${CLAUDE_SKILL_DIR}/references/resolve.md`.
+- For pre-flight, PR resolution, and the closed, merged, late-review, and draft rules (steps 1–2), see `${CLAUDE_SKILL_DIR}/references/resolve.md`.
 - For the mode, own-thread digest, thread states, the gating check, and the changes-requested branch (steps 2–4), see `${CLAUDE_SKILL_DIR}/references/threads.md`.
 - For scratch files, size and owners, the four reviewer subagents, findings, the coverage check, the sweep, and the verdict table (steps 5–7), see `${CLAUDE_SKILL_DIR}/references/analyze.md`.
 - For the pre-post report, head-SHA check, resolves, summary comment, state review, nit release, errors, and the report (steps 8–10), see `${CLAUDE_SKILL_DIR}/references/post.md`.
@@ -119,7 +119,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 PR: #<n> <url> (<head ref> → <base ref>) @ <full head SHA>
 Path: argument url | argument number | branch match
 Tool: mcp | gh | mcp+gh
-Mode: first review | re-review (last reviewed <short SHA>) | already approved
+Mode: first review | re-review (last reviewed <short SHA>) | already approved | late review
 Threads: <r> resolved (<f> fixed, <o> obsolete, <z> nits released), <k> left open, <d> disputed, <u> unjudged, <i> ignored (not own or non-gating)
 Coverage: <files reviewed>/<files changed> files, <batches> batches
 Size: <n> changed lines (within 400 | over 400: suggest a split)
