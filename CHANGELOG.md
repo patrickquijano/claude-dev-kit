@@ -17,7 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `/cdk:setup-linters` and `/cdk:setup-formatters` are idempotent: a second run on an unchanged repository writes nothing and asks nothing, whichever skill ran first.
-- `/cdk:setup-linters` and `/cdk:setup-formatters` write only settings and ignore entries that change a result, and no config file when the tool defaults are enough.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` write only settings that change a result, and no config file when the tool defaults are enough and there is no path to ignore.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` find the paths to ignore in the repository itself, for example build output, installed packages, lock files, and generated files, and write each one to the ignore setting of every tool that reads it.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` look up the recommended configuration of each tool in its official documentation before they write it.
+- `/cdk:setup-formatters` recommends the `@PER-CS` rule set for PHP-CS-Fixer, and `/cdk:setup-linters` turns off the PHP_CodeSniffer rules that reject its output.
 - `/cdk:setup-formatters` recommends single quotes and no trailing commas for Prettier, and no longer sets its print width or prose wrap.
 - `/cdk:setup-linters` takes line length, quotes, and spacing from the formatter already present.
 

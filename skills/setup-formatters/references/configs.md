@@ -2,7 +2,23 @@
 
 ## Contents
 
-- Config files and defaults · Setup choices · Overlaps · YAML alignment
+- Recommended configuration · Config files and defaults · Setup choices · Overlaps · YAML alignment · Sources
+
+## Recommended configuration
+
+Identify it for every formatter the run chose or kept, before anything is written. Print one line per formatter in the plan:
+
+`<tool>: <keys to write, or "tool defaults"> | ignore paths: <paths and the setting that holds them, or "none needed"> | aligned with: <linter, or "none"> | source: <URL>`
+
+1. Take the tool's line in `## Config files and defaults`, checked against its page in `## Sources`. No web read is needed.
+2. Replace its choices with the answers of `## Setup choices`.
+3. Apply the linter's values (`linter-alignment.md`, `## YAML alignment`); on a clash the alignment wins over the catalog, and a value the user wrote wins over both.
+4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). A path an install creates is added at the ignore step.
+5. Drop what the no-redundant rule drops; ignore paths stay.
+
+What counts as recommended, in this order: the tool's official docs, a published standard the tool implements (such as PER Coding Style), then the tool's own defaults. A blog post or another project's config never counts.
+
+A tool the user named that has no catalog line → read its official docs for the recommended config, its ignore setting, and its check command, and cite the URL. No official source found or no web access → tool defaults, no invented key, and an `Open:` item "recommended configuration not verified: <tool>".
 
 ## Config files and defaults
 
@@ -42,7 +58,7 @@ One question per row that applies, asked after the tools are chosen and before t
 | --- | --- | --- | --- |
 | Prettier | Style | Single quotes and no trailing commas \| Prettier defaults | Any type Prettier formats that uses a key: `.json`, `.webmanifest`, GraphQL, and XML use neither, `.jsonc` only `trailingComma`, `.json5` both. Write only the keys the repo's types use; none → no question |
 | CSharpier | Line width | Default: 100, or `.editorconfig` \| 120 | C# files |
-| PHP-CS-Fixer | Rule set | `@PSR12` \| `@PER-CS` \| `@Symfony` | PHP files |
+| PHP-CS-Fixer | Rule set | `@PER-CS` \| `@PSR12` \| `@Symfony` | PHP files |
 | clang-format | Base style | LLVM \| Google \| Microsoft | C or C++ files |
 | SQLFluff | Dialect | the one the repo's files or dependencies show, when they show one \| `ansi` \| `Name a dialect` (typed through Other) | SQL files |
 
@@ -67,6 +83,19 @@ The yamlfmt file has line length off. It starts with `---` (the form yamlfmt enf
 
 - `.yamlfmt.yaml`: `formatter:` with `include_document_start: true`, `pad_line_comments: 2`, `line_ending: lf` (its default is `crlf` on Windows, and yamllint wants unix), `retain_line_breaks_single: true`, `trim_trailing_whitespace: true` (without it, `retain_line_breaks_single` turns a `|` block with trailing spaces into a broken quoted string); never `max_line_length` (unset = no wrapping).
 - A `.yamllint*` file exists → read its indent, comment padding, document start, and sequence indent, and write the `formatter` block to match it; a value it cannot match is an `Open:` item naming the key.
-- Quoting is not a formatter key (neither yamlfmt nor Prettier has an "only when needed" option): yamllint enforces it and the formatter leaves quotes as written. A `.yamllint*` file exists with `quoted-strings.quote-type` `single` or `double` → write yamlfmt `force_quote_style` with that value; any other value writes no key.
+- Quoting is not a formatter key (neither yamlfmt nor Prettier has an "only when needed" option): yamllint checks it when its config has `quoted-strings`, and the formatter leaves quotes as written. A `.yamllint*` file exists with `quoted-strings.quote-type` `single` or `double` → write yamlfmt `force_quote_style` with that value; any other value writes no key.
 - Prettier formats YAML (fallback) → no yamlfmt file is written.
 - An existing `.yamlfmt.yaml` differing from these values → the `Overwrite` | `Keep` ask applies, except on a re-run (`flow.md` `## Reconcile`); never merge a default key silently. The diff is taken after the `.yamllint*` values are applied, so a file this skill wrote shows none.
+
+## Sources
+
+Official pages the catalog lines were checked against. Read one only when the installed version rejects a key or the user asks why.
+
+- Prettier <https://prettier.io/docs/options> · its plugins: XML <https://github.com/prettier/plugin-xml>, PHP <https://github.com/prettier/plugin-php>, Svelte <https://github.com/sveltejs/prettier-plugin-svelte>, Astro <https://github.com/withastro/prettier-plugin-astro>
+- yamlfmt <https://github.com/google/yamlfmt/blob/main/docs/config-file.md> · shfmt <https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd>
+- Ruff <https://docs.astral.sh/ruff/formatter/> · Black <https://black.readthedocs.io/en/stable/usage_and_configuration/the_basics.html>
+- Pint <https://laravel.com/docs/pint> · PHP-CS-Fixer <https://cs.symfony.com/doc/config.html> · PER Coding Style <https://www.php-fig.org/per/coding-style/>
+- CSharpier <https://csharpier.com/docs/Configuration> · gofmt <https://pkg.go.dev/cmd/gofmt> · rustfmt <https://rust-lang.github.io/rustfmt/> · google-java-format <https://github.com/google/google-java-format>
+- Taplo <https://taplo.tamasfe.dev/configuration/file.html> · SQLFluff <https://docs.sqlfluff.com/en/stable/configuration/index.html> · Buf <https://buf.build/docs/configuration/v2/buf-yaml/> · `terraform fmt` <https://developer.hashicorp.com/terraform/cli/commands/fmt>
+- ktlint <https://github.com/pinterest/ktlint> · SwiftFormat <https://github.com/nicklockwood/SwiftFormat> · clang-format <https://clang.llvm.org/docs/ClangFormatStyleOptions.html> · StyLua <https://github.com/JohnnyMorganz/StyLua>
+- xmlstarlet <https://xmlstar.sourceforge.net/doc/UG/xmlstarlet-ug.html> · xmllint <https://gnome.pages.gitlab.gnome.org/libxml2/xmllint.html>
