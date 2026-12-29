@@ -50,13 +50,13 @@ class TestIdempotence:
         # Assert
         assert order == tuple(sorted(order))
 
-    def test_ignores_are_globbed_again_after_the_install(self, skill):
+    def test_ignore_paths_are_searched_again_after_the_install(self, skill):
         # Arrange
-        text = read(skill, "SKILL.md")
+        steps = read(skill, "SKILL.md").split("\n## Workflow\n", 1)[1]
         # Act
-        found = re.search(r"re-glob the `ignores\.md` candidate paths", text, re.IGNORECASE)
+        order = (steps.index("**Install.**"), steps.index("un `ignore-paths` again"))
         # Assert
-        assert found
+        assert order == tuple(sorted(order))
 
     def test_the_resolve_step_ends_with_the_settle_check(self, skill):
         # Arrange
@@ -108,6 +108,66 @@ class TestSetupChoices:
         assert all(2 <= count <= 4 for count in counts.values()), counts
 
 
+@pytest.mark.parametrize("skill", SETUPS)
+class TestIgnorePaths:
+    def test_come_from_the_repository_only(self, skill):
+        # Arrange / Act
+        rules = section(read(skill, "references", "ignores.md"), "How the paths are found")
+        # Assert
+        assert "Never take a path from a tool's documented default skips, from a generic list, or from memory." in rules
+        assert "Write the path even when the tool skips it by default or git ignores it." in rules
+
+    def test_no_list_of_default_skips_is_left(self, skill):
+        # Arrange / Act
+        text = read(skill, "references", "ignores.md")
+        # Assert
+        assert "Skips on its own" not in text
+        assert "## Candidate paths" not in text
+
+    def test_a_root_path_has_its_own_form_per_tool(self, skill):
+        # Arrange
+        table = section(read(skill, "references", "ignores.md"), "Entry forms")
+        # Act
+        rows = [
+            line.strip("| ").split(" | ") for line in table.splitlines() if line.startswith("| `") or "build" in line
+        ]
+        # Assert
+        assert len([row for row in rows if len(row) == 3]) > 6
+        assert all(row[1] != row[2] for row in rows if len(row) == 3)
+
+    def test_both_skills_find_them_the_same_way(self, skill):
+        # Arrange
+        linters = section(read("setup-linters", "references", "ignores.md"), "How the paths are found")
+        # Act
+        rules = section(read(skill, "references", "ignores.md"), "How the paths are found")
+        # Assert
+        assert rules == linters
+
+
+@pytest.mark.parametrize("skill", SETUPS)
+class TestRecommendedConfiguration:
+    def test_is_identified_before_the_install(self, skill):
+        # Arrange
+        steps = read(skill, "SKILL.md").split("\n## Workflow\n", 1)[1]
+        # Act
+        order = (steps.index("**Recommended configuration.**"), steps.index("**Install.**"))
+        # Assert
+        assert order == tuple(sorted(order))
+
+    def test_every_catalog_tool_has_an_official_source(self, skill):
+        # Arrange
+        text = read(skill, "references", "configs.md")
+        lines = section(text, "Config files and defaults").splitlines()
+        tools = [line[2:].split(" — ", 1)[0].split(" (", 1)[0] for line in lines if line.startswith("- ")]
+        sources = section(text, "Sources")
+        no_config = {"Vue, GraphQL, MDX"}
+        # Act
+        missing = [tool for tool in tools if tool not in sources and tool not in no_config]
+        # Assert
+        assert len(tools) > 15
+        assert missing == []
+
+
 CHECKS_WITHOUT_CACHE = [
     ("setup-linters", "configs.md", "ruff check --no-cache ."),
     ("setup-linters", "configs.md", "mypy --cache-dir /dev/null ."),
@@ -139,6 +199,31 @@ class TestAlignment:
         rules = section(read("setup-formatters", "references", "configs.md"), "YAML alignment")
         # Assert
         assert "puts each `formatter` key on its own line" in rules
+
+    def test_php_codesniffer_accepts_the_braces_per_cs_writes(self):
+        # Arrange / Act
+        text = read("setup-linters", "references", "formatter-conflicts.md")
+        # Assert
+        assert "PSR2.Classes.ClassDeclaration.OpenBraceNewLine" in text
+        assert "Squiz.Functions.MultiLineFunctionDeclaration.BraceOnSameLine" in text
+        assert "Squiz.WhiteSpace.ScopeClosingBrace.ContentBefore" in text
+
+    @pytest.mark.parametrize(
+        ("skill", "tool", "first"),
+        [
+            ("setup-linters", "yamllint", "not checked"),
+            ("setup-linters", "typescript-eslint", "`recommended`"),
+            ("setup-formatters", "PHP-CS-Fixer", "`@PER-CS`"),
+            ("setup-formatters", "clang-format", "LLVM"),
+        ],
+    )
+    def test_the_recommended_option_comes_first(self, skill, tool, first):
+        # Arrange
+        rules = section(read(skill, "references", "configs.md"), "Setup choices")
+        # Act
+        row = next(line for line in rules.splitlines() if line.startswith(f"| {tool} |"))
+        # Assert
+        assert row.split(" | ")[2].startswith(first)
 
     def test_both_skills_name_the_same_hand_over_writes(self):
         # Arrange

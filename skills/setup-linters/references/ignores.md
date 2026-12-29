@@ -1,21 +1,38 @@
 # Ignores
 
-Syntax and candidate paths for the ignore step (step 9). Look for each config in the git root and the package dir; `<entry>` is relative to the config's dir.
+How to find the paths a tool must ignore, and each tool's syntax, for the ignore step (step 9). Look for each config in the git root and the package dir; `<entry>` is relative to the config's dir: strip that dir from the path, and write no entry for a path outside it, because the tool does not read it from there.
 
-## Only what is not skipped already
+## How the paths are found
 
-Add a candidate path only when it exists, holds at least one file of a type this linter reads, and the linter does not skip it already. Already skipped = an entry in its ignore file or key covers the path, its row below lists the path, or, for a row that reads `.gitignore`, `check-ignore` (`commands.md`) matches the path. A tool with no row skips nothing. An entry already in a file stays. Configs this run writes get no option that reads an ignore file (such as `ignore-from-file`, `includeIgnoreFile`, or `"gitignore": true`); a user config keeps the ones it has, and what they match counts as skipped. `node_modules/` needs no such file when the tool does not skip it.
+Run `ignore-paths` (`commands.md`). It inspects this repository and returns every path to ignore with its evidence: what the repo's own `.gitignore` files match on disk, installed packages, lock files, minified files, files `.gitattributes` marks as generated or vendored, and files whose first lines say a tool wrote them. Its output is the only source. Never take a path from a tool's documented default skips, from a generic list, or from memory.
 
-| Tool | Skips on its own | Reads `.gitignore` |
+- `types`: write the path to every chosen or kept tool that reads at least one of these file types, in that tool's own ignore setting. A linter and a formatter that read the same type both get it, so they agree. A tool that reads none of them gets nothing.
+- Write the path even when the tool skips it by default or git ignores it. This is the one exception to the no-redundant-config rule: each config shows what its tool leaves out.
+- `anywhere: true`: the name counts at any depth; write the any-depth form of `## Entry forms`. `anywhere: false`: only this one path counts; write the root form, so `build/` never hides the repo's own `src/build/`. `found` lists the real directories behind an any-depth name, for a tool with no any-depth form.
+- `review`: tracked directories with a name such as `build/` and no evidence. Look at the scripts and configs in the repo (`outDir`, an output option, a build command). One of them writes there, or the other kind of tool already ignores the directory → treat it as a path to ignore. Else it is the repo's own source: write nothing, and say so in one `Open:` item in the run that adds a tool.
+- Already covered → no write: an entry the tool's config has, in any form that matches the path, or an option the user wrote in that config that reads the `.gitignore`, for a git-ignored path. A tool that reads the `.gitignore` by default still gets the entry. Configs this run writes get no such option.
+- A tool limited to source directories (PHPStan `paths`, PHP_CodeSniffer `<file>`) gets only the paths inside them. A tool that takes a file list gets the list without these paths.
+- An entry whose path is gone stays. Never remove one.
+- The command fails → quote its error under `Open:`, then collect the same evidence with `list-ignored` and `list-files`.
+
+## Entry forms
+
+For a directory `build/`; a file takes the same form without the trailing slash or wildcard. A tool not listed uses the form its documentation gives for each case.
+
+| Setting | Only this path | At any depth |
 | --- | --- | --- |
-| ESLint flat | `node_modules/`, `.git/` | no |
-| Stylelint, HTMLHint | `node_modules/` | no |
-| markdownlint-cli2, yamllint | nothing | no |
-| Ruff | `.venv/`, `venv/`, `dist/`, `node_modules/`, `.mypy_cache/`, `.pytest_cache/`, `.ruff_cache/`, `site-packages/`, `_build/` | yes |
-| Flake8 | `.git/`, `__pycache__/`, `.tox/`, `.nox/`, `.eggs/` | no |
-| mypy | `node_modules/`, `site-packages/`, `__pycache__/`, dot directories | no |
-| RuboCop | `node_modules/`, `tmp/`, `vendor/`, `.git/` | no |
-| PHPStan, PHP_CodeSniffer | every path outside the `paths` or `<file>` dirs in the config | no |
+| `.stylelintignore`, `.markdownlintignore`, `.eslintignore`, `.sqlfluffignore`, yamllint `ignore` | `/build/` | `build/` |
+| ESLint flat `ignores` | `build/` | `**/build/` |
+| markdownlint-cli2 `ignores` | `build/` | `**/build/**` |
+| Taplo `exclude`, Luacheck `exclude_files` | `build/**` | `**/build/**` |
+| Ruff `extend-exclude`, Flake8 `extend-exclude` | `build/` | `build` |
+| mypy `exclude`, golangci-lint `paths` (regexes) | `^build/` | `^(.*/)?build/` |
+| PHPStan `analyseAndScan` | `build (?)` | `*/build/*` |
+| PHP_CodeSniffer `<exclude-pattern>` | `^build/*` with `type="relative"` | `/build/*` |
+| RuboCop `Exclude` | `build/**/*` | `**/build/**/*` |
+| SwiftLint `excluded`, Buf `excludes` | `build` | each directory in `found` |
+
+PHPStan stops when an excluded path does not exist, and a git-ignored path is missing in a fresh clone; `(?)` marks it as optional.
 
 ## Syntax
 
@@ -26,26 +43,17 @@ Format: tool — config — add `<entry>` to — skip when. Append only missing 
 - Stylelint — `.stylelintignore` — new line — never.
 - ESLint legacy — `.eslintignore` — new line — an `eslint.config.*` exists (flat config never reads this file).
 - ESLint flat — `eslint.config.*` — existing `globalIgnores([...])` call or ignores-only object; none → `{ ignores: ['<entry>'] }` as its own array element — never.
-- yamllint — `.yamllint`, `.yamllint.yaml`, `.yamllint.yml` — `ignore:` in its existing form (block string or list); none → add a block string — never.
+- yamllint — `.yamllint`, `.yamllint.yaml`, `.yamllint.yml` — `ignore:` in its existing form (block string or list); none → add a list, because yamlfmt rewrites a block string that ends the file — never.
 - Ruff `extend-exclude`, Flake8 `extend-exclude`, PHPStan `excludePaths.analyseAndScan`, PHP_CodeSniffer `<exclude-pattern>`.
 - mypy — `exclude` regex in `mypy.ini` `[mypy]` or `[tool.mypy]`.
 - Taplo — `.taplo.toml` — `exclude` glob array.
 - SQLFluff — `.sqlfluffignore` — new line (gitignore syntax).
 - RuboCop — `.rubocop.yml` — `AllCops: Exclude` list, with `inherit_mode: {merge: [Exclude]}`, because a written list replaces RuboCop's own.
-- Buf — `buf.yaml` with `version: v2` — `modules: [{path: ., excludes: [<dir>]}]`.
+- Buf — `buf.yaml` with `version: v2` — `modules: [{path: ., excludes: [<dir>]}]` for a directory, `lint.ignore` for a file.
 - SwiftLint — `.swiftlint.yml` — `excluded:` list.
+- golangci-lint — `.golangci.yaml` — `linters.exclusions.paths` list of regexes (the files are still read, but their issues are not reported).
 - Luacheck — `.luacheckrc` — `exclude_files` array of globs.
 - ktlint — no ignore file: add `'!<glob>'` arguments to its check command.
 - HTMLHint has no ignore file: add `--ignore "<pattern>,…"` to its check command.
 - `dotnet format` takes `--exclude <paths>` on its check commands.
 - hadolint, ShellCheck, `go vet`, xmllint, actionlint, TFLint, Clippy, Checkstyle, clang-tidy take explicit paths or run scoped to their project, so nothing to configure.
-
-## Candidate paths
-
-Offer only paths that exist. `bin/`, `build/`, and `out/` also need a matching line in the repo `.gitignore` (read it); they can hold source or committed scripts.
-
-- Build output: `dist/`, `build/`, `out/`, `.next/`, `.nuxt/`, `.turbo/`, `bin/`, `obj/`, `target/`, `__pycache__/`, `.gradle/`, `.build/` (Swift).
-- Coverage and caches: `coverage/`, `htmlcov/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `.terraform/`.
-- Vendored deps: `node_modules/`, `vendor/`, `.venv/`, `venv/`, `.pnpm-store/`, `Pods/`, `.bundle/`.
-- Lockfiles: `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `composer.lock`, `Cargo.lock`, `Gemfile.lock`, `uv.lock`, `poetry.lock`, `.terraform.lock.hcl`.
-- Generated hooks: `.husky/_/`.

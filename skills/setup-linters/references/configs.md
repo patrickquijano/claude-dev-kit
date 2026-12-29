@@ -2,7 +2,23 @@
 
 ## Contents
 
-- Config files and defaults · Setup choices · YAML alignment
+- Recommended configuration · Config files and defaults · Setup choices · YAML alignment · Sources
+
+## Recommended configuration
+
+Identify it for every linter the run chose or kept, before anything is written. Print one line per linter in the plan:
+
+`<tool>: <keys to write, or "tool defaults"> | ignore paths: <paths and the setting that holds them, or "none needed"> | aligned with: <formatter, or "none"> | source: <URL>`
+
+1. Take the tool's line in `## Config files and defaults`, checked against its page in `## Sources`. No web read is needed.
+2. Replace its choices with the answers of `## Setup choices`.
+3. Apply the formatter's values (`formatter-conflicts.md`, `## YAML alignment`); on a clash the alignment wins over the catalog, and a value the user wrote wins over both.
+4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). A path an install creates is added at the ignore step.
+5. Drop what the no-redundant rule drops; ignore paths stay.
+
+What counts as recommended, in this order: the tool's official docs, a published standard the tool implements (such as PER Coding Style), then the tool's own defaults. A blog post or another project's config never counts.
+
+A tool the user named that has no catalog line → read its official docs for the recommended config, its ignore setting, and its check command, and cite the URL. No official source found or no web access → tool defaults, no invented key, and an `Open:` item "recommended configuration not verified: <tool>".
 
 ## Config files and defaults
 
@@ -20,7 +36,7 @@ Location: npm-tool configs and ignore files go in the package dir, all other con
 - Flake8 — `.flake8` — none — `flake8 .`.
 - mypy — `mypy.ini`, or `[tool.mypy]` in `pyproject.toml` — none — `mypy --cache-dir /dev/null .`.
 - PHPStan — `phpstan.neon.dist` (NEON only; PHPStan also reads `phpstan.neon`, `phpstan.dist.neon`) — `parameters: { level: 5, paths: [<dirs holding PHP files, for example src, app, tests>] }` — `vendor/bin/phpstan analyse --no-progress`.
-- PHP_CodeSniffer — `phpcs.xml.dist` (XML only; phpcs also reads `.phpcs.xml`, `phpcs.xml`, `.phpcs.xml.dist`) — `<ruleset>` with `<file>` per PHP source dir and `<rule ref="PSR12"/>` (it already sets a 120-column soft limit) — `vendor/bin/phpcs`.
+- PHP_CodeSniffer — `phpcs.xml.dist` (XML only; phpcs also reads `.phpcs.xml`, `phpcs.xml`, `.phpcs.xml.dist`) — `<ruleset>` with `<file>` per PHP source dir and `<rule ref="PSR12"/>` (it already sets a 120-column soft limit), plus the three excludes of `formatter-conflicts.md` when PHP-CS-Fixer writes PER-CS — `vendor/bin/phpcs`.
 - `dotnet format` — `.editorconfig` (the repo's own file; never written here) — none — `dotnet format style --verify-no-changes`, `dotnet format analyzers --verify-no-changes`.
 - HTMLHint — `.htmlhintrc` — none — `<x> htmlhint "**/*.{html,htm}"`.
 - golangci-lint — `.golangci.yaml` (also read: `.golangci.yml`, `.golangci.toml`, `.golangci.json`) — none (the standard linter set is the default; a file written for another reason starts with the required `version: "2"`) — `golangci-lint run`.
@@ -50,7 +66,7 @@ Asked at step 4, before the plan is printed: one question per row that applies, 
 | --- | --- | --- | --- |
 | typescript-eslint | Config | `recommended` \| `strict` \| `recommendedTypeChecked` | TypeScript files |
 | markdownlint-cli2 | Rules off | the eight \| MD013 and MD047 only \| none | Markdown files |
-| yamllint | Unneeded quotes | error \| not checked (no `quoted-strings` key) | YAML files |
+| yamllint | Unneeded quotes | not checked (no `quoted-strings` key) \| error (`quoted-strings: {required: only-when-needed}`) | YAML files |
 | hadolint | Package pins | not required (the twelve `ignored` rules) \| required (`ignored: []`) | Dockerfiles |
 | PHPStan | Level | 5 \| `max` \| 0 | PHPStan chosen |
 | mypy | Strictness | defaults \| `strict = true` | mypy chosen |
@@ -68,8 +84,22 @@ Asked at step 4, before the plan is printed: one question per row that applies, 
 
 yamllint is written to agree with the repo's YAML formatter on every setting the formatter controls, with line length off. The file starts with `---`, then one comment line, and uses flow mappings without inner spaces (`{key: value}`). Check each key against the yamllint rules docs before writing.
 
-- `.yamllint.yaml`: `extends: default`, then `rules:` with `line-length: disable`, `truthy: {check-keys: false}` only when GitHub Actions workflows exist (their `on:` key passes), `indentation: {spaces: 2}`, `quoted-strings: {required: only-when-needed}` (quote a string only when needed; a plain string in quotes becomes a `--strict` error the skill reports under `Open:` and never auto-fixes); `document-start` (written only for a yamlfmt that strips `---`, below), `comments` (2 spaces), `indent-sequences` (true), `new-lines` (unix), and `empty-lines` (max 2) stay at their defaults and are not written.
+- `.yamllint.yaml`: `extends: default`, then `rules:` with `line-length: disable`, `truthy: {check-keys: false}` only when GitHub Actions workflows exist (their `on:` key passes), `indentation: {spaces: 2}`; `quoted-strings: {required: only-when-needed}` only when the setup choice is `error` (a plain string in quotes then becomes a `--strict` error the skill reports under `Open:` and never auto-fixes, because no formatter removes the quotes); `document-start` (written only for a yamlfmt that strips `---`, below), `comments` (2 spaces), `indent-sequences` (true), `new-lines` (unix), and `empty-lines` (max 2) stay at their defaults and are not written.
 - A `.yamlfmt*` file exists → derive the values from it (indent, `pad_line_comments`, `line_ending`; a key it leaves out counts as yamlfmt's default). A yamllint config already on disk gains only a missing value that the yamlfmt file sets itself; a clash with a yamlfmt default (such as one space before a comment) changes nothing. A conflict between the two files → never overwrite; add an `Open:` item naming the key and the fix. All keys agree → the pair is aligned, with no `Open:` item.
 - That file lacks `include_document_start: true` → yamlfmt strips `---`, which `yamllint --strict` rejects. A yamllint config this run creates gets `document-start: disable` and leaves out its own `---`. One already on disk that does not turn `document-start` off is not changed: `Open:` item with the line `include_document_start: true` for the yamlfmt `formatter` block.
 - Prettier formats YAML (no yamlfmt) → add `comments: {min-spaces-from-content: 1}` and `braces: {max-spaces-inside: 1}`, because Prettier writes one space before a comment it finds there and one inside `{ }`; leave `braces` out when the Prettier config sets `bracketSpacing: false` for YAML. Take `indentation: {spaces: <n>}` from the `tabWidth` Prettier uses for YAML (its config, else `.editorconfig` `indent_size`), 2 when neither sets it.
 - A kept config with a line-length limit (`line-length` rule not `disable`) → `Open:` item to disable it.
+
+## Sources
+
+Official pages the catalog lines were checked against. Read one only when the installed version rejects a key or the user asks why.
+
+- ESLint <https://eslint.org/docs/latest/use/configure/configuration-files> · typescript-eslint <https://typescript-eslint.io/users/configs/> · JSON <https://github.com/eslint/json> · Vue <https://eslint.vuejs.org/user-guide/> · Svelte <https://sveltejs.github.io/eslint-plugin-svelte/user-guide/> · Astro <https://ota-meshi.github.io/eslint-plugin-astro/user-guide/>
+- Stylelint <https://stylelint.io/user-guide/configure> · HTMLHint <https://htmlhint.com/usage/options/> · markdownlint-cli2 <https://github.com/DavidAnson/markdownlint-cli2>
+- yamllint <https://yamllint.readthedocs.io/en/stable/rules.html> · hadolint <https://github.com/hadolint/hadolint> · ShellCheck <https://github.com/koalaman/shellcheck/blob/master/shellcheck.1.md> · actionlint <https://github.com/rhysd/actionlint/blob/main/docs/config.md>
+- Ruff <https://docs.astral.sh/ruff/linter/> · Flake8 <https://flake8.pycqa.org/en/latest/user/options.html> · mypy <https://mypy.readthedocs.io/en/stable/config_file.html>
+- PHPStan <https://phpstan.org/user-guide/rule-levels> · PHP_CodeSniffer <https://github.com/PHPCSStandards/PHP_CodeSniffer/wiki/Advanced-Usage>
+- `dotnet format` <https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format> · golangci-lint <https://golangci-lint.run/docs/configuration/file/> · `go vet` <https://pkg.go.dev/cmd/vet>
+- xmllint <https://gnome.pages.gitlab.gnome.org/libxml2/xmllint.html> · Taplo <https://taplo.tamasfe.dev/configuration/file.html> · SQLFluff <https://docs.sqlfluff.com/en/stable/configuration/index.html> · Buf <https://buf.build/docs/configuration/v2/buf-yaml/>
+- TFLint <https://github.com/terraform-linters/tflint/blob/master/docs/user-guide/config.md> · Clippy <https://doc.rust-lang.org/clippy/configuration.html> · RuboCop <https://docs.rubocop.org/rubocop/configuration.html> · Checkstyle <https://checkstyle.org/google_style.html>
+- ktlint <https://github.com/pinterest/ktlint> · SwiftLint <https://github.com/realm/SwiftLint> · clang-tidy <https://clang.llvm.org/extra/clang-tidy/> · Luacheck <https://luacheck.readthedocs.io/en/stable/config.html>

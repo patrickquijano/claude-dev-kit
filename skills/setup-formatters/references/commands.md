@@ -7,7 +7,8 @@
 | `pm-detect` | `python3 ${CLAUDE_SKILL_DIR}/scripts/pm_detect.py --root '<git root>' --cwd '<directory the session started in>'` | JSON: package dir, manager, missing-package name; escape each embedded `'` in a value as `'\''` |
 | `file-types` | `python3 ${CLAUDE_SKILL_DIR}/scripts/file_types.py --root '<git root>'` | JSON: every tracked or not-ignored file, grouped and counted; escape each embedded `'` as `'\''` |
 | `list-files` | `git ls-files --cached --others --exclude-standard` | Tracked and untracked files when `file-types` fails (fallback) |
-| `check-ignore` | `git check-ignore -q -- '<path>'` | Exit 0 = git ignores the path (step 8); escape each embedded `'` as `'\''` |
+| `ignore-paths` | `python3 ${CLAUDE_SKILL_DIR}/scripts/ignore_paths.py --root '<git root>'` | JSON: the paths of this repo to ignore, each with its evidence and file types; escape each embedded `'` as `'\''` |
+| `list-ignored` | `git ls-files --others --ignored --directory --exclude-per-directory=.gitignore` | Git-ignored paths on disk when `ignore-paths` fails (fallback) |
 | `runtime-probe` | `node --version`, `php --version`, `dotnet --version`, `python3 --version`, `go version` | Runtime for engine checks (fallback) |
 | `npm-view` | `npm view <pkg>[@<version>] <fields> --json` | Resolve an npm version (fallback) |
 | `registry-fetch` | WebFetch of the PyPI, Packagist, NuGet, or Go proxy URL in `tools.md` | Resolve a non-npm version (fallback) |
