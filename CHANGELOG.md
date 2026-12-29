@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-29
+
 ### Changed
 
 - `/cdk:build-subagent` picks a subagent's `model` and `effort` as one pair from a criteria table.
@@ -1202,7 +1204,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.4...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.4...v0.18.0
 [0.17.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.3...v0.17.4
 [0.17.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.1...v0.17.2
