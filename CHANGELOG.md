@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-29
+
 ### Added
 
 - `/cdk:review-code-changes`, `/cdk:review-github-pull-request`, and `/cdk:review-gitlab-merge-request` report when a change is over 400 lines and who owns its paths.
@@ -1230,7 +1232,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.0...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.1...HEAD
+[0.18.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.4...v0.18.0
 [0.17.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.3...v0.17.4
 [0.17.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.17.2...v0.17.3
