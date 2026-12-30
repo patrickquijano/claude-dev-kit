@@ -19,11 +19,13 @@ An item's key is 12 hex chars of SHA-256 over its normalized title and paths, so
 from __future__ import annotations
 
 import argparse
+import contextlib
 import errno
 import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 import unicodedata
@@ -83,8 +85,22 @@ def _read_file(path: str) -> str:
 
 
 def _write_file(path: str, text: str) -> None:
-    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as handle:
-        handle.write(text)
+    """Replace the content of an existing file in one step, so a failed write leaves the old content."""
+    # A replace ignores a read-only file, so this open keeps the refusal of one.
+    with open(path, "r+b") as handle:
+        mode = stat.S_IMODE(os.fstat(handle.fileno()).st_mode)
+    # Same folder, because a replace cannot cross disks; without `.md`, a leftover is never read as a checklist.
+    descriptor, temporary = tempfile.mkstemp(prefix=".open-items-", suffix=".tmp", dir=os.path.dirname(path))
+    try:
+        with open(descriptor, "w", encoding="utf-8", errors="surrogateescape", newline="") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, mode)
+        os.replace(temporary, path)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(temporary)
 
 
 def _create_file(path: str, text: str) -> None:
