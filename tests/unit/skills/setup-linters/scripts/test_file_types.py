@@ -113,7 +113,7 @@ class TestInventory:
         # Assert
         assert result == {"total": 0, "groups": []}
 
-    @pytest.mark.parametrize("path", ["node_modules/a/i.js", "web/node_modules/a/i.js", "vendor/x/y.php"])
+    @pytest.mark.parametrize("path", ["node_modules/a/i.js", "web/node_modules/a/i.js", "vendor/composer/y.php"])
     def test_skips_an_untracked_installed_package_without_opening_it(self, path):
         # Arrange
         opened = []
@@ -127,7 +127,13 @@ class TestInventory:
 
     @pytest.mark.parametrize(
         ("path", "untracked"),
-        [("node_modules/a/i.js", False), ("vendor/x/i.js", False), ("vendor.js", True), ("src/my_vendor/i.js", True)],
+        [
+            ("node_modules/a/i.js", False),
+            ("vendor/x/i.js", False),
+            ("vendor/widget/a.js", True),
+            ("vendor.js", True),
+            ("src/my_vendor/i.js", True),
+        ],
     )
     def test_counts_a_tracked_package_file_and_a_similar_name(self, path, untracked):
         # Arrange
@@ -138,18 +144,34 @@ class TestInventory:
         assert result["groups"] == [{"kind": "extension", "key": "js", "count": 1, "paths": [path]}]
 
 
+class TestVendorDirs:
+    @pytest.mark.parametrize("proof", ["modules.txt", "autoload.php", "composer/a.php", "bundle/a.rb"])
+    def test_names_a_directory_with_proof(self, proof):
+        # Arrange / Act
+        result = mod.vendor_dirs([f"web/vendor/{proof}"])
+        # Assert
+        assert result == {"web/vendor/"}
+
+    @pytest.mark.parametrize("path", ["vendor/widget/a.js", "vendor/widget/modules.txt", "vendors/autoload.php"])
+    def test_leaves_out_one_without_proof(self, path):
+        # Arrange / Act
+        result = mod.vendor_dirs([path])
+        # Assert
+        assert result == set()
+
+
 class TestInPackageDir:
     @pytest.mark.parametrize("path", ["vendor/a.php", "a/node_modules/b/c.js"])
     def test_is_true_below_a_package_directory(self, path):
         # Arrange / Act
-        result = mod.in_package_dir(path)
+        result = mod.in_package_dir(path, {"vendor/"})
         # Assert
         assert result is True
 
-    @pytest.mark.parametrize("path", ["vendor", "vendor.js", "src/node_modules", "vendors/a.php"])
+    @pytest.mark.parametrize("path", ["vendor", "vendor.js", "web/vendor/a.js", "src/node_modules", "vendors/a.php"])
     def test_is_false_for_a_file_name_or_a_similar_directory(self, path):
         # Arrange / Act
-        result = mod.in_package_dir(path)
+        result = mod.in_package_dir(path, {"vendor/"})
         # Assert
         assert result is False
 

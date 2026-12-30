@@ -2,7 +2,8 @@
 """File-type inventory of every path git tracks or does not ignore.
 
 Counts each path exactly once, so no type is missed or guessed. Read-only; `.env*` and key files are never opened.
-Untracked paths under `node_modules/` or `vendor/` are installed packages: counted as skipped, never opened.
+Untracked paths under `node_modules/`, or under a `vendor/` that a package manager filled, are installed packages:
+counted as skipped, never opened.
 
 CLI: `file_types.py --root <abs git root>`, JSON on stdout.
 Exit 0 = listed; 1 = git failed; 2 = bad arguments.
@@ -16,7 +17,7 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -26,7 +27,8 @@ GIT_TIMEOUT = 60  # seconds; listing is local, so a longer run means a hung git
 HEAD_BYTES = 8000  # the prefix git itself reads to tell a binary file from text
 SECRET = re.compile(r"(^|/)(\.env[^/]*|[^/]+\.(pem|key|p12|pfx))$", re.IGNORECASE)  # named, never opened
 SAMPLES = 3  # enough paths to recognize an unknown type without flooding the output
-PACKAGE_DIRS = {"node_modules", "vendor"}  # where npm, Composer, Bundler, and Go install packages
+# What Go, Composer, and Bundler leave in `vendor/`; without it, the directory may hold the repo's own files.
+VENDOR_PROOF = ("modules.txt", "autoload.php", "composer/", "bundle/")
 
 
 def _list_files(root: str, *select: str) -> bytes:
@@ -87,9 +89,21 @@ def classify(path: str, head: bytes | None) -> tuple[str, str]:
     return ("shebang", shell) if shell else ("name", name)
 
 
-def in_package_dir(path: str) -> bool:
-    """Whether a directory of the path, not its file name, is a package directory."""
-    return not PACKAGE_DIRS.isdisjoint(path.split("/")[:-1])
+def vendor_dirs(paths: Iterable[str]) -> set[str]:
+    """Each `vendor/` directory that holds what a package manager leaves there."""
+    found = set()
+    for path in paths:
+        parts = path.split("/")
+        for index, part in enumerate(parts[:-1], start=1):
+            if part == "vendor" and "/".join(parts[index:]).startswith(VENDOR_PROOF):
+                found.add("/".join(parts[:index]) + "/")
+    return found
+
+
+def in_package_dir(path: str, vendors: set[str]) -> bool:
+    """Whether a directory of the path, not its file name, holds packages; `vendors` comes from `vendor_dirs`."""
+    parts = path.split("/")[:-1]
+    return "node_modules" in parts or any("/".join(parts[: i + 1]) + "/" in vendors for i in range(len(parts)))
 
 
 def _split(raw: bytes) -> set[str]:
@@ -100,9 +114,10 @@ def inventory(root: str, deps: Deps) -> dict[str, Any]:
     """Group every listed path; the group counts add up to `total`."""
     tracked = _split(deps.list_files(root, "--cached"))
     paths = sorted(tracked | _split(deps.list_files(root, "--others", "--exclude-standard")))
+    vendors = vendor_dirs(paths)
     groups: dict[tuple[str, str], list[str]] = {}
     for path in paths:
-        if path not in tracked and in_package_dir(path):
+        if path not in tracked and in_package_dir(path, vendors):
             group = ("skipped", "untracked installed package")
         else:
             head = b"" if SECRET.search(path) else deps.read_head(os.path.join(root, path))

@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -78,6 +79,10 @@ class TestIgnorePathsCli:
             ({".venv/.gitignore": "*\n", ".venv/bin/a.py": "x", ".venv/v.cfg": "x"}, {(".venv/", False)}),
             ({"web/.venv/.gitignore": "*\n", "web/.venv/bin/a.py": "x"}, {("web/.venv/", False)}),
             ({".gitattributes": "*.min.js -linguist-generated\n", "sub/a.min.js": "x"}, set()),
+            ({".gitattributes": "yarn.lock -linguist-generated\n", "yarn.lock": "x"}, set()),
+            ({".gitignore": ":!odd/\n", ":!odd/a.js": "x"}, {(":!odd/", False)}),
+            ({".gitignore": "*.gen.js\n", ":!odd/b.gen.js": "x"}, {("*.gen.js", True)}),
+            ({".claude/open/.gitignore": "*\n", ".claude/open/x.md": "x"}, set()),
         ],
     )
     def test_follows_what_git_says(self, skill, tmp_path, files, expected):
@@ -89,6 +94,111 @@ class TestIgnorePathsCli:
         result = run(skill, ["--root", str(tmp_path)])
         # Assert
         assert {(item["path"], item["anywhere"]) for item in json.loads(result.stdout)["paths"]} == expected
+
+    @pytest.mark.parametrize("place", ["info", "global"])
+    def test_a_private_exclude_changes_nothing(self, skill, tmp_path, place):
+        # Arrange
+        root = tmp_path / "repo"
+        root.mkdir()
+        git(root, "init", "-q")
+        write(root, ".gitignore", "*.log\nnode_modules/\n")
+        for path in ("a.log", "priv/b.log", "priv/node_modules/i.js", "priv/deep/node_modules/i.js"):
+            write(root, path)
+        write(root, "priv/gen.js", "// @generated\n")
+        before = run(skill, ["--root", str(root)])
+        write(root, ".git/info/exclude" if place == "info" else "../.gitignore", "priv/\n")
+        if place == "global":
+            git(root, "config", "core.excludesFile", str(tmp_path / ".gitignore"))
+        # Act
+        after = run(skill, ["--root", str(root)])
+        # Assert
+        assert len(json.loads(before.stdout)["paths"]) == 3
+        assert after.stdout == before.stdout
+
+    def test_leaves_the_open_items_record_out_of_the_types(self, skill, tmp_path):
+        # Arrange
+        git(tmp_path, "init", "-q")
+        for path, text in ((".gitignore", ".claude/\n"), (".claude/a.json", "{}"), (".claude/open/x.md", "x")):
+            write(tmp_path, path, text)
+        # Act
+        result = run(skill, ["--root", str(tmp_path)])
+        # Assert
+        assert [(item["path"], item["types"]) for item in json.loads(result.stdout)["paths"]] == [
+            (".claude/", ["json"])
+        ]
+
+    def test_leaves_out_a_tracked_file_that_is_gone(self, skill, tmp_path):
+        # Arrange
+        git(tmp_path, "init", "-q")
+        write(tmp_path, "yarn.lock")
+        git(tmp_path, "add", "yarn.lock")
+        (tmp_path / "yarn.lock").unlink()
+        # Act
+        result = run(skill, ["--root", str(tmp_path)])
+        # Assert
+        assert json.loads(result.stdout)["paths"] == []
+
+    def test_reads_the_types_behind_an_ignored_link(self, skill, tmp_path):
+        # Arrange
+        root = tmp_path / "repo"
+        write(tmp_path, "store/a/i.js")
+        write(root, ".gitignore", "node_modules\n")
+        git(root, "init", "-q")
+        (root / "node_modules").symlink_to(tmp_path / "store")
+        # Act
+        result = run(skill, ["--root", str(root)])
+        # Assert
+        assert json.loads(result.stdout)["paths"] == [
+            {"path": "node_modules", "anywhere": False, "reason": "git-ignored", "types": ["js"]}
+        ]
+
+    def test_names_submodules_and_nested_repositories(self, skill, tmp_path):
+        # Arrange
+        git(tmp_path, "init", "-q")
+        author = ["-c", "user.name=x", "-c", "user.email=x@example.com", "-c", "commit.gpgsign=false"]
+        for name, path in (("build/sub", "a.go"), ("dist/clone", "b.ts")):
+            write(tmp_path, f"{name}/{path}")
+            git(tmp_path / name, "init", "-q")
+            git(tmp_path / name, "add", path)
+            git(tmp_path / name, *author, "commit", "-qm", "x")
+            write(tmp_path, f"{name}/.git/hook.py")
+        git(tmp_path, "add", "build/sub")
+        # Act
+        result = run(skill, ["--root", str(tmp_path)])
+        # Assert
+        out = json.loads(result.stdout)
+        assert [(item["path"], item["reason"], item["types"]) for item in out["paths"]] == [
+            ("build/sub/", "other repository", ["go"]),
+            ("dist/clone/", "other repository", ["ts"]),
+        ]
+        assert out["review"] == []
+
+    def test_names_a_partly_ignored_directory_once(self, skill, tmp_path):
+        # Arrange
+        git(tmp_path, "init", "-q")
+        names = [f"conf/{number}.txt" for number in range(11)]
+        write(tmp_path, ".gitignore", "\n".join(names))
+        for path in (*names, "conf/own.py"):
+            write(tmp_path, path)
+        # Act
+        result = run(skill, ["--root", str(tmp_path)])
+        # Assert
+        out = json.loads(result.stdout)
+        assert out["paths"] == []
+        assert out["review"] == [{"path": "conf/", "reason": "partly git-ignored", "types": ["txt"]}]
+
+    def test_stays_fast_with_an_unproven_vendor(self, skill, tmp_path):
+        # Arrange
+        git(tmp_path, "init", "-q")
+        for number in range(10_000):
+            folder = "vendor/own" if number < 4_000 else "src"
+            write(tmp_path, f"{folder}/{number % 50}/{number}.js")
+        start = time.monotonic()
+        # Act
+        result = run(skill, ["--root", str(tmp_path)])
+        # Assert
+        assert time.monotonic() - start < 3
+        assert json.loads(result.stdout)["review"][0]["path"] == "vendor/"
 
     def test_accepts_an_empty_ignored_directory(self, skill, tmp_path):
         # Arrange

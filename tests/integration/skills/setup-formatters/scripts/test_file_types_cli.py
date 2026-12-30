@@ -59,7 +59,14 @@ class TestFileTypesCli:
     def test_skips_untracked_packages_but_counts_tracked_ones(self, skill, tmp_path):
         # Arrange
         git(tmp_path, "init", "-q")
-        for path in ["node_modules/a/index.js", "vendor/lib/kept.php", "vendor/lib/new.php", "vendor.js"]:
+        for path in [
+            "node_modules/a/index.js",
+            "vendor/autoload.php",
+            "vendor/lib/kept.php",
+            "vendor/lib/new.php",
+            "web/vendor/widget/a.js",
+            "vendor.js",
+        ]:
             (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
             (tmp_path / path).write_text("", encoding="utf-8")
         git(tmp_path, "add", "vendor/lib/kept.php")
@@ -69,11 +76,11 @@ class TestFileTypesCli:
         out = json.loads(result.stdout)
         counts = {(group["kind"], group["key"]): group["count"] for group in out["groups"]}
         assert counts == {
-            ("extension", "js"): 1,
+            ("extension", "js"): 2,
             ("extension", "php"): 1,
-            ("skipped", "untracked installed package"): 2,
+            ("skipped", "untracked installed package"): 3,
         }
-        assert out["total"] == 4
+        assert out["total"] == 6
 
     def test_exits_1_with_one_line_outside_a_git_repo(self, skill, tmp_path):
         # Arrange / Act

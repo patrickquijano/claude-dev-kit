@@ -44,6 +44,7 @@ State one line per criterion for what 1, 3, and 5 mean. Every score cites a sour
 - `--yes` on a close call takes the catalog's first option and lists it under `Open:`.
 - The lead depends on unverified scores → say so.
 - A Recommended option fixed by SKILL.md or a reference overrides this section.
+- Setup choices are not fixed: the top total is Recommended, also on a close call (`configs.md` `## Setup choices`).
 
 ## Sensitivity
 
