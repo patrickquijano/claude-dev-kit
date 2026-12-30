@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `/cdk:record-open-items` saves checklists outside the repository, in the project's `open/` folder in the Claude config directory (`~/.claude/projects/<project>/open/`, or under `CLAUDE_CONFIG_DIR`), and `/cdk:address-open-items` reads them there. All worktrees of a repository share the folder, except the linked worktrees of a submodule or a `--separate-git-dir` repository. `claude purge` deletes it with the project's transcripts.
+- Both skills move checklists that an older version saved in `.claude/open/` to the new folder on their next run. A checklist that git tracks stays where it is, and the report names it.
+
+### Fixed
+
+- `/cdk:record-open-items` no longer saves the items of an earlier run when an old items file exists in the scratch folder.
+- `/cdk:record-open-items` and `/cdk:address-open-items` report a blocked folder with its path instead of a raw error.
+
 ## [0.18.4] - 2026-12-30
 
 ### Fixed

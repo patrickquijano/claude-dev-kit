@@ -1,7 +1,7 @@
 import re
 
 import pytest
-from support import ROOT
+from support import ROOT, eval_case
 
 SKILLS_DIR = ROOT / "skills"
 PREFIX = "- Open items file:"
@@ -81,7 +81,11 @@ EXCEPTIONS = [
     ("update-rules", "- Write only", "Score-only never writes (the open-items record in Rules aside)."),
     ("manage-github-project", "- No step spawns", "(the open-items record in Rules aside)."),
     *(
-        (name, "- This skill itself never", "(and, by the open-items record in Rules, files under `.claude/open/`).")
+        (
+            name,
+            "- This skill itself never",
+            "(and, by the open-items record in Rules, the saved checklist outside the repo).",
+        )
         for name in ("review-github-pull-request", "review-gitlab-merge-request")
     ),
     ("setup-spec-kit", "- Steps 1-2 stops", "and end (only the open-items record in Rules runs after it)."),
@@ -97,8 +101,27 @@ RECORDER_WORDING = [
     ("2. **Collect.**", "Items written in the user's request count as pasted input; a request phrase alone"),
     ("2. **Collect.**", "or a note that only reports ignored instruction-like text."),
     ("   A missing `impact`", "A copied `where` stays a list, and a saved `unknown` is `[]`."),
+    ("- Touch nothing outside", "the scratch folder, and the legacy `.claude/open/` that `migrate` empties;"),
+    ("- The items folder is", "`claude purge` deletes this folder together with the project's transcripts."),
+    ("   - Run `tracked`.", "Any match → do not run `migrate`, and list only the matching paths under `Open:`"),
+    ("   - Run `tracked`.", "Any other failure → do not run `migrate`, and list its first stderr line under `Open:`."),
+    ("   - No match → run", "a non-empty `moved` is reported in step 5."),
+    ("   - No match → run", "List each path in a non-empty `left` under `Open:` as not moved, because it names"),
+    ("   - No match → run", "as not moved, because it names another project or could not be moved."),
+    ("   - No match → run", "`ok: false` → list its message under `Open:` and go on,"),
+    ("   - No match → run", "(exit 1 with a stderr line and no JSON) → list its first stderr line under `Open:`"),
+    ("   - Then run `list`;", "→ the same stop with its first stderr line as the message."),
+    ("2. **Collect.**", "a note about a tracked or unmoved legacy checklist,"),
+    ("4. **Save.**", "Any other failure of `add` (exit 1 with a stderr line and no JSON) → the same stop"),
+    ("5. **Report.**", "`Next:` also names the new paths in plain words, on every ending."),
+    ("4. **Save.**", "Always run `scratch-dir` first and wait for its output."),
     ("4. **Save.**", "Write the JSON list with the Write tool, never through a shell command,"),
+    ("4. **Save.**", "to `items.json` in that new folder, and wait for the Write to succeed. Then run `add`"),
+    ("4. **Save.**", "never send the Write and `add` in one step"),
+    ("4. **Save.**", "A failed Write → `Result: stopped`, `Stopped: 4: items file not written`."),
     ("4. **Save.**", "Then run `add`, even when every item matches a saved one;"),
+    ("5. **Report.**", "the notes are this skill's own `Open:` line, so they are never recorded."),
+    ("5. **Report.**", "`Next:` tells the user in plain words to allow writes to that folder and save again."),
     ("5. **Report.**", "a line with no `add` result to fill it is `none`. Every stop prints it too."),
 ]
 
@@ -151,7 +174,56 @@ class TestRecordOpenItemsFixes:
         tools = re.search(r"^allowed-tools: (.*)$", text, re.MULTILINE)
         # Assert
         assert tools
-        assert tools.group(1).endswith("Bash(mktemp -d)")
+        assert tools.group(1).endswith("Bash(mktemp -d *) Bash(mktemp -d)")
+        assert "Bash(git ls-files *)" in tools.group(1)
+
+    def test_moves_the_legacy_checklists_before_it_lists(self):
+        # Arrange
+        text = read("skills", RECORDER, "SKILL.md")
+        compare = text[text.index("3. **Compare.**") : text.index("4. **Save.**")]
+        # Act
+        order = re.findall(r"[Rr]un `(tracked|migrate|list)`[.;]", compare)
+        # Assert
+        assert order == ["tracked", "migrate", "list"]
+
+    def test_makes_a_new_scratch_folder_on_every_run(self):
+        # Arrange
+        text = read("skills", RECORDER, "references", "commands.md")
+        # Act
+        row = next((line for line in text.splitlines() if line.startswith("| `scratch-dir` |")), "")
+        # Assert
+        assert "`mktemp -d '<scratchpad>/open-items.XXXXXX'`, or `mktemp -d` when the session has no scratchpad" in row
+        assert "made on every run" in row
+
+    @pytest.mark.parametrize("name", ["tracked", "migrate"])
+    def test_shares_the_move_rows_with_the_skill_that_reads_the_items(self, name):
+        # Arrange
+        texts = [read("skills", skill, "references", "commands.md") for skill in (RECORDER, "address-open-items")]
+        # Act
+        rows = [[line for line in text.splitlines() if line.startswith(f"| `{name}` |")] for text in texts]
+        # Assert
+        assert len(rows[0]) == 1
+        assert rows[0] == rows[1]
+
+    @pytest.mark.parametrize(
+        ("case_id", "phrase"),
+        [
+            ("legacy-moved", "`tracked`, `migrate`, then `list` run in that order"),
+            ("legacy-moved", "`Next:` names the new path of the moved checklist"),
+            ("legacy-tracked-not-moved", "No `migrate` command"),
+            ("worktree-shares-folder", "Repeats skipped:"),
+            ("other-project-ignored", "that file is unchanged"),
+            ("no-access", "no access to <path>"),
+            ("fresh-items-file", "only after the Write succeeded"),
+        ],
+    )
+    def test_eval_case_states_the_outcome(self, case_id, phrase):
+        # Arrange
+        case = eval_case("skills/record-open-items", case_id)
+        # Act
+        found = phrase in case
+        # Assert
+        assert found
 
     def test_states_that_only_the_project_rules_conflict_asks(self):
         # Arrange

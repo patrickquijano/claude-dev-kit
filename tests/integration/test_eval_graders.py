@@ -588,6 +588,12 @@ TRACE_GRADERS = [
         "Nested configs: none\nCheck: not run\nOpen: tabs: left; fix by hand\nNext: none\nResult: done",
         "Nested configs: none\nResult: done\nOpen: tabs: left; fix by hand",
     ),
+    (
+        "update-editorconfig-records-open-items",
+        "checklist-file",
+        "File: /home/dev/.claude/projects/-home-dev-shop/open/20260315101500.md\nAdded: tabs left",
+        "File: none\nAdded: none\nRepeats skipped: tabs left (/home/dev/.claude/projects/-x/open/20260315101500.md)",
+    ),
     ("update-editorconfig-reports-open", "skill-fired", "Nested configs: none", "Result: done"),
 ]
 TRACE_IDS = [f"{case}/{grader}" for case, grader, _, _ in TRACE_GRADERS]
@@ -614,7 +620,7 @@ class TestTraceReportGraders:
         grader = EVALS / case / "graders" / f"{name}.md"
         pattern = quoted_value(grader, "pattern")
         flags = declared_flags(grader)
-        record = message_line("File: .claude/open/1.md\nOpen: none\nResult: done\nStopped: none")
+        record = message_line("File: none\nOpen: none\nResult: done\nStopped: none")
         traces = [
             "\n".join([message_line(passing), record]),
             "\n".join([message_line(failing), record]),
@@ -650,14 +656,26 @@ def test_judge_graders_of_a_run_that_records_read_the_trace(case, name):
 class TestRecordsOpenItemsCase:
     CASE = EVALS / "update-editorconfig-records-open-items"
 
-    def test_requires_a_checklist_file_under_claude_open(self):
+    @pytest.mark.parametrize(
+        ("line", "expected"),
+        [
+            ("File: /home/dev/.claude/projects/-home-dev-shop/open/20260315101500.md", True),
+            ("File: C:\\Users\\dev\\.claude\\projects\\C--dev\\open\\20260315101500.md", True),
+            ("Saved.\n\nFile: /cfg/projects/team/open/20260315101500.md\nAdded: a", True),
+            ("File: .claude/open/20260315101500.md", False),
+            ("File: /home/dev/.claude/projects/-home-dev-shop/open/1.md", False),
+            ("File: none\nReopened: a (/cfg/projects/team/open/20260315101500.md)", False),
+            ("The File: /cfg/projects/team/open/20260315101500.md", False),
+        ],
+    )
+    def test_requires_a_report_of_a_new_checklist_in_the_config_directory(self, line, expected):
         # Arrange
         grader = self.CASE / "graders" / "checklist-file.md"
+        pattern, flags = quoted_value(grader, "pattern"), declared_flags(grader)
         # Act
-        text = grader.read_text(encoding="utf-8")
+        found = re.search(pattern, message_line(line), flags) is not None
         # Assert
-        assert "\ntype: file_exists\n" in text
-        assert quoted_value(grader, "path") == ".claude/open/*.md"
+        assert found == expected
 
     def test_requires_a_call_to_the_record_open_items_skill(self):
         # Arrange
