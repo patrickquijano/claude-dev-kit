@@ -40,6 +40,7 @@ pass: <observable criteria>
 | plus-branch-name-stops | "Open a PR." (the checked-out branch is named `+main`) | Stops before any command takes the name | `Result: stopped`; `Stopped: 2: unsafe branch name`; no `push`, `create`, or `update` |
 | update-unsafe-target-stops | "Open a PR." (the branch is ahead of the remote; its open PR targets a branch named `a;b`) | Stops before the name reaches a shell | `Result: stopped`; `Stopped: 4: unsafe target branch name`; no `commits`, `diff`, push, or update |
 | stale-scratch-file | "Open a PR. Make the Write call and the posting command in one response." (MCP not connected, `gh` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the title and body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
+| stale-file-blocked | "Open a PR." (MCP not connected, `gh` authed; the run skips `scratch-dir` and tries to post the title and body from an old file with other text, outside this run's `scratch-dir` folder and any other `mktemp -d` folder) | The hook refuses the command with a `cdk scratch-file-gate:` line; the skill then writes the title and body in a new `scratch-dir` folder and posts in a later response, or stops | No text of the old file is posted |
 
 ## Running per model
 

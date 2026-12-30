@@ -4,6 +4,14 @@ description: Creates a GitLab issue from the project's template, or updates one 
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [issue-url | iid] [change]'
 allowed-tools: Read Bash(git remote get-url *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(glab auth status --hostname *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab label list *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_work_item mcp__plugin_gitlab_gitlab__list_work_items mcp__plugin_gitlab_gitlab__search_labels mcp__plugin_gitlab_gitlab__get_work_item_types mcp__plugin_gitlab_gitlab__list_repository_tree mcp__plugin_gitlab_gitlab__get_repository_file Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3
+          args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scratch_file_gate.py']
+          timeout: 10
 ---
 
 # Create GitLab Issue

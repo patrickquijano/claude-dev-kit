@@ -4,6 +4,14 @@ description: Creates a GitHub issue from the repo's template, or updates one by 
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [issue-url | number] [change]'
 allowed-tools: mcp__plugin_github_github__issue_read mcp__plugin_github_github__get_file_contents mcp__plugin_github_github__search_issues mcp__plugin_github_github__list_issue_types mcp__plugin_github_github__get_label Read Bash(git remote get-url *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh issue view *) Bash(gh issue list *) Bash(gh label list *) mcp__plugin_github_github__get_me Bash(printenv CLAUDE_CODE_REMOTE) Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3
+          args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scratch_file_gate.py']
+          timeout: 10
 ---
 
 # Create GitHub Issue

@@ -300,15 +300,34 @@ def shipped_files(folder):
     ]
 
 
-class TestPluginShipsNoHooks:
+GATE_SCRIPT = ROOT / "hooks" / "scratch_file_gate.py"
+# Their exact `hooks:` block is pinned by test_scratch_file_gate_policy.py.
+GATED_SKILLS = {
+    f"skills/{skill}/SKILL.md"
+    for skill in (
+        "address-github-pull-request-review",
+        "address-gitlab-merge-request-review",
+        "create-github-issue",
+        "create-gitlab-issue",
+        "merge-github-pull-request",
+        "merge-gitlab-merge-request",
+        "open-github-pull-request",
+        "open-gitlab-merge-request",
+        "review-github-pull-request",
+        "review-gitlab-merge-request",
+    )
+}
+
+
+class TestPluginShipsOnlyTheScratchFileGate:
     # Repo hooks in .claude/settings.json are not shipped, so they are not checked here.
-    def test_has_no_hooks_folder(self):
+    def test_hooks_folder_holds_only_the_gate(self):
         # Arrange
         folder = ROOT / "hooks"
         # Act
         found = shipped_files(folder)
         # Assert
-        assert not found, "hooks/ would ship plugin hooks"
+        assert found == [GATE_SCRIPT], "hooks/ would ship more than the scratch-file gate"
 
     @pytest.mark.parametrize("name", ["hooks.json", "lib/a.py"])
     def test_hooks_check_flags_a_file_outside_pycache(self, tmp_path, name):
@@ -351,7 +370,7 @@ class TestPluginShipsNoHooks:
         assert [entry["name"] for entry in plugins if "hooks" in entry] == []
 
     @pytest.mark.parametrize("pattern", ["skills/*/SKILL.md", "agents/*.md"])
-    def test_frontmatter_declares_no_hooks(self, pattern):
+    def test_frontmatter_declares_no_other_hooks(self, pattern):
         # Arrange
         paths = sorted(ROOT.glob(pattern))
         # Act
@@ -364,7 +383,8 @@ class TestPluginShipsNoHooks:
         # Assert
         assert blocks, f"nothing matches {pattern}"
         assert [name for name, block in blocks.items() if block is None] == []
-        assert [name for name, block in blocks.items() if re.search(r"^hooks:", block.group(1), re.MULTILINE)] == []
+        declared = {name for name, block in blocks.items() if re.search(r"^hooks:", block.group(1), re.MULTILINE)}
+        assert declared - GATED_SKILLS == set()
 
 
 RULE_PINS = {

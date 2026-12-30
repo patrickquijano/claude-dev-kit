@@ -4,6 +4,14 @@ description: Creates a GitHub PR from the diff, or updates one by URL or number,
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number] [--draft]'
 allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%s%n%b --no-merges origin/*..HEAD) Bash(git diff origin/*...HEAD) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr list *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__get_file_contents Bash(printenv CLAUDE_CODE_REMOTE) Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3
+          args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scratch_file_gate.py']
+          timeout: 10
 ---
 
 # Open GitHub Pull Request

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The issue, pull request, merge request, merge, and review skills block a `gh` or `glab` post that reads text from a file outside a new `mktemp -d` folder.
+- After one of those skills runs, the block also applies to your own later `gh` and `glab` posts through Claude, until you leave the conversation.
+- To post a blocked file, have Claude write it in a new `mktemp -d` folder, then post it in a later response.
+- The block needs a working `python3`, and it still accepts a file left in an older `mktemp -d` folder.
+
 ## [0.18.6] - 2026-12-30
 
 ### Fixed

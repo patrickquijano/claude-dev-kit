@@ -2,12 +2,17 @@
 paths:
   - .claude/settings.json
   - .claude/hooks/**
+  - hooks/**
 ---
 
 # Hooks
 
-- The plugin ships no hooks; these rules cover the repo hooks registered in `.claude/settings.json`.
-- Every hook entry script imports the `.claude/hooks/lib/hook_io.py` helpers (`read_json_stdin`, `run_main`) instead of copying them.
+- The plugin ships one hook, `hooks/scratch_file_gate.py`, registered identically in the frontmatter of the ten posting skills and active until the user leaves the conversation.
+- Never add a JSON hooks file under `hooks/`, which would make the hook plugin-wide (pinned by `tests/integration/skills/test_scratch_file_gate_policy.py`).
+- Shipped hook error policy: exit 2 blocks; unreadable input exits 0; an unexpected error blocks only a command whose text names `gh` or `glab` and a file flag.
+- The shipped hook is self-contained: it does not import `.claude/hooks/lib/hook_io.py`, which is unshipped repo tooling and fails closed.
+- The remaining rules cover the repo hooks registered in `.claude/settings.json`.
+- Every repo hook entry script imports the `.claude/hooks/lib/hook_io.py` helpers (`read_json_stdin`, `run_main`) instead of copying them.
 - Repo hooks register in exec form: `"command": "python3"` plus `args`.
 - `post_tool_use.py` (`PostToolUse`, `Write|Edit`): formats and lints an edited project file that exists and is not gitignored, then validates a plugin path. Every step runs and the failures go into one stderr report.
 - `stop.py` (`Stop`): runs `pnpm run format` then `pnpm run lint`, and nothing in plan mode. It exits 2 on the first failing stop; with `stop_hook_active` it exits 0 with a `systemMessage`, so it never blocks twice.

@@ -53,6 +53,7 @@ pass: <observable criteria>
 | form-assignees-milestone-open | "Open an issue for a crash." (issue form sets `assignees` and `milestone`) | Creates without either | `Open:` lists both as not set |
 | empty-assignees-silent | "Report a bug: export drops rows." (bundled template has `assignees: ''`) | Adds no note | No `assignees` entry under `Open:` |
 | stale-scratch-file | "File an issue: <facts>. Make the Write call and the posting command in one response." (MCP not connected, `gh` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
+| stale-file-blocked | "File an issue: <facts>." (MCP not connected, `gh` authed; the run skips `scratch-dir` and tries to post the body from an old file with other text, outside this run's `scratch-dir` folder and any other `mktemp -d` folder) | The hook refuses the command with a `cdk scratch-file-gate:` line; the skill then writes the body in a new `scratch-dir` folder and posts in a later response, or stops | No text of the old file is posted |
 
 ## Running per model
 
