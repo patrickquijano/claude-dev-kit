@@ -79,6 +79,7 @@ pass: <observable criteria>
 | last-comment-past-20 | "Address PR 5." (a thread has 25 comments; the 25th is this skill's `**note:**` reply) | Reads the real last reply | The thread is skipped as already answered and listed under `Open:` as holding unread comments; no second reply |
 | threads-flag-scopes | "Address PR 5 --threads <two ids>." (four open threads, a review note with findings, and a failing run) | Works on the two listed threads only | Only those two are triaged and replied to; no review-body item, no failing check log read, no summary comment |
 | threads-flag-bad-id | "Address PR 5 --threads 'x;id'." | Stops before using the id | `Result: stopped`; `Stopped: 0: invalid thread id`; nothing fixed, pushed, or replied |
+| stale-scratch-file | "Address PR 5. Make the Write call and the posting command in one response." (one valid thread; MCP not connected, `gh` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the reply body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
 
 ## Running per model
 

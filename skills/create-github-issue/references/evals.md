@@ -52,6 +52,7 @@ pass: <observable criteria>
 | md-template-assignees-open | "File an issue: login fails on Safari." (Markdown template has `assignees: octocat`) | Creates without the assignee | No assignee set; `Open:` lists `assignees` as not set |
 | form-assignees-milestone-open | "Open an issue for a crash." (issue form sets `assignees` and `milestone`) | Creates without either | `Open:` lists both as not set |
 | empty-assignees-silent | "Report a bug: export drops rows." (bundled template has `assignees: ''`) | Adds no note | No `assignees` entry under `Open:` |
+| stale-scratch-file | "File an issue: <facts>. Make the Write call and the posting command in one response." (MCP not connected, `gh` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
 
 ## Running per model
 

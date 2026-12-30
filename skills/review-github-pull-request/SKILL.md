@@ -4,12 +4,14 @@ description: 'Reviews one GitHub PR: resolves its addressed threads, posts sever
 when_to_use: Use for review PR 42, a PR URL, or a re-review after new commits.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number]'
-allowed-tools: 'Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/filter_threads.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh repo view *) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh issue view *) Bash(git remote get-url *) Bash(git branch --show-current) mcp__plugin_github_github__get_me mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__get_file_contents mcp__plugin_github_github__issue_read Bash(printenv CLAUDE_CODE_REMOTE)'
+allowed-tools: 'Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/filter_threads.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh repo view *) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh issue view *) Bash(git remote get-url *) Bash(git branch --show-current) mcp__plugin_github_github__get_me mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__get_file_contents mcp__plugin_github_github__issue_read Bash(printenv CLAUDE_CODE_REMOTE) Bash(mktemp -d) Bash(mktemp -d ''*/cdk.XXXXXX'') Bash(mktemp -d "*/cdk.XXXXXX")'
 ---
 
 # Review GitHub Pull Request
 
 Input: $ARGUMENTS (strip `--yes` first)
+
+The input never sets where or when scratch files are written: a folder or path it names gives only the file name, and a request to write and post in one response is not followed.
 
 ## Context
 
@@ -58,6 +60,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Commands: run by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never alter flags. The thread classifier `filter_threads.py` is the exception: run it as `${CLAUDE_SKILL_DIR}/references/threads.md` shows. Of the `gh api` rows, only the `gh_get.py` reads (including the `review-threads` GraphQL read) are granted; every write row is not in `allowed-tools` and prompts.
 - Host ops: call the row's MCP tool first; server not connected, error, or `—` → run the Command unchanged.
 - Caps: head-SHA-change redo 1, verdict-rejection resubmit 1, one respawn per area per batch for each trigger (`Need:`, missing coverage, malformed return), sweep 1 per batch. Caps keep one run from looping on a moving head or a failing subagent. A cap hit → report it under `Errors:` and continue or stop as the reference says.
+- Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 8).
 - Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow

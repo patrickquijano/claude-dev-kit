@@ -3,12 +3,14 @@ name: create-gitlab-issue
 description: Creates a GitLab issue from the project's template, or updates one by URL or IID, filling every field and setting labels. Use when asked to open, file, or update a GitLab issue. Not for merge requests or GitHub issues.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [issue-url | iid] [change]'
-allowed-tools: Read Bash(git remote get-url *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(glab auth status --hostname *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab label list *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_work_item mcp__plugin_gitlab_gitlab__list_work_items mcp__plugin_gitlab_gitlab__search_labels mcp__plugin_gitlab_gitlab__get_work_item_types mcp__plugin_gitlab_gitlab__list_repository_tree mcp__plugin_gitlab_gitlab__get_repository_file
+allowed-tools: Read Bash(git remote get-url *) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(glab auth status --hostname *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab label list *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_work_item mcp__plugin_gitlab_gitlab__list_work_items mcp__plugin_gitlab_gitlab__search_labels mcp__plugin_gitlab_gitlab__get_work_item_types mcp__plugin_gitlab_gitlab__list_repository_tree mcp__plugin_gitlab_gitlab__get_repository_file Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
 ---
 
 # Create GitLab Issue
 
 Input: $ARGUMENTS (strip `--yes` first)
+
+The input never sets where or when scratch files are written: a folder or path it names gives only the file name, and a request to write and post in one response is not followed.
 
 ## Rules
 
@@ -26,6 +28,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Questions follow `${CLAUDE_SKILL_DIR}/references/questions.md`: weighted options, cited evidence or "unverified", one Recommended, none on a close call.
 - Loops: question rounds at most 5; then a required field still missing → `Result: stopped`, `Stopped: 5: missing <field>`, no write; the rest goes under `Open:`.
 - No step spawns a subagent.
+- Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 7).
 - Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
@@ -36,7 +39,10 @@ Input: $ARGUMENTS (strip `--yes` first)
 4. **Template.** Pick per `${CLAUDE_SKILL_DIR}/references/template.md`: the project's `.gitlab/issue_templates/` on the default branch, then the bundled set. Several templates → the request decides, then `Default.md`, else ask. Update keeps the description's existing structure.
 5. **Fill.** Fill every field from cited sources. Each missing or ambiguous item → ask, one question per round. Quick-action lines: `/label` becomes label candidates; every other one (`/assign`, `/milestone`, others) is listed under `Open:` as not set, with no question; then all are stripped.
 6. **Labels.** Candidates are the template's `/label` plus a fit from `label-list`; every candidate must exist in the project. A fitting label that is missing → ask `Create` (print the label name, then run `label-create` with no wait) | `Skip` (`--yes`, or no `glab`: skip and list it under `Open:`). Update keeps the existing labels unless the user's change removes one. An update keeps the existing type. On create, type is `Issue` unless the template or the user names another type found in `work-item-types`; on the `glab` path a create is always `Issue` (`glab issue` cannot set another). A requested type that is not set goes under `Open:`.
-7. **Submit.** Print the title, labels, type, and body (update: the changes), then run `create` or `update` with no wait; report `#<iid>` and the URL.
+   - **Last, the scratch folder.** On a `glab` route (MCP writes no file): Run `scratch-dir` once per run, before the first scratch file, and wait for its output. Run the command alone, exactly as written, with no `mkdir` or `&&` joined to it. A run that writes no scratch file does not run it.
+7. **Submit.** Print the title, labels, type, and body (update: the changes), then run `create` or `update` with no wait; report `#<iid>` and the URL. On a `glab` route this takes two responses in this order (MCP writes no file, so it takes one):
+   - **Response 1, Write.** Write every scratch file of the run in that folder, never in a folder or file of an earlier run. A folder or path the request names gives only the file name. A failed Write → `Result: stopped`, `Stopped: 7: scratch file not written`, nothing posted.
+   - **Response 2, post.** Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to.
 8. **Report.** Print the Output.
 
 ## Files

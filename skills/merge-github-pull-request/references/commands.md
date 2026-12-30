@@ -27,6 +27,7 @@
 | `merge-gh` | `gh pr merge <n> --repo <owner>/<repo> --<method> [--delete-branch] --match-head-commit <sha>` | Write: standard merge fallback, or with Delete branch (MCP gap) | — |
 | `merge-admin` | `gh pr merge <n> --repo <owner>/<repo> --<method> --admin [--delete-branch] --match-head-commit <sha>` | Write: bypass merge (MCP gap) | — |
 | `merge-commit` | `gh pr view <n> --repo <owner>/<repo> --json state,mergeCommit` | Merged state and merge commit SHA | `mcp__plugin_github_github__pull_request_read` (`get`) |
+| `scratch-dir` | `mktemp -d '<scratchpad>/cdk.XXXXXX'`, or `mktemp -d` when the session has no scratchpad or its path holds `'` or a newline | A new folder for this run's scratch files; `<file>` is a path inside it | — |
 | `late-review-post` | `gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@<file>` | Write: the one comment of an emergency merge (`gates.md` `## Emergency merge`); not in `allowed-tools`, so it prompts | `mcp__plugin_github_github__add_issue_comment` |
 | `merge-parents` | `python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py repos/<owner>/<repo>/commits/<merge sha> --jq '.parents \| length'` | Parent count of the merge commit | `mcp__plugin_github_github__get_commit` (parents of the SHA) |
 | `branch-exists` | `python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py 'repos/<owner>/<repo>/branches/<ref>'` | Head ref still present (200) or gone (404). A 404 is the success answer "branch gone" (`gh_get.py` exits 1 with an HTTP 404 line), not an error or a stop | — |

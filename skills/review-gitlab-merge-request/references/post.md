@@ -4,7 +4,7 @@ Steps 8–10 of `SKILL.md`. Nothing is asked here; every write runs without wait
 
 ## Contents
 
-- Summary · Head check · Threads · Summary note · State · Release nits · Errors · Report
+- Summary · Head check · Threads · Summary comment · State · Release nits · Errors · Report
 
 ## Summary
 
@@ -20,16 +20,21 @@ A late review writes no approval and removes none (`resolve.md` `## Late review`
 
 Right after the head check and revoke: `thread-resolve` for each own gating discussion judged Fixed or Obsolete, with no reply. Open and unjudged discussions get nothing added; disputed discussions are listed under `Open:` and never resolved. A failing resolve → `Result: stopped`, `Stopped: 8: cannot resolve discussion <id>` with the exact error; never post a replacement note. Re-run `review-threads` once; each resolved discussion must show `resolved` true, else stop the same way.
 
-## Summary note
+## Summary comment
 
-Write `<Scratch>/summary.md` with the verdict line, the `Coverage:`, `Size:`, and `Owners:` lines, counts per severity, the unresolved own gating and question discussions with URLs, the `nit` items with `path:line`, summary-level findings (requirements and design first), the re-review `Dropped:` items, `Skipped:` and `Unverified:` items, a `Last reviewed SHA: <full head SHA>` line, and the marker. With partial coverage (a `Skipped` file, incomplete area or sweep, or coverage gap), do not advance `Last reviewed SHA:`: keep the previous line, or leave the line out when there is none, so a later run reviews what was missed. No attribution, and no line starting with `/`. When the verdict is `REQUEST_CHANGES`, it states that changes are requested through the unresolved discussions, because GitLab has no request-changes review.
+Post the summary in two responses, in this order:
+
+- **Response 1, Write.** Write `<Scratch>/summary.md`, in the run's `scratch-dir` folder, with the content below. A failed Write → `Result: stopped`, `Stopped: 8: scratch file not written`, nothing further posted.
+- **Response 2, post.** Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to.
+
+The content is the verdict line, the `Coverage:`, `Size:`, and `Owners:` lines, counts per severity, the unresolved own gating and question discussions with URLs, the `nit` items with `path:line`, summary-level findings (requirements and design first), the re-review `Dropped:` items, `Skipped:` and `Unverified:` items, a `Last reviewed SHA: <full head SHA>` line, and the marker. With partial coverage (a `Skipped` file, incomplete area or sweep, or coverage gap), do not advance `Last reviewed SHA:`: keep the previous line, or leave the line out when there is none, so a later run reviews what was missed. No attribution, and no line starting with `/`. When the verdict is `REQUEST_CHANGES`, it states that changes are requested through the unresolved discussions, because GitLab has no request-changes review.
 
 - First review: `summary-post` once, after the new discussions are posted (see below).
 - Re-review: `summary-update` on the own summary note's id (counts, verdict, last reviewed SHA). Never `summary-post`. No `glab`, or an update that fails → `Result: stopped`, `Stopped: 8: cannot edit summary` with the exact error; post nothing further.
 
 ## State
 
-The state is the discussions plus the approval:
+The state is the discussions plus the approval. Every body or input file here is a scratch file: Write it in the `scratch-dir` folder, then send the command that reads it in a later response, after the Write succeeded (`## Summary comment`).
 
 1. New discussions: `review-post` (glab fallback: `inline-comment` per comment) for the `critical`, `major`, `minor`, and `question` findings plus at most 5 inline non-blocking `nit` findings; MCP posts at most 20 per call, so split them. Every other finding goes in the summary. A re-review posts only new `critical`, `major`, and `minor` discussions; `APPROVE` carries no gating findings, only the non-blocking `nit` discussions of a first review.
 2. Post or edit the summary (above), then run `head-sha` once more; a head that differs from the posted SHA is reported under `Errors:`.

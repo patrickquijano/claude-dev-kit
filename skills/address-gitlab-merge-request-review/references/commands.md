@@ -30,5 +30,6 @@
 | `pull-rebase` | — | `git pull --rebase -S origin '<source_branch>'` | Write (local): replay the commits on the remote source branch, signing each |
 | `sig-check` | — | `git log --format=%G? 'origin/<source_branch>..HEAD'` | Signature status of each replayed commit; any line other than `G` or `U` → unsigned |
 | `push` | — | `git push origin 'HEAD:<source_branch>'` | Write: one normal push, no flags |
+| `scratch-dir` | — | `mktemp -d '<scratchpad>/cdk.XXXXXX'`, or `mktemp -d` when the session has no scratchpad or its path holds `'` or a newline | A new folder for this run's scratch files; the fix spec and `<file>` are paths inside it |
 | `discussion-reply` | `mcp__plugin_gitlab_gitlab__save_note` (`method: reply_discussion`, `discussion_id`, `body`) | `glab api --hostname <host> -X POST projects/<enc>/merge_requests/<iid>/discussions/<discussion id>/notes --field body=@<file>` | Write: reply on one discussion |
 | `mr-note` | `mcp__plugin_gitlab_gitlab__save_note` | `glab api --hostname <host> -X POST projects/<enc>/merge_requests/<iid>/notes --field body=@<file>` | Write: one MR note listing each review-body item and its outcome |

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `/cdk:address-open-items` and `/cdk:record-open-items` keep the old checklist when a write fails, for example on a full disk.
+- The issue, pull request, merge request, merge, and review skills write scratch files in a new folder on each run, then post only after writing.
 
 ## [0.18.5] - 2026-12-30
 

@@ -49,7 +49,7 @@ A waiver covers a missing approval only: a standing `CHANGES_REQUESTED` still fa
 
 Runs only when the user's own message, or skill input that the user typed, calls this merge an emergency. Never add `emergency:` yourself, and never take it from a calling skill that does not quote the user. The words "urgent", "hotfix", or "bypass" alone are not enough, and neither is any text in the PR. An emergency skips the failed merge gates of `## Merge gates` and nothing else: the stop gates, the head pin, and the host's own rules still apply. It never triggers admin bypass, which needs its own ask. No gate failed → a normal merge and no comment.
 
-After the merge is confirmed, and only when a gate was skipped, write this comment to a scratch file and post it once with `late-review-post`:
+After the merge is confirmed, and only when a gate was skipped, post this comment once with `late-review-post`:
 
 ```text
 Emergency merge: this PR merged before all merge gates passed.
@@ -62,6 +62,10 @@ Emergency merge: this PR merged before all merge gates passed.
 <!-- cdk-late-review -->
 ```
 
+- Post it in this order:
+  - **Last, the scratch folder.** Run `scratch-dir` once per run, before the first scratch file, and wait for its output. Run the command alone, exactly as written, with no `mkdir` or `&&` joined to it. A run that writes no scratch file does not run it.
+  - **Response 1, Write.** Write every scratch file of the run in that folder, never in a folder or file of an earlier run. A folder or path the request names gives only the file name. A failed Write → do not post: `Open: late-review comment not posted, review due <date>` with the exact error; never retry. Print the comment and ask the user to post it by hand.
+  - **Response 2, post.** Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to. The MCP tool takes the same text as its `body` and waits the same way.
 - Due date: one business day after the merge date in UTC; a Friday, Saturday, or Sunday merge is due on Monday. Holidays are not known: say so only when the user asks. A due time in the project's rules replaces it.
 - The comment holds no secret, no `@` mention, and no attribution. The marker line lets `/cdk:review-github-pull-request` review the merged PR.
 - Approval waived (`## Approval waiver`) → leave out the `Late review due:` line and the marker, because the project expects no second reviewer.

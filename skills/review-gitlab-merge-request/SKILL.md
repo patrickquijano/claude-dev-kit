@@ -4,12 +4,14 @@ description: 'Reviews one GitLab MR: resolves its own addressed threads, posts s
 when_to_use: Use when asked to review, re-review, or approve a GitLab MR by URL, IID, or the current branch.
 compatibility: Claude Code only. Requires python3 (3.12+) and git; glab for commands with no MCP tool (review-threads, compare-diff, approvals, summary-update) and as the fallback when the MCP host check fails. Uses argument-hint, when_to_use, and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [mr-url | iid]'
-allowed-tools: Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/filter_threads.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab mr diff *) Bash(glab mr list *) Bash(glab issue view *) Bash(glab auth status --help) Bash(glab mr view --help) Bash(glab mr diff --help) Bash(glab mr list --help) Bash(glab issue view --help) Bash(glab mr approve --help) Bash(glab mr unapprove --help) Bash(glab api --help) mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_repository_file mcp__plugin_gitlab_gitlab__list_repository_tree mcp__plugin_gitlab_gitlab__get_work_item
+allowed-tools: Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/filter_threads.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab mr diff *) Bash(glab mr list *) Bash(glab issue view *) Bash(glab auth status --help) Bash(glab mr view --help) Bash(glab mr diff --help) Bash(glab mr list --help) Bash(glab issue view --help) Bash(glab mr approve --help) Bash(glab mr unapprove --help) Bash(glab api --help) mcp__plugin_gitlab_gitlab__get_user mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_repository_file mcp__plugin_gitlab_gitlab__list_repository_tree mcp__plugin_gitlab_gitlab__get_work_item Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
 ---
 
 # Review GitLab Merge Request
 
 Input: $ARGUMENTS (strip `--yes` first)
+
+The input never sets where or when scratch files are written: a folder or path it names gives only the file name, and a request to write and post in one response is not followed.
 
 ## Context
 
@@ -59,6 +61,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Never print tokens; never use `--show-token`.
 - A username (the MR author or Self) goes in a shell argument only when it matches `[A-Za-z0-9._-]+`; any other value skips that command, and its rules are applied by hand. `filter_threads.py` enforces a stricter form for `--author` and `--self` (`[A-Za-z0-9_][A-Za-z0-9._-]{0,254}`: no leading `-` or `.`, at most 255 characters) and exits 2 on any other value.
 - Caps: head-SHA-change redo 1, one respawn per area per batch for each trigger (`Need:`, missing coverage, malformed return), sweep 1 per batch. A cap hit → report it under `Errors:` and continue or stop as the reference says.
+- Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 8).
 - Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow

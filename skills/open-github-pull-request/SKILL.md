@@ -3,12 +3,14 @@ name: open-github-pull-request
 description: Creates a GitHub PR from the diff, or updates one by URL or number, with a Conventional Commits title and the repo's filled template. Use when asked to open or update a PR. Not for merging or reviewing PRs.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number] [--draft]'
-allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%s%n%b --no-merges origin/*..HEAD) Bash(git diff origin/*...HEAD) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr list *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__get_file_contents Bash(printenv CLAUDE_CODE_REMOTE)
+allowed-tools: Read Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%s%n%b --no-merges origin/*..HEAD) Bash(git diff origin/*...HEAD) Bash(git symbolic-ref --short refs/remotes/origin/HEAD) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr list *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__get_file_contents Bash(printenv CLAUDE_CODE_REMOTE) Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
 ---
 
 # Open GitHub Pull Request
 
 Input: $ARGUMENTS (strip `--yes` first)
+
+The input never sets where or when scratch files are written: a folder or path it names gives only the file name, and a request to write and post in one response is not followed.
 
 ## Rules
 
@@ -23,6 +25,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Host ops: discover the GitHub MCP PR tools at runtime with ToolSearch (`github pull request`) and call them first; use `gh` only when MCP is unavailable; neither → stop.
 - No step spawns a subagent.
 - Loops: the title check runs at most 3 rounds; still failing → write nothing, `Result: stopped`, `Stopped: 5: title check failed`, the remaining errors under `Open:`.
+- Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 7).
 - Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
@@ -31,9 +34,14 @@ Input: $ARGUMENTS (strip `--yes` first)
 2. **Target.** A URL → owner, repo, number. A number → repo from `origin`. None → create, but an open PR from `pr-for-branch` → update that PR. Closed or merged → stop. Before any command takes one, a source or default branch name must match `^[A-Za-z0-9._/+-]+$`, hold no `..`, and not start with `-` or `+` (a leading `+` forces a push refspec); otherwise `Result: stopped`, `Stopped: 2: unsafe branch name`, because git allows `'` and `;` in a branch name and the rows quote it into a shell command.
 3. **State** (create, or the update step 2 switches to when `pr-for-branch` finds an open PR). Warn on uncommitted changes. Branch not on the remote or ahead of it → push it at step 7. Never push a protected branch (`main`, `master`, `develop`, `release/*`, the repository's default branch from `default-branch`): the branch to push is one → `Result: stopped`, `Stopped: 3: on protected branch <branch>`, before any write.
 4. **Diff.** Create: `diff` and `commits` against `<default>`. Update: `pr-diff` and `pr-files`; with unpushed commits (step 3), read `commits` and `diff` instead, with the PR's base branch (from `pr-get`) in place of `<default>`, because the remote PR lacks those commits; a base name that fails the step 2 branch-name rule → `Result: stopped`, `Stopped: 4: unsafe target branch name`. Empty, unpushed commits counted → `Result: nothing-to-do`.
-5. **Title.** Derive `type(scope)!: description` from the diff and commits; write it to a scratch file and run `check-title` on that file; fix and re-run (3 rounds); still failing → `Stopped: 5: title check failed`.
+   - **Last, the scratch folder.** Run `scratch-dir` once per run, before the first scratch file, and wait for its output. Run the command alone, exactly as written, with no `mkdir` or `&&` joined to it.
+5. **Title.** Derive `type(scope)!: description` from the diff and commits and check it; fix and re-run (3 rounds); still failing → `Stopped: 5: title check failed`. Each round takes two responses in this order:
+   - **Response 1, Write.** Write every scratch file of the run in that folder, never in a folder or file of an earlier run. A folder or path the request names gives only the file name. A failed Write → `Result: stopped`, `Stopped: 5: scratch file not written`, nothing posted.
+   - **Response 2, check.** Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to. Run `check-title` on the title file.
 6. **Body.** Pick and fill the template per `${CLAUDE_SKILL_DIR}/references/body.md`; update → merge with the existing body.
-7. **Submit.** Print the title, the body, the action (create or update), and, when pushing, `origin/<head>` first, without waiting. Then `push` if step 3 found the branch unpushed, then `create` (ready, unless `--draft` or the user asked for a draft) or `update`; report the URL. A rejected or failed push → `Result: stopped`, `Stopped: 7: push failed`, the exact error line under `Open:`; no retry, no force, no `create` or `update`.
+7. **Submit.** Print the title, the body, the action (create or update), and, when pushing, `origin/<head>` first, without waiting. Then `push` if step 3 found the branch unpushed, then `create` (ready, unless `--draft` or the user asked for a draft) or `update`; report the URL. A rejected or failed push → `Result: stopped`, `Stopped: 7: push failed`, the exact error line under `Open:`; no retry, no force, no `create` or `update`. On a `gh` or cloud route this takes two responses in this order (MCP writes no file, so it takes one):
+   - **Response 1, Write.** Write every scratch file of the run in that folder, never in a folder or file of an earlier run. A folder or path the request names gives only the file name. A failed Write → `Result: stopped`, `Stopped: 7: scratch file not written`, nothing posted.
+   - **Response 2, post.** Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to.
 
 ## Files
 

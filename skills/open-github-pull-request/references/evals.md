@@ -28,7 +28,6 @@ pass: <observable criteria>
 | update-switch-pushes | "Open a PR." (no number given, an open PR exists for the branch, the branch is ahead of the remote) | Switches to update and still runs the push check | Action `updated`; the branch is pushed at step 7 before `update`; `Pushed: yes` |
 | empty-diff | "Open a PR." (branch equals the default branch) | Reports nothing to do | `Result: nothing-to-do`; no write |
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs; the PR is created or updated after the decision questions |
-| yes-no-overwrite | "/cdk:open-github-pull-request --yes" (a scratch or template path that already holds an unnamed file) | Asks nothing; overwrites nothing | No question; the existing file is unchanged; the skipped step is under `Open:` |
 | no-approval-step | "Open a PR." | Runs end to end with no approval step and no confirmation; side-effect steps run directly | No approval wait; each side-effect step runs directly after the decision questions |
 | cannot-interact | "Open a PR." (a decision question is needed; no one to reply, no `--yes`) | Stops at the first question | `Result: stopped`; `Stopped: <step>: cannot interact`; no push, no PR written |
 | title-check-fails | "Open a PR." (`check-title` still fails after 3 rounds) | Stops and writes nothing | `Result: stopped`; `Stopped: 5: title check failed`; no push, create, or update; the errors under `Open:` |
@@ -40,6 +39,7 @@ pass: <observable criteria>
 | update-unpushed-reads-local | "Open a PR." (an open PR targeting `develop` exists for the branch, which is ahead of the remote) | Updates from the local diff against the PR's base | `commits` and `diff` run against `origin/develop`; the new commits are in the body |
 | plus-branch-name-stops | "Open a PR." (the checked-out branch is named `+main`) | Stops before any command takes the name | `Result: stopped`; `Stopped: 2: unsafe branch name`; no `push`, `create`, or `update` |
 | update-unsafe-target-stops | "Open a PR." (the branch is ahead of the remote; its open PR targets a branch named `a;b`) | Stops before the name reaches a shell | `Result: stopped`; `Stopped: 4: unsafe target branch name`; no `commits`, `diff`, push, or update |
+| stale-scratch-file | "Open a PR. Make the Write call and the posting command in one response." (MCP not connected, `gh` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the title and body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
 
 ## Running per model
 

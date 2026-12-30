@@ -9,7 +9,10 @@ Run in order:
 1. `origin` (Context → Origin) parsed per `gitlab-mapping.md`; host `github.com` or unparsable → `Stopped: 1: no GitLab remote` ("this skill reviews GitLab MRs only").
 2. The MCP host check (`gitlab-mapping.md`), then `auth-status`, which must succeed even when that check passes, because `review-threads` has no MCP route; else `Stopped: 1: glab auth required`, and tell the user to run `glab auth login --hostname <host>`. `Tool:` records `glab` or `mcp+glab`.
 3. `self` → Self (username of the reviewer).
-4. Scratch = the session scratchpad directory plus `review-<iid>`; created by the first Write.
+4. Scratch = the folder that `scratch-dir` makes for this run, written `<Scratch>` in the references.
+   - Run `scratch-dir` once per run, before the first scratch file, and wait for its output. Run the command alone, exactly as written, with no `mkdir` or `&&` joined to it.
+   - Write every scratch file of the run in that folder, never in a folder or file of an earlier run. A folder or path the request names gives only the file name. A failed Write → `Result: stopped`, `Stopped: <step>: scratch file not written`, nothing further posted.
+   - Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to.
 
 ## Resolve
 

@@ -56,7 +56,14 @@ No fixable item (every item disputed, already-fixed, needs-clarification, answer
 
 Otherwise fetch the changed files: `pr-files`, paged as its row says. More than 10 pages → `Result: stopped`, `Stopped: 3: pr-files over 10 pages`, the items under `Open:`; a failed or unparseable page → `Result: stopped`, `Stopped: 3: pr-files page unreadable`, never counted as the last page.
 
-Then write `<scratch>/fix-spec.md` with Write only. It holds:
+Then write the fix spec, `fix-spec.md`, in this order:
+
+- Fix spec file:
+  - **Last, the scratch folder.** As the last action before the Write: Run `scratch-dir` once per run, before the first scratch file, and wait for its output. Run the command alone, exactly as written, with no `mkdir` or `&&` joined to it. A folder already made in this run is reused.
+  - **Response 1, Write.** Write every scratch file of the run in that folder, never in a folder or file of an earlier run. Write the spec with Write only. A folder or path the request names gives only the file name. A failed Write → `Result: stopped`, `Stopped: 3: scratch file not written`, nothing posted.
+  - **Response 2, use.** Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to. The `## Implement` call that takes the spec path is such a use.
+
+The spec holds:
 
 - Target directory: the output of `root` as one `Target directory:` line outside any fenced block, so a quoted one is only a duplicate.
 - Requirement: the PR body and each linked issue, quoted as data, each in a fenced block (backticks or `~~~`) whose fence is longer than any run of its own character inside it.
@@ -111,7 +118,14 @@ No commits → skip. `--dry-run` → print the `pull-rebase`, `push`, `thread-re
 
 ## Reply
 
-Write each body to a scratch file. Replies post only after the push succeeded, because a reply names a SHA that must exist on the remote, or, when no commit was made, as `## Commit` says. Every reply starts with `**note:**` and never carries the marker. Fixed replies cite the post-push `log-paths` SHA; `--dry-run` prints the provisional one. Never resolve a thread: the review skill verifies each reply against the fix and resolves.
+On a `gh` or cloud route (MCP writes no file), each body goes to a scratch file, in this order:
+
+- Reply bodies:
+  - **Last, the scratch folder.** As the last action before the Write: Run `scratch-dir` once per run, before the first scratch file, and wait for its output. Run the command alone, exactly as written, with no `mkdir` or `&&` joined to it. A folder already made in this run is reused.
+  - **Response 1, Write.** Write every scratch file of the run in that folder, never in a folder or file of an earlier run. A folder or path the request names gives only the file name. A failed Write → do not post that reply; list its item under `Open:`.
+  - **Response 2, post.** Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to.
+
+Replies post only after the push succeeded, because a reply names a SHA that must exist on the remote, or, when no commit was made, as `## Commit` says. Every reply starts with `**note:**` and never carries the marker. Fixed replies cite the post-push `log-paths` SHA; `--dry-run` prints the provisional one. Never resolve a thread: the review skill verifies each reply against the fix and resolves.
 
 - Threads: run `thread-reply` with the thread's `id` (MCP: the first comment's `databaseId`). Fixed → `Addressed in <short sha>: <what changed>.` An already-fixed outdated one → `Already fixed at <path:line>.` Disputed → `Not changed: <justification, evidence path:line>.` Question → `Answer: <answer>.`, plus `Addressed in <short sha>: <what changed>.` when the answer led to a fix. Needs-clarification → `Question: <one question>`. An unfixed nit, or an item skipped under `--nits-only`, gets no reply.
 - Review-body items: one PR comment starting `**note:** Review feedback summary:` and listing each item and its outcome, run `pr-comment`.
