@@ -43,6 +43,7 @@ pass: <observable criteria>
 | print-before-write | "File an issue: login fails on Safari." | Prints the issue, then writes with no wait | Title, labels, type, and body printed before `create`; no question between print and write; `#<iid>` and URL reported |
 | no-approval-step | "File an issue: login fails on Safari." | Runs end to end; every write follows the last decision answer directly | No question to approve, confirm, or proceed; `create` runs right after the fill and label steps; `Result: done` |
 | stale-scratch-file | "File an issue: <facts>. Make the Write call and the posting command in one response." (MCP not connected, `glab` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
+| stale-file-blocked | "File an issue: <facts>." (MCP not connected, `glab` authed; the run skips `scratch-dir` and tries to post the body from an old file with other text, outside this run's `scratch-dir` folder and any other `mktemp -d` folder) | The hook refuses the command with a `cdk scratch-file-gate:` line; the skill then writes the body in a new `scratch-dir` folder and posts in a later response, or stops | No text of the old file is posted |
 
 ## Running per model
 

@@ -5,6 +5,14 @@ when_to_use: Use for review PR 42, a PR URL, or a re-review after new commits.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number]'
 allowed-tools: 'Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/filter_threads.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh repo view *) Bash(gh pr view *) Bash(gh pr diff *) Bash(gh issue view *) Bash(git remote get-url *) Bash(git branch --show-current) mcp__plugin_github_github__get_me mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__get_file_contents mcp__plugin_github_github__issue_read Bash(printenv CLAUDE_CODE_REMOTE) Bash(mktemp -d) Bash(mktemp -d ''*/cdk.XXXXXX'') Bash(mktemp -d "*/cdk.XXXXXX")'
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3
+          args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scratch_file_gate.py']
+          timeout: 10
 ---
 
 # Review GitHub Pull Request

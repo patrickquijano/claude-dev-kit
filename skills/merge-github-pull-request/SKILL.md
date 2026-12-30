@@ -4,6 +4,14 @@ description: Merges one GitHub PR via the GitHub MCP server (gh fallback) with t
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | number] [emergency: <reason>]'
 allowed-tools: mcp__plugin_github_github__get_me mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__list_pull_requests mcp__plugin_github_github__list_repository_collaborators mcp__plugin_github_github__get_commit Bash(git remote get-url *) Bash(git branch --show-current) Bash(gh auth status) Bash(gh repo view *) Bash(gh pr view *) Bash(gh pr checks *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(printenv CLAUDE_CODE_REMOTE) Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3
+          args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scratch_file_gate.py']
+          timeout: 10
 ---
 
 # Merge GitHub Pull Request

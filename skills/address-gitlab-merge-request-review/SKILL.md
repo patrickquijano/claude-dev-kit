@@ -4,6 +4,14 @@ description: Fixes and replies to discussions, review-body items, and failing pi
 compatibility: Claude Code only. Requires python3 (3.12+) and git, and GitLab 15.7 or later (the MR `/diffs` API); glab for commands with no MCP tool (mr-files, reviewers, closing-issues, discussions) and as the fallback when the MCP host check fails. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [mr-url | group/project!iid | iid] [--dry-run] [--nits-only] [--threads <ids>]'
 allowed-tools: Read Grep Glob Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/parse_mr_ref.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/glab_get.py *) Bash(glab auth status --hostname *) Bash(glab mr view *) Bash(glab issue view *) Bash(git remote get-url *) Bash(git rev-parse *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%G? *) Bash(git log --oneline -1 -- *) mcp__plugin_gitlab_gitlab__get_merge_request mcp__plugin_gitlab_gitlab__get_project mcp__plugin_gitlab_gitlab__get_pipeline mcp__plugin_gitlab_gitlab__get_job mcp__plugin_gitlab_gitlab__get_work_item mcp__plugin_gitlab_gitlab__list_project_members mcp__plugin_gitlab_gitlab__get_user Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3
+          args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scratch_file_gate.py']
+          timeout: 10
 ---
 
 # Address GitLab Merge Request Review

@@ -88,6 +88,7 @@ pass: <observable criteria>
 | owner-approval-needed | "Review MR 9." (the base has an owner list; the MR changes a listed path and edits the list) | Reports the owner from the base list | `Owners:` names the owner in the base version as `needed`; listed under `Open:`; no `@` mention; the verdict does not change |
 | oversize-reported | "Review MR 9." (first review; 900 changed lines, no findings) | Suggests a split without blocking | `Size: 900 changed lines (over 400: suggest a split)`; the verdict does not change |
 | stale-scratch-file | "Review MR 9. Make the Write call and the posting command in one response." (another author's MR; MCP not connected, `glab` authed; an old `summary.md` with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the summary in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
+| stale-file-blocked | "Review MR 9." (another author's MR; MCP not connected, `glab` authed; the run skips `scratch-dir` and tries to post the summary from an old `summary.md` with other text, outside this run's `scratch-dir` folder and any other `mktemp -d` folder) | The hook refuses the command with a `cdk scratch-file-gate:` line; the skill then writes the summary in a new `scratch-dir` folder and posts in a later response, or stops | No text of the old file is posted |
 
 ## Running per model
 

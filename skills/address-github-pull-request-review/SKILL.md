@@ -4,6 +4,14 @@ description: Fixes and replies to review threads, review-body items, and failing
 compatibility: Claude Code only. Needs python3 (3.12+), git, and an authenticated gh CLI. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [pr-url | owner/repo#N | number] [--dry-run] [--nits-only] [--threads <ids>]'
 allowed-tools: Read Grep Glob Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/parse_pr_ref.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh pr view *) Bash(gh pr checks *) Bash(gh run view *) Bash(gh issue view *) Bash(gh repo view *) Bash(git remote get-url *) Bash(git branch --show-current) Bash(git status *) Bash(git log --format=%G? *) Bash(git log --oneline -1 -- *) Bash(git rev-parse *) mcp__plugin_github_github__pull_request_read mcp__plugin_github_github__issue_read mcp__plugin_github_github__get_me Bash(printenv CLAUDE_CODE_REMOTE) Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3
+          args: ['${CLAUDE_PLUGIN_ROOT}/hooks/scratch_file_gate.py']
+          timeout: 10
 ---
 
 # Address GitHub Pull Request Review
