@@ -7,10 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.6] - 2026-12-30
+
 ### Fixed
 
 - `/cdk:address-open-items` and `/cdk:record-open-items` keep the old checklist when a write fails, for example on a full disk.
-- The issue, pull request, merge request, merge, and review skills write scratch files in a new folder on each run, then post only after writing.
+- The issue, pull request, merge request, merge, and review skills tell Claude to write scratch files in a new folder on each run, and to post only after writing. This makes it less likely that text from an earlier run is posted, but a smaller model can still do it.
 
 ## [0.18.5] - 2026-12-30
 
@@ -1297,7 +1299,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.5...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.6...HEAD
+[0.18.6]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.5...v0.18.6
 [0.18.5]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.4...v0.18.5
 [0.18.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.3...v0.18.4
 [0.18.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.2...v0.18.3
