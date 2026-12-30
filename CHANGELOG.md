@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.5] - 2026-12-30
+
 ### Changed
 
 - `/cdk:record-open-items` saves checklists outside the repository, in the project's `open/` folder in the Claude config directory (`~/.claude/projects/<project>/open/`, or under `CLAUDE_CONFIG_DIR`), and `/cdk:address-open-items` reads them there. All worktrees of a repository share the folder, except the linked worktrees of a submodule or a `--separate-git-dir` repository. `claude purge` deletes it with the project's transcripts.
@@ -1290,7 +1292,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.4...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.5...HEAD
+[0.18.5]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.4...v0.18.5
 [0.18.4]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.3...v0.18.4
 [0.18.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.2...v0.18.3
 [0.18.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.1...v0.18.2
