@@ -15,7 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `/cdk:setup-linters` and `/cdk:setup-formatters` recommend the style or strictness option that scores highest for your repository; their own default wins only a tie, and `--yes` still takes it.
-- `/cdk:setup-linters` and `/cdk:setup-formatters` print one `Plan:` block with versions, files, settings, ignore paths, and sources before they install or write.
 
 ### Fixed
 

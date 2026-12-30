@@ -62,7 +62,7 @@ Location: npm-tool configs and ignore files go in the package dir, all other con
 
 Asked at step 4, before the plan is printed: one question per row that applies, at most 4 per call (more → further calls), each with the `grill.md` score table and neutral descriptions of the same length. No row for a tool → no question.
 
-- Recommended is not fixed here: the option with the highest `grill.md` total is Recommended and comes first in the question; an equal top total goes to the catalog default. Top two ≤5 points apart → still mark the top total, and say "close call".
+- Recommended is not fixed here: the option with the highest `grill.md` total is Recommended and comes first in the question; an equal top total goes to the catalog default or, when the default is not among the tied options, to the earliest of them in the row. Top two ≤5 points apart → still mark the top total, and say "close call".
 - The totals come from the repo facts and the tool's docs. That an option is this skill's default is never a criterion, a score, or a stated reason.
 - `--yes` asks nothing, takes the catalog default (the first option of the row), and lists it under `Choices:` as `default`.
 
@@ -82,7 +82,7 @@ Asked at step 4, before the plan is printed: one question per row that applies, 
 - typescript-eslint counts as its own tool inside `eslint.config.*`: TypeScript added later → asked in the run that installs it, and its block is appended.
 - For a tool set up before this run, a row's key in its config, whatever its value and also when absent, is an answer already given: no difference, no question.
 - A value the alignment rules derive from the formatter is not a choice: skip the row, say so in the plan, and report it as `derived`.
-- An answer that needs no key in a native tool is recorded with the smallest valid file, so the next run sees it: `mypy.ini` with an empty `[mypy]`, `.flake8` with an empty `[flake8]`, `.hadolint.yaml` with `ignored: []`, `.swiftlint.yml` with `strict: false`. This record is the one exception to the no-redundant rule.
+- An answer that needs no key in a native tool is recorded with the smallest valid file, so the next run sees it: `mypy.ini` with an empty `[mypy]`, `.flake8` with an empty `[flake8]`, `.hadolint.yaml` with `ignored: []`, `.swiftlint.yml` with `strict: false`. This record is an exception to the no-redundant rule.
 
 ## YAML alignment
 

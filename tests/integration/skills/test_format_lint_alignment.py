@@ -91,6 +91,28 @@ class TestSetupChoices:
         assert "restates the tool's own default" in rule
         assert "No key left → write no file" in rule
 
+    def test_the_no_redundant_rule_names_both_exceptions(self, skill):
+        # Arrange
+        rule = next(line for line in read(skill, "SKILL.md").splitlines() if line.startswith("- No redundant config:"))
+        # Act
+        references = [read(skill, "references", name) for name in ("configs.md", "ignores.md")]
+        # Assert
+        assert "Two exceptions: ignore paths (next rule), and the smallest valid file that records an answer" in rule
+        assert all("is an exception to the no-redundant" in text for text in references)
+        assert not any("the one exception to the no-redundant" in text for text in references)
+
+    def test_yes_takes_the_catalog_default_for_a_setup_choice(self, skill):
+        # Arrange
+        lines = read(skill, "SKILL.md").splitlines()
+        # Act
+        flags = next(line for line in lines if line.startswith("- Flags:"))
+        no_ask = next(line for line in lines if line.startswith("- No-ask rule:"))
+        # Assert
+        assert "(setup choices: the catalog default, per `configs.md` `## Setup choices`), assumptions" in flags
+        assert no_ask.endswith(
+            "Only `--yes` takes the Recommended option, or for a setup choice the catalog default."
+        )
+
     def test_choices_are_asked_only_for_a_tool_with_no_config(self, skill):
         # Arrange / Act
         rules = section(read(skill, "references", "configs.md"), "Setup choices")
@@ -111,7 +133,8 @@ class TestSetupChoices:
         "rule",
         [
             "the option with the highest `grill.md` total is Recommended and comes first in the question; "
-            "an equal top total goes to the catalog default.",
+            "an equal top total goes to the catalog default or, when the default is not among the tied options, "
+            "to the earliest of them in the row.",
             'Top two ≤5 points apart → still mark the top total, and say "close call".',
             "The totals come from the repo facts and the tool's docs.",
             "That an option is this skill's default is never a criterion, a score, or a stated reason.",

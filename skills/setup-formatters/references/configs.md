@@ -54,7 +54,7 @@ Location: npm-tool configs and ignore files go in the package dir, all other con
 
 One question per row that applies, asked after the tools are chosen and before the plan is printed, at most 4 per call (more → further calls). Each shows the `grill.md` score table first and has neutral descriptions of similar length. A tool with no row → no question.
 
-- Recommended is not fixed here: the option with the highest `grill.md` total is Recommended and comes first in the question; an equal top total goes to the catalog default. Top two ≤5 points apart → still mark the top total, and say "close call".
+- Recommended is not fixed here: the option with the highest `grill.md` total is Recommended and comes first in the question; an equal top total goes to the catalog default or, when the default is not among the tied options, to the earliest of them in the row. Top two ≤5 points apart → still mark the top total, and say "close call".
 - The totals come from the repo facts and the tool's docs. That an option is this skill's default is never a criterion, a score, or a stated reason.
 - `--yes` asks nothing, takes the catalog default (the first option of the row), and lists it under `Choices:` as `default`.
 
@@ -69,7 +69,7 @@ One question per row that applies, asked after the tools are chosen and before t
 - Asked only for a tool with no config on disk; one installed as a project package (npm, Composer, .NET) is asked about only in the run that installs it. So a re-run never asks again.
 - A project package installed earlier with no config is on its defaults by choice: keep it so, and write only the plugins, alignment values, and ignore entries it still needs. PHP-CS-Fixer still gets its Finder-only file.
 - A key a row covers is the user's answer: in a config that exists it is never a difference from the catalog.
-- A native tool leaves no trace in the repo, so an answer that needs no key is recorded in the smallest valid file: `.clang-format` with `BasedOnStyle: LLVM`. This record is the one exception to the no-redundant rule.
+- A native tool leaves no trace in the repo, so an answer that needs no key is recorded in the smallest valid file: `.clang-format` with `BasedOnStyle: LLVM`. This record is an exception to the no-redundant rule.
 - A value the alignment rules derive from a linter is not a choice: skip its row, and say so in the plan and under `Choices:` as `derived`.
 
 ## Overlaps
