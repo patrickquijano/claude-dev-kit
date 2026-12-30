@@ -8,7 +8,7 @@
 | `file-types` | `python3 ${CLAUDE_SKILL_DIR}/scripts/file_types.py --root '<git root>'` | JSON: every tracked or not-ignored file, grouped and counted; escape each embedded `'` as `'\''` |
 | `list-files` | `git ls-files --cached --others --exclude-standard` | Tracked and untracked files when `file-types` fails (fallback) |
 | `ignore-paths` | `python3 ${CLAUDE_SKILL_DIR}/scripts/ignore_paths.py --root '<git root>'` | JSON: the paths of this repo to ignore, each with its evidence and file types; escape each embedded `'` as `'\''` |
-| `plan` | `python3 ${CLAUDE_SKILL_DIR}/scripts/plan.py <<'PLAN'`, then the JSON of `flow.md` `## Plan` on the lines between, then `PLAN` alone on the last line | Prints the plan where the user sees it; exit 2 lists what is missing. JSON escapes line breaks, so no value can end the heredoc |
+| `plan` | `python3 ${CLAUDE_SKILL_DIR}/scripts/plan.py <<'PLAN'`, then the JSON of `flow.md` `## Plan` on the lines between, then `PLAN` alone on the last line | Prints the plan as tool output before the install; exit 2 lists what is missing. JSON escapes line breaks, so no value can end the heredoc |
 | `list-ignored` | `git ls-files --others --ignored --directory --exclude-per-directory=.gitignore` | Git-ignored paths on disk when `ignore-paths` fails (fallback) |
 | `runtime-probe` | `node --version`, `php --version`, `dotnet --version`, `python3 --version`, `go version` | Runtime for engine checks (fallback) |
 | `npm-view` | `npm view <pkg>[@<version>] <fields> --json` | Resolve an npm version (fallback) |

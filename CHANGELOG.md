@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `/cdk:setup-linters` and `/cdk:setup-formatters` print their plan through a script before they install or write, because text between tool calls may not be shown. The plan names the versions, files, file types, settings, ignore paths, and sources.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` also plan a tool for each file type that only their own new files add, such as a `.hadolint.yaml` in a repository with no other YAML file.
+
 ## [0.18.3] - 2026-12-30
 
 ### Added
