@@ -29,6 +29,20 @@ def run(*args, script=SCRIPT):
     )
 
 
+def run_with_full_disk(*args, limit):
+    """Run the script with a file size limit in bytes, so a longer write fails part way like on a full disk."""
+    resource = pytest.importorskip("resource")
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+        preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit)),
+    )
+
+
 def item(title="Retry has no timeout", where=("src/a.py:3",)):
     return {"title": title, "where": list(where), "impact": "requests hang", "fix": "set a timeout"}
 
@@ -380,3 +394,79 @@ class TestMigrateCli:
         # Assert
         assert (res.returncode, json.loads(res.stdout)["code"]) == (1, "unsafe-path")
         assert (outside / "1.md").read_bytes() == self.LEGACY
+
+
+class TestSafeWrite:
+    def two_items(self, project, items_file):
+        out = add(project, items_file(item(), item(title="Second item")))
+        return Path(out["file"]), out["added"][0]["key"]
+
+    def test_a_failed_tick_keeps_the_old_checklist_and_leaves_no_other_file(self, project, items_file):
+        # Arrange
+        path, key = self.two_items(project, items_file)
+        before = path.read_bytes()
+        # Act
+        res = run_with_full_disk("close", str(project), key, limit=len(before) - 20)
+        # Assert
+        assert (res.returncode, res.stdout) == (1, "")
+        assert res.stderr.startswith("open-items: ")
+        assert path.read_bytes() == before
+        assert list(path.parent.iterdir()) == [path]
+
+    def test_a_failed_reopen_keeps_the_old_checklist_and_leaves_no_other_file(self, project, items_file):
+        # Arrange
+        path, key = self.two_items(project, items_file)
+        run("close", str(project), key)
+        before = path.read_bytes()
+        items = items_file(item())
+        # Act
+        res = run_with_full_disk("add", str(project), "--items", items, limit=len(before) - 20)
+        # Assert
+        assert (res.returncode, res.stdout) == (1, "")
+        assert path.read_bytes() == before
+        assert list(path.parent.iterdir()) == [path]
+
+    def test_the_temporary_file_is_complete_beside_the_checklist_and_is_no_checklist(self, tmp_path, monkeypatch):
+        # Arrange
+        path = tmp_path / "20260101000000.md"
+        path.write_text("old", encoding="utf-8")
+        seen = []
+
+        def refuse(source, target):
+            seen.append((Path(source), Path(source).read_text(encoding="utf-8"), Path(target)))
+            raise OSError("no replace")
+
+        monkeypatch.setattr(mod.os, "replace", refuse)
+        # Act
+        with pytest.raises(OSError, match="no replace"):
+            mod._write_file(str(path), "new")
+        # Assert
+        [(temporary, text, target)] = seen
+        assert (temporary.parent, text, target) == (tmp_path, "new", path)
+        assert temporary.suffix != ".md"
+        assert path.read_text(encoding="utf-8") == "old"
+        assert list(tmp_path.iterdir()) == [path]
+
+    @pytest.mark.skipif(os.name == "nt", reason="Windows has no POSIX file modes")
+    def test_a_tick_keeps_the_file_mode(self, project, items_file):
+        # Arrange
+        path, key = self.two_items(project, items_file)
+        path.chmod(0o640)
+        # Act
+        res = run("close", str(project), key)
+        # Assert
+        assert (res.returncode, path.stat().st_mode & 0o777) == (0, 0o640)
+        assert "- [x] **Retry has no timeout.**" in path.read_text(encoding="utf-8")
+
+    def test_a_read_only_checklist_is_still_refused(self, project, items_file):
+        # Arrange
+        path, key = self.two_items(project, items_file)
+        before = path.read_bytes()
+        path.chmod(0o444)
+        if os.access(path, os.W_OK):
+            pytest.skip("this user can write read-only files")
+        # Act
+        res = run("close", str(project), key)
+        # Assert
+        assert (res.returncode, json.loads(res.stdout)["code"]) == (1, "no-access")
+        assert path.read_bytes() == before

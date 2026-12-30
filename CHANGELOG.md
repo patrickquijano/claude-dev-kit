@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `/cdk:address-open-items` and `/cdk:record-open-items` keep the old checklist when a write fails, for example on a full disk.
+
 ## [0.18.5] - 2026-12-30
 
 ### Changed
