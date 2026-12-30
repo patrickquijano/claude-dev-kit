@@ -8,9 +8,9 @@
 
 Identify it for every linter the run chose or kept, before anything is written. Print one line per linter in the plan:
 
-`<tool>: <keys to write, or "tool defaults"> | ignore paths: <paths and the setting that holds them, or "none needed"> | aligned with: <formatter, or "none"> | source: <URL>`
+`<tool>: <keys to write, or "tool defaults"> | ignore paths: <paths and the setting that holds them, or "none needed"> | aligned with: <formatter, or "none"> | source: <URL> (<read | catalog>)`
 
-1. Take the tool's line in `## Config files and defaults`, checked against its page in `## Sources`. No web read is needed.
+1. Take the tool's line in `## Config files and defaults`. For each tool whose config this run writes for the first time, read its page in `## Sources` and check the line against it: the official docs win over the catalog, and the plan names the difference. A page that cannot be read (no web access, a denied prompt) → use the catalog line. The plan line ends `source: <URL> (read)` or `source: <URL> (catalog)`. A run that writes no new config reads nothing.
 2. Replace its choices with the answers of `## Setup choices`.
 3. Apply the formatter's values (`formatter-conflicts.md`, `## YAML alignment`); on a clash the alignment wins over the catalog, and a value the user wrote wins over both.
 4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). A path an install creates is added at the ignore step.
@@ -60,9 +60,13 @@ Location: npm-tool configs and ignore files go in the package dir, all other con
 
 ## Setup choices
 
-Asked at step 4, before the plan is printed: one question per row that applies, at most 4 per call (more → further calls), each with the `grill.md` score table and neutral descriptions of the same length. The first option is Recommended because it is the catalog default. `--yes` takes it. No row for a tool → no question.
+Asked at step 4, before the plan is printed: one question per row that applies, at most 4 per call (more → further calls), each with the `grill.md` score table and neutral descriptions of the same length. No row for a tool → no question.
 
-| Tool | Choice | Options, recommended first | When asked |
+- Recommended is not fixed here: the option with the highest `grill.md` total is Recommended and comes first in the question; an equal top total goes to the catalog default. Top two ≤5 points apart → still mark the top total, and say "close call".
+- The totals come from the repo facts and the tool's docs. That an option is this skill's default is never a criterion, a score, or a stated reason.
+- `--yes` asks nothing, takes the catalog default (the first option of the row), and lists it under `Choices:` as `default`.
+
+| Tool | Choice | Options, default first | When asked |
 | --- | --- | --- | --- |
 | typescript-eslint | Config | `recommended` \| `strict` \| `recommendedTypeChecked` | TypeScript files |
 | markdownlint-cli2 | Rules off | the eight \| MD013 and MD047 only \| none | Markdown files |
@@ -74,7 +78,7 @@ Asked at step 4, before the plan is printed: one question per row that applies, 
 | SQLFluff | Dialect | the one the repo's files or dependencies show, when they show one \| `ansi` \| `Name a dialect` (typed through Other) | SQL files |
 
 - Asked only for a tool with no config on disk, and for a project package (npm, Composer) only in the run that installs it, so a re-run asks nothing.
-- A project package installed earlier with no config → its own defaults, no key written; ESLint and PHPStan need a config to run → the first option.
+- A project package installed earlier with no config → its own defaults, no key written; ESLint and PHPStan need a config to run → the catalog default.
 - typescript-eslint counts as its own tool inside `eslint.config.*`: TypeScript added later → asked in the run that installs it, and its block is appended.
 - For a tool set up before this run, a row's key in its config, whatever its value and also when absent, is an answer already given: no difference, no question.
 - A value the alignment rules derive from the formatter is not a choice: skip the row, say so in the plan, and report it as `derived`.
@@ -82,7 +86,7 @@ Asked at step 4, before the plan is printed: one question per row that applies, 
 
 ## YAML alignment
 
-yamllint is written to agree with the repo's YAML formatter on every setting the formatter controls, with line length off. The file starts with `---`, then one comment line, and uses flow mappings without inner spaces (`{key: value}`). Check each key against the yamllint rules docs before writing.
+yamllint is written to agree with the repo's YAML formatter on every setting the formatter controls, with line length off. The file starts with `---`, then one comment line, and uses flow mappings without inner spaces (`{key: value}`). On the first write, check each key against the page `## Recommended configuration` step 1 reads; a page that cannot be read → the lines below apply.
 
 - `.yamllint.yaml`: `extends: default`, then `rules:` with `line-length: disable`, `truthy: {check-keys: false}` only when GitHub Actions workflows exist (their `on:` key passes), `indentation: {spaces: 2}`; `quoted-strings: {required: only-when-needed}` only when the setup choice is `error` (a plain string in quotes then becomes a `--strict` error the skill reports under `Open:` and never auto-fixes, because no formatter removes the quotes); `document-start` (written only for a yamlfmt that strips `---`, below), `comments` (2 spaces), `indent-sequences` (true), `new-lines` (unix), and `empty-lines` (max 2) stay at their defaults and are not written.
 - A `.yamlfmt*` file exists → derive the values from it (indent, `pad_line_comments`, `line_ending`; a key it leaves out counts as yamlfmt's default). A yamllint config already on disk gains only a missing value that the yamlfmt file sets itself; a clash with a yamlfmt default (such as one space before a comment) changes nothing. A conflict between the two files → never overwrite; add an `Open:` item naming the key and the fix. All keys agree → the pair is aligned, with no `Open:` item.
@@ -92,7 +96,7 @@ yamllint is written to agree with the repo's YAML formatter on every setting the
 
 ## Sources
 
-Official pages the catalog lines were checked against. Read one only when the installed version rejects a key or the user asks why.
+Official pages the catalog lines were checked against. Read a tool's page when this run writes its config for the first time (`## Recommended configuration` step 1), when the installed version rejects a key, or when the user asks why.
 
 - ESLint <https://eslint.org/docs/latest/use/configure/configuration-files> · typescript-eslint <https://typescript-eslint.io/users/configs/> · JSON <https://github.com/eslint/json> · Vue <https://eslint.vuejs.org/user-guide/> · Svelte <https://sveltejs.github.io/eslint-plugin-svelte/user-guide/> · Astro <https://ota-meshi.github.io/eslint-plugin-astro/user-guide/>
 - Stylelint <https://stylelint.io/user-guide/configure> · HTMLHint <https://htmlhint.com/usage/options/> · markdownlint-cli2 <https://github.com/DavidAnson/markdownlint-cli2>

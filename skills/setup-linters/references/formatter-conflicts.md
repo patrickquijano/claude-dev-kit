@@ -1,6 +1,6 @@
 # Formatter conflicts
 
-Per-pair rules for step 3 (which formatters are present) and step 8 (the disables to write). Disable only what each formatter's own docs list as conflicting, through the toolchain's official mechanism; write only entries missing from the config, and list every disabled rule in `Disabled rules:`. A pair not listed → no disable is written; add an `Open:` item "review manually: <linter> vs <formatter>".
+Per-pair rules for step 3 (which formatters are present), step 6 (the disables to plan), step 8 (the disables to write), and step 10 (the conflict checks). Disable only what each formatter's own docs list as conflicting, through the toolchain's official mechanism; write only entries missing from the config, and list every disabled rule in `Disabled rules:`. A pair not listed → no disable is written; add an `Open:` item "review manually: <linter> vs <formatter>".
 
 ## Detecting the formatter
 

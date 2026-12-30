@@ -8,9 +8,9 @@
 
 Identify it for every formatter the run chose or kept, before anything is written. Print one line per formatter in the plan:
 
-`<tool>: <keys to write, or "tool defaults"> | ignore paths: <paths and the setting that holds them, or "none needed"> | aligned with: <linter, or "none"> | source: <URL>`
+`<tool>: <keys to write, or "tool defaults"> | ignore paths: <paths and the setting that holds them, or "none needed"> | aligned with: <linter, or "none"> | source: <URL> (<read | catalog>)`
 
-1. Take the tool's line in `## Config files and defaults`, checked against its page in `## Sources`. No web read is needed.
+1. Take the tool's line in `## Config files and defaults`. For each tool whose config this run writes for the first time, read its page in `## Sources` and check the line against it: the official docs win over the catalog, and the plan names the difference. A page that cannot be read (no web access, a denied prompt) → use the catalog line. The plan line ends `source: <URL> (read)` or `source: <URL> (catalog)`. A run that writes no new config reads nothing.
 2. Replace its choices with the answers of `## Setup choices`.
 3. Apply the linter's values (`linter-alignment.md`, `## YAML alignment`); on a clash the alignment wins over the catalog, and a value the user wrote wins over both.
 4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). A path an install creates is added at the ignore step.
@@ -52,9 +52,13 @@ Location: npm-tool configs and ignore files go in the package dir, all other con
 
 ## Setup choices
 
-One question per row that applies, asked after the tools are chosen and before the plan is printed, at most 4 per call (more → further calls). Each shows the `grill.md` score table first and has neutral descriptions of similar length. The first option is Recommended, because it is the catalog default. `--yes` takes it and lists it under `Choices:`. A tool with no row → no question.
+One question per row that applies, asked after the tools are chosen and before the plan is printed, at most 4 per call (more → further calls). Each shows the `grill.md` score table first and has neutral descriptions of similar length. A tool with no row → no question.
 
-| Tool | Choice | Options, recommended first | When asked |
+- Recommended is not fixed here: the option with the highest `grill.md` total is Recommended and comes first in the question; an equal top total goes to the catalog default. Top two ≤5 points apart → still mark the top total, and say "close call".
+- The totals come from the repo facts and the tool's docs. That an option is this skill's default is never a criterion, a score, or a stated reason.
+- `--yes` asks nothing, takes the catalog default (the first option of the row), and lists it under `Choices:` as `default`.
+
+| Tool | Choice | Options, default first | When asked |
 | --- | --- | --- | --- |
 | Prettier | Style | Single quotes and no trailing commas \| Prettier defaults | Any type Prettier formats that uses a key: `.json`, `.webmanifest`, GraphQL, and XML use neither, `.jsonc` only `trailingComma`, `.json5` both. Write only the keys the repo's types use; none → no question |
 | CSharpier | Line width | Default: 100, or `.editorconfig` \| 120 | C# files |
@@ -79,7 +83,7 @@ Apply whatever each tool's config status is; append only missing entries, and on
 
 ## YAML alignment
 
-The yamlfmt file has line length off. It starts with `---` (the form yamlfmt enforces), then one comment line, and puts each `formatter` key on its own line, so no line passes a yamllint length limit. Check each key against the yamlfmt config docs before writing.
+The yamlfmt file has line length off. It starts with `---` (the form yamlfmt enforces), then one comment line, and puts each `formatter` key on its own line, so no line passes a yamllint length limit. On the first write, check each key against the page `## Recommended configuration` step 1 reads; a page that cannot be read → the lines below apply.
 
 - `.yamlfmt.yaml`: `formatter:` with `include_document_start: true`, `pad_line_comments: 2`, `line_ending: lf` (its default is `crlf` on Windows, and yamllint wants unix), `retain_line_breaks_single: true`, `trim_trailing_whitespace: true` (without it, `retain_line_breaks_single` turns a `|` block with trailing spaces into a broken quoted string); never `max_line_length` (unset = no wrapping).
 - A `.yamllint*` file exists → read its indent, comment padding, document start, and sequence indent, and write the `formatter` block to match it; a value it cannot match is an `Open:` item naming the key.
@@ -89,7 +93,7 @@ The yamlfmt file has line length off. It starts with `---` (the form yamlfmt enf
 
 ## Sources
 
-Official pages the catalog lines were checked against. Read one only when the installed version rejects a key or the user asks why.
+Official pages the catalog lines were checked against. Read a tool's page when this run writes its config for the first time (`## Recommended configuration` step 1), when the installed version rejects a key, or when the user asks why.
 
 - Prettier <https://prettier.io/docs/options> · its plugins: XML <https://github.com/prettier/plugin-xml>, PHP <https://github.com/prettier/plugin-php>, Svelte <https://github.com/sveltejs/prettier-plugin-svelte>, Astro <https://github.com/withastro/prettier-plugin-astro>
 - yamlfmt <https://github.com/google/yamlfmt/blob/main/docs/config-file.md> · shfmt <https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd>

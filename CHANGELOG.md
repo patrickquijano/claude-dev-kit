@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/cdk:setup-linters` and `/cdk:setup-formatters` name the documentation page behind each new config, and say whether they read it, on a `Config sources:` report line.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` report nested repositories and submodules, and directories whose files are only partly ignored by git, for you to review.
+
+### Changed
+
+- `/cdk:setup-linters` and `/cdk:setup-formatters` recommend the style or strictness option that scores highest for your repository; their own default wins only a tie, and `--yes` still takes it.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` print one `Plan:` block with versions, files, settings, ignore paths, and sources before they install or write.
+
+### Fixed
+
+- `/cdk:setup-linters` and `/cdk:setup-formatters` no longer treat a file as generated because its text only mentions generated code, and no longer let your private git excludes change the ignore paths they write.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` write working ignore entries for paths with special characters in Ruff and Flake8, and for directories at any depth in SwiftLint and SwiftFormat.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` end with their full report also after they save open items, and name the failed step and its first error line.
+
 ## [0.18.2] - 2026-12-29
 
 ### Added

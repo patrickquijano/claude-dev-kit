@@ -107,6 +107,50 @@ class TestSetupChoices:
         assert len(counts) >= 5
         assert all(2 <= count <= 4 for count in counts.values()), counts
 
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            "the option with the highest `grill.md` total is Recommended and comes first in the question; "
+            "an equal top total goes to the catalog default.",
+            'Top two ≤5 points apart → still mark the top total, and say "close call".',
+            "The totals come from the repo facts and the tool's docs.",
+            "That an option is this skill's default is never a criterion, a score, or a stated reason.",
+            "`--yes` asks nothing, takes the catalog default (the first option of the row), "
+            "and lists it under `Choices:` as `default`.",
+            "| Tool | Choice | Options, default first | When asked |",
+        ],
+    )
+    def test_the_highest_total_is_recommended(self, skill, rule):
+        # Arrange / Act
+        rules = section(read(skill, "references", "configs.md"), "Setup choices")
+        # Assert
+        assert rule in rules
+        assert "Recommended because" not in rules
+        assert "Recommended, because" not in rules
+
+    def test_grill_does_not_fix_setup_choices(self, skill):
+        # Arrange / Act
+        rules = section(read(skill, "references", "grill.md"), "Recommend")
+        # Assert
+        assert "- A Recommended option fixed by SKILL.md or a reference overrides this section." in rules
+        assert "- Setup choices are not fixed: the top total is Recommended, also on a close call" in rules
+
+    def test_the_output_calls_an_unasked_choice_default(self, skill):
+        # Arrange / Act
+        lines = section(read(skill, "SKILL.md"), "Output").splitlines()
+        # Assert
+        assert "Choices: <tool: answer (chosen | default | derived)>, … | none" in lines
+
+    def test_an_eval_covers_a_choice_the_score_decides(self, skill):
+        # Arrange
+        lines = read(skill, "references", "evals.md").splitlines()
+        # Act
+        rows = [line for line in lines if line.startswith("| choice-follows-score |")]
+        # Assert
+        assert len(rows) == 1
+        assert "highest total in the shown table is the one marked Recommended and listed first" in rows[0]
+        assert "never cites the skill's default as a reason" in rows[0]
+
 
 @pytest.mark.parametrize("skill", SETUPS)
 class TestIgnorePaths:
@@ -134,6 +178,39 @@ class TestIgnorePaths:
         # Assert
         assert len([row for row in rows if len(row) == 3]) > 6
         assert all(row[1] != row[2] for row in rows if len(row) == 3)
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            "Escape special characters of a path: `[ ] * ? { }` and a leading `#` or `!`",
+            "A single file in the git root is `./<file>` in Ruff and Flake8",
+            "as `**/*.gen.yaml` in glob lists, and as each file in `found`",
+        ],
+    )
+    def test_entry_forms_cover_special_paths(self, skill, rule):
+        # Arrange / Act
+        rules = section(read(skill, "references", "ignores.md"), "Entry forms")
+        # Assert
+        assert rule in rules
+
+    def test_the_swift_tools_have_an_any_depth_form(self, skill):
+        # Arrange
+        rules = section(read(skill, "references", "ignores.md"), "Entry forms")
+        # Act
+        rows = {line.split("`")[0].strip("| "): line for line in rules.splitlines() if line.startswith("| ")}
+        # Assert
+        assert rows["SwiftLint" if skill == "setup-linters" else "SwiftFormat"].endswith("| `build` | `**/build` |")
+        assert rows["Buf"].endswith("| each directory in `found` |")
+
+    def test_a_partly_ignored_directory_gets_an_open_item_only(self, skill):
+        # Arrange
+        rules = section(read(skill, "references", "ignores.md"), "How the paths are found")
+        # Act
+        rule = next(line for line in rules.splitlines() if "`partly git-ignored`" in line)
+        # Assert
+        assert "Write no entry" in rule
+        assert "one `Open:` item" in rule
+        assert "submodules" in rules
 
     def test_both_skills_find_them_the_same_way(self, skill):
         # Arrange
@@ -166,6 +243,92 @@ class TestRecommendedConfiguration:
         # Assert
         assert len(tools) > 15
         assert missing == []
+
+    def test_a_first_config_is_checked_against_its_official_page(self, skill):
+        # Arrange
+        text = read(skill, "references", "configs.md")
+        # Act
+        rules = section(text, "Recommended configuration")
+        # Assert
+        assert "No web read is needed" not in text
+        assert "For each tool whose config this run writes for the first time, read its page in `## Sources`" in rules
+        assert "`source: <URL> (read)` or `source: <URL> (catalog)`" in rules
+        assert "A run that writes no new config reads nothing." in rules
+
+    def test_the_sources_section_names_the_same_moment_to_read(self, skill):
+        # Arrange / Act
+        sources = section(read(skill, "references", "configs.md"), "Sources")
+        # Assert
+        assert "Read one only when" not in sources
+        assert "when this run writes its config for the first time" in sources
+
+    def test_the_plan_is_written_before_the_first_install_or_write(self, skill):
+        # Arrange
+        plan = section(read(skill, "references", "flow.md"), "Plan")
+        text = read(skill, "SKILL.md")
+        # Act
+        step = next(line for line in text.splitlines() if "**Recommended configuration.**" in line)
+        install = next(line for line in text.splitlines() if "**Install.**" in line)
+        # Assert
+        gate = "No install or write call before the `Plan:` block is in the reply."
+        assert install.split("**Install.** ", 1)[1].startswith(gate)
+        assert text.count(gate) == 1
+        assert re.search(r"end the step by printing the `Plan:` block .* and go to step \d with no wait\.$", step)
+        assert plan.count("Print this block in the reply before the first install or write call") == 1
+        assert not any("oing straight from the versions" in part for part in (text, plan))
+
+    def test_the_plan_is_a_fixed_block(self, skill):
+        # Arrange
+        plan = section(read(skill, "references", "flow.md"), "Plan")
+        expected = [
+            "Plan:",
+            "- Install: <tool version, ...; exact commands> | none",
+            "- Create: <package.json and config or ignore files> | none",
+            "- <tool>: <keys> | ignore paths: <...> | aligned with: <...> | source: <URL> (<read | catalog>)",
+        ]
+        if skill == "setup-linters":
+            expected.append("- Turned off: <rule, reason> | none")
+        # Act
+        block = plan.split("```text\n", 1)[1].split("\n```", 1)[0]
+        # Assert
+        assert block.splitlines() == expected
+
+    def test_the_output_names_the_config_sources_after_the_configs(self, skill):
+        # Arrange
+        lines = section(read(skill, "SKILL.md"), "Output").splitlines()
+        # Act
+        after = [lines[i + 1] for i, line in enumerate(lines) if line.startswith("Configs: ")]
+        # Assert
+        assert after[0] == "Config sources: <tool: URL (read | catalog), …> | none"
+        assert re.fullmatch(r"Config sources: \w+: https://\S+ \((read|catalog)\).*", after[1])
+
+
+@pytest.mark.parametrize("skill", SETUPS)
+class TestReport:
+    def test_the_own_output_block_ends_the_final_message(self, skill):
+        # Arrange / Act
+        step = next(line for line in read(skill, "SKILL.md").splitlines() if "**Report.**" in line)
+        # Assert
+        assert "This Output block is always the last thing in the final message" in step
+        assert "when `cdk:record-open-items` returns, print the whole block again below its report" in step
+        assert "never stand in for this skill's own" in step
+
+    def test_a_headless_run_stops_also_with_no_open_question(self, skill):
+        # Arrange / Act
+        rule = next(line for line in read(skill, "SKILL.md").splitlines() if line.startswith("- No-ask rule:"))
+        # Assert
+        assert "also holds when no question is open: stop before the first install or write" in rule
+
+    def test_a_failed_install_names_the_step_number_and_the_bare_error_line(self, skill):
+        # Arrange
+        text = read(skill, "SKILL.md")
+        rules = section(text, "Rules")
+        # Act
+        number = re.search(r"^(\d+)\. \*\*Install\.\*\*", text, re.MULTILINE)[1]
+        # Assert
+        assert "`<step>` is always the step number" in rules
+        assert "after a failure only the first error line follows, unchanged, as in" in rules
+        assert f"as in `Stopped: {number}: npm error code E500`" in rules
 
 
 CHECKS_WITHOUT_CACHE = [
@@ -217,7 +380,7 @@ class TestAlignment:
             ("setup-formatters", "clang-format", "LLVM"),
         ],
     )
-    def test_the_recommended_option_comes_first(self, skill, tool, first):
+    def test_the_catalog_default_comes_first(self, skill, tool, first):
         # Arrange
         rules = section(read(skill, "references", "configs.md"), "Setup choices")
         # Act
