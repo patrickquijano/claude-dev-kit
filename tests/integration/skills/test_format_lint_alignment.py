@@ -295,11 +295,17 @@ class TestRecommendedConfiguration:
         step = next(line for line in text.splitlines() if "**Recommended configuration.**" in line)
         install = next(line for line in text.splitlines() if "**Install.**" in line)
         # Assert
-        gate = "No install or write call before the `Plan:` block is in the reply."
+        gate = "No install or write call before `plan` exits 0. Run exactly the install commands it printed."
         assert install.split("**Install.** ", 1)[1].startswith(gate)
         assert text.count(gate) == 1
-        assert re.search(r"end the step by printing the `Plan:` block .* and go to step \d with no wait\.$", step)
-        assert plan.count("Print this block in the reply before the first install or write call") == 1
+        number = step.split(".", 1)[0]
+        assert re.search(
+            r"even when step \d had nothing to do, end the step by running `plan` .* with no wait\.$", step
+        )
+        assert "never by writing the plan as reply text" in step
+        assert f"run it again, at most 3 times, then `Stopped: {number}: <first error line>`" in step
+        assert plan.count("Run `plan` (`commands.md`) before the first install or write call") == 1
+        assert "in the reply" not in plan
         assert not any("oing straight from the versions" in part for part in (text, plan))
 
     def test_the_plan_is_a_fixed_block(self, skill):
@@ -313,10 +319,30 @@ class TestRecommendedConfiguration:
         ]
         if skill == "setup-linters":
             expected.append("- Turned off: <rule, reason> | none")
+        expected.append("Config sources: <tool: URL (read | catalog), ...> | none")
         # Act
         block = plan.split("```text\n", 1)[1].split("\n```", 1)[0]
         # Assert
         assert block.splitlines() == expected
+
+    def test_the_plan_script_is_a_named_and_allowed_command(self, skill):
+        # Arrange
+        text = read(skill, "SKILL.md")
+        script = "${CLAUDE_SKILL_DIR}/scripts/plan.py"
+        # Act
+        row = next(
+            line for line in read(skill, "references", "commands.md").splitlines() if line.startswith("| `plan` |")
+        )
+        # Assert
+        assert f"`python3 {script} <<'PLAN'`" in row
+        assert f"Bash(python3 {script} *)" in text.split("\n---\n", 1)[0]
+        assert re.search(rf"run, never read\), see `{re.escape(script)}`", section(text, "Files"))
+
+    def test_the_report_takes_the_config_sources_from_the_plan_output(self, skill):
+        # Arrange / Act
+        step = next(line for line in read(skill, "SKILL.md").splitlines() if "**Report.**" in line)
+        # Assert
+        assert "`Config sources:` is the last line of the last `plan` output" in step
 
     def test_the_output_names_the_config_sources_after_the_configs(self, skill):
         # Arrange

@@ -10,19 +10,43 @@ Detail for the steps that branch.
 
 Runs at the end of step 5, even when step 4 had nothing to do. The no-way-to-ask stop is in `SKILL.md` Rules.
 
-- Print this block in the reply before the first install or write call, then go to step 6 with no wait:
+- Steps 1–5 only read, ask with AskUserQuestion, spawn the read-only analyst and version resolver, and run `file-types`, `ignore-paths`, `pm-detect`, and `plan`.
+- Run `plan` (`commands.md`) before the first install or write call, then go to step 6 with no wait. Its input is one JSON object:
+
+```json
+{
+  "install": [{ "tool": "prettier", "version": "<version>", "command": "npm install -D prettier@<version>" }],
+  "create": [".prettierrc.json", ".prettierignore"],
+  "tools": [
+    {
+      "tool": "prettier",
+      "keys": ["singleQuote: true", "trailingComma: none"],
+      "ignores": ["/dist/ (.prettierignore)"],
+      "aligned": "eslint",
+      "config": "new",
+      "source": "https://prettier.io/docs/options",
+      "read": true
+    }
+  ]
+}
+```
+
+- `install`: each formatter to install at its resolved version, plugins included, and each native tool, with its exact command: the `tools.md` channel command for a native tool (from a read-only `command -v` check), the same command on every package one call installs. Empty when all are present.
+- `create`: the `package.json` when it is missing and an npm tool is to be installed, and every config and ignore file to write, extend, or overwrite, the `.config/dotnet-tools.json` of `dotnet-manifest` included, with the purpose of each and the differences in each config the request asks to overwrite. Empty when none.
+- `tools`: one entry per chosen or kept formatter, with the fields of `configs.md` `## Recommended configuration`, with each setup choice among its `keys` (its answer, or the linter it is derived from). A re-run with nothing to do passes the kept tools with `config` `kept`. A skipped tool stays in, with `keys` `["skipped: <reason>"]` and `config` `none`. No tool chosen or kept at all → there is nothing to plan, install, or write: skip `plan` and those steps.
+- A `package.json` to create comes first, then the installs run, native tools included.
+
+It prints the plan, and exits 2 with one line per problem when the input is incomplete:
 
 ```text
 Plan:
 - Install: <tool version, ...; exact commands> | none
 - Create: <package.json and config or ignore files> | none
 - <tool>: <keys> | ignore paths: <...> | aligned with: <...> | source: <URL> (<read | catalog>)
+Config sources: <tool: URL (read | catalog), ...> | none
 ```
 
-- `Install:` holds each formatter at its resolved version and each native tool with its `tools.md` channel command (from a read-only `command -v` check).
-- `Create:` holds the `package.json` when it is missing and an npm tool is to be installed, and every config and ignore file to write, extend, or overwrite, with the purpose of each and the differences in each config the request asks to overwrite.
-- `<tool>:` is one line per chosen or kept formatter, as `configs.md` `## Recommended configuration` defines it, with each setup choice among its keys (its answer, or the linter it is derived from). The `source:` parts fill `Config sources:` in the Output, `none` when the run wrote no new config.
-- A `package.json` to create comes first, then the installs run, native tools included.
+The last line covers each tool whose `config` is `new`; copy it into the Output.
 
 ## Reconcile
 

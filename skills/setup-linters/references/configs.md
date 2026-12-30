@@ -6,11 +6,15 @@
 
 ## Recommended configuration
 
-Identify it for every linter the run chose or kept, before anything is written. Print one line per linter in the plan:
+Identify it for every linter the run chose or kept, before anything is written. Each linter passes these fields to `plan` (`flow.md` `## Plan`), which prints them as one line:
 
-`<tool>: <keys to write, or "tool defaults"> | ignore paths: <paths and the setting that holds them, or "none needed"> | aligned with: <formatter, or "none"> | source: <URL> (<read | catalog>)`
+- `keys`: the keys to write with their values; empty prints `tool defaults`.
+- `ignores`: the ignore paths, each with the setting that holds it; empty prints `none needed`.
+- `aligned`: the formatter it follows, or `null`.
+- `config`: `new` when this run writes the tool's config for the first time, `changed` when it overwrites or extends one, `kept` when it leaves one as it is, `none` when the tool has no config file.
+- `source` and `read`: the official URL, and `true` when this run read that page, `false` for the catalog line; `source` is `null` unless `config` is `new`.
 
-1. Take the tool's line in `## Config files and defaults`. For each tool whose config this run writes for the first time, read its page in `## Sources` and check the line against it: the official docs win over the catalog, and the plan names the difference. A page that cannot be read (no web access, a denied prompt) → use the catalog line. The plan line ends `source: <URL> (read)` or `source: <URL> (catalog)`. A run that writes no new config reads nothing.
+1. Take the tool's line in `## Config files and defaults`. For each tool whose config this run writes for the first time, read its page in `## Sources` and check the line against it: the official docs win over the catalog, and an entry in `keys` names the difference. A page that cannot be read (no web access, a denied prompt) → use the catalog line. The line then ends `source: <URL> (read)` or `source: <URL> (catalog)`. A run that writes no new config reads nothing.
 2. Replace its choices with the answers of `## Setup choices`.
 3. Apply the formatter's values (`formatter-conflicts.md`, `## YAML alignment`); on a clash the alignment wins over the catalog, and a value the user wrote wins over both.
 4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). A path an install creates is added at the ignore step.
@@ -18,7 +22,7 @@ Identify it for every linter the run chose or kept, before anything is written. 
 
 What counts as recommended, in this order: the tool's official docs, a published standard the tool implements (such as PER Coding Style), then the tool's own defaults. A blog post or another project's config never counts.
 
-A tool the user named that has no catalog line → read its official docs for the recommended config, its ignore setting, and its check command, and cite the URL. No official source found or no web access → tool defaults, no invented key, and an `Open:` item "recommended configuration not verified: <tool>".
+A tool the user named that has no catalog line → read its official docs for the recommended config, its ignore setting, and its check command, and cite the URL. No official source found or no web access → tool defaults, no invented key, and an `Open:` item "recommended configuration not verified: <tool>"; when a file is still written for its ignore paths, `source` is the package's registry page with `read` `false`.
 
 ## Config files and defaults
 

@@ -10,8 +10,35 @@ Detail for the steps that branch.
 
 Runs at the end of step 6, even when step 5 had nothing to do. The no-way-to-ask stop is in `SKILL.md` Rules.
 
-- Steps 1–6 only read, ask with AskUserQuestion, spawn the read-only analyst and version resolver, and run `file-types`, `ignore-paths`, and `pm-detect`.
-- Print this block in the reply before the first install or write call, then go to step 7 with no wait; each step 11 fix round prints its items first:
+- Steps 1–6 only read, ask with AskUserQuestion, spawn the read-only analyst and version resolver, and run `file-types`, `ignore-paths`, `pm-detect`, and `plan`.
+- Run `plan` (`commands.md`) before the first install or write call, then go to step 7 with no wait; each step 11 fix round prints its items first. Its input is one JSON object:
+
+```json
+{
+  "install": [{ "tool": "eslint", "version": "<version>", "command": "npm install -D eslint@<version>" }],
+  "create": ["eslint.config.mjs"],
+  "tools": [
+    {
+      "tool": "eslint",
+      "keys": ["js.configs.recommended", "eslint-config-prettier/flat"],
+      "ignores": ["dist/ (globalIgnores)"],
+      "aligned": "prettier",
+      "config": "new",
+      "source": "https://eslint.org/docs/latest/use/configure/configuration-files",
+      "read": true
+    }
+  ],
+  "off": [{ "rule": "eslint-config-prettier/flat", "reason": "Prettier owns layout" }]
+}
+```
+
+- `install`: each linter to install at its resolved version, plugins included, and each native tool, with its exact command: the `tools.md` channel command for a native tool (from a read-only `command -v` check), the same command on every package one call installs. Empty when all are present.
+- `create`: a missing `package.json` and every config and ignore file to write, extend, or overwrite, with the differences in each config the request asks to overwrite. Empty when none.
+- `tools`: one entry per chosen or kept linter, with the fields of `configs.md` `## Recommended configuration`, with each setup choice among its `keys`. A re-run with nothing to do passes the kept tools with `config` `kept`. A skipped tool stays in, with `keys` `["skipped: <reason>"]` and `config` `none`. No tool chosen or kept at all → there is nothing to plan, install, or write: skip `plan` and those steps.
+- `off`: every rule the run turns off, for a formatter or by the catalog; always passed, empty when none.
+- The missing `package.json` is created first, then the install runs, native tools included.
+
+It prints the plan, and exits 2 with one line per problem when the input is incomplete:
 
 ```text
 Plan:
@@ -19,13 +46,10 @@ Plan:
 - Create: <package.json and config or ignore files> | none
 - <tool>: <keys> | ignore paths: <...> | aligned with: <...> | source: <URL> (<read | catalog>)
 - Turned off: <rule, reason> | none
+Config sources: <tool: URL (read | catalog), ...> | none
 ```
 
-- `Install:` holds each linter at its resolved version and each native tool with its `tools.md` channel command (from a read-only `command -v` check).
-- `Create:` holds a missing `package.json` and every config and ignore file to write, extend, or overwrite, with the differences in each config the request asks to overwrite.
-- `<tool>:` is one line per chosen or kept linter, as `configs.md` `## Recommended configuration` defines it, with each setup choice among its keys. The `source:` parts fill `Config sources:` in the Output, `none` when the run wrote no new config.
-- `Turned off:` holds every rule the run turns off, for a formatter or by the catalog.
-- The missing `package.json` is created first, then the install runs, native tools included.
+The last line covers each tool whose `config` is `new`; copy it into the Output.
 
 ## Reconcile
 
