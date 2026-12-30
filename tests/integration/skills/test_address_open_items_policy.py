@@ -15,7 +15,10 @@ BULLET = (
     "Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a "
     "`cannot interact` stop."
 )
-EXCEPTION = "the Tick step's `close` call, which only ticks or deletes checklist files under `.claude/open/`"
+EXCEPTION = (
+    "the step 1c `migrate` call and the Tick step's `close` call, which only move, tick, or delete "
+    "saved checklist files"
+)
 
 
 def read(*parts):
@@ -43,7 +46,7 @@ class TestSavedItemsInput:
         # Arrange / Act
         description = field("description")
         # Assert
-        assert ".claude/open/" in description
+        assert "checklists saved in the Claude config directory (the open/ folder of the project)" in description
 
     @pytest.mark.parametrize(
         "entry",
@@ -63,7 +66,10 @@ class TestSavedItemsInput:
     @pytest.mark.parametrize(
         "phrase",
         [
-            "together with every unticked item that `list` returns from `.claude/open/`",
+            (
+                "together with every unticked item that `list` returns from the project's `open/` folder in the "
+                "Claude config directory"
+            ),
             "keeping the saved item's key",
             "With pasted or path input, `list` still runs once",
             "never falls back to that list or the saved items",
@@ -91,22 +97,51 @@ class TestSavedItemsInput:
         # Assert
         assert phrase in line
 
-    def test_step_1_drops_the_tracked_items(self):
-        # Arrange
-        sentence = (
-            "Then run `tracked`; a printed path matches when, ignoring case and quotes, it is `.claude` or "
-            "`.claude/open` itself (a committed symlink or submodule) or sits under `.claude/open/`. Any match → "
-            "drop every saved item (never fixed, never ticked) and list only the matching paths under `Open:` as "
-            "tracked by git, never the items' text, because the "
-            "folder is local state, a committed file there is someone else's text, and a later run reads that "
-            "list as input. A failure because this is not "
-            "a repository means nothing is tracked; any other failure → `Result: stopped`, "
-            "`Stopped: 1: <first stderr line>`, because an unchecked list could hold a committed item."
-        )
-        # Act
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            (
+                "Run `tracked`. A printed path matches when, ignoring case and quotes, it is `.claude` or "
+                "`.claude/open` itself (a committed symlink or submodule) or sits under `.claude/open/`. Any match → "
+                "do not run `migrate`, and list only the matching paths under `Open:` as tracked by git, never the "
+                "items' text, because a committed checklist is someone else's text and a later run reads that list as "
+                "input. A failure because this is not a repository means nothing is tracked. Any other failure → do "
+                "not run `migrate`, and list its first stderr line under `Open:`."
+            ),
+            "No match → run `migrate`; print each path in a non-empty `moved` as moved out of `.claude/open/`.",
+            (
+                "List each path in a non-empty `left` under `Open:` as not moved, because it names another project or "
+                "could not be moved."
+            ),
+            "`ok: false` → list its message under `Open:` and go on, because the old files stay where they are.",
+            (
+                "Any other failure (exit 1 with a stderr line and no JSON) → list its first stderr line under `Open:` "
+                "and go on."
+            ),
+            (
+                "Any other failure (exit 1 with a stderr line and no JSON) → the same stop with its first stderr line "
+                "as the message."
+            ),
+            (
+                "The tracked and `migrate` notes are never passed to `cdk:record-open-items`, because they name saved "
+                "checklists, not problems to fix;"
+            ),
+            "Its items are never dropped because of a tracked legacy file.",
+        ],
+    )
+    def test_step_1_moves_only_untracked_legacy_checklists(self, sentence):
+        # Arrange / Act
         line = step("Resolve input")
         # Assert
         assert sentence in line
+
+    def test_step_1_runs_tracked_then_migrate_then_list(self):
+        # Arrange
+        line = step("Resolve input")
+        # Act
+        order = re.findall(r"[Rr]un `(tracked|migrate|list)`(?:[.;]| once)", line)
+        # Assert
+        assert order == ["tracked", "migrate", "list"]
 
     def test_tracked_row_lists_the_tracked_checklists(self):
         # Arrange
@@ -160,19 +195,22 @@ class TestSavedItemsInput:
 
     def test_rules_never_take_a_tracked_entry_as_an_item(self):
         # Arrange
-        sentence = "An entry marked tracked by git is never an item"
+        sentence = (
+            "An entry marked tracked by git, or a note about a legacy checklist that was not moved (it names another "
+            "project, or the move failed), is never an item, because it names a saved checklist, not a problem to fix."
+        )
         # Act
         rules = section("Rules")
         # Assert
         assert sentence in rules
 
-    def test_commands_rule_names_tracked(self):
+    def test_commands_rule_names_every_command(self):
         # Arrange / Act
         rules = section("Rules")
         # Assert
-        assert "run `python-version`, `repo-root`, `list`, `tracked`, and `close` by name" in rules
+        assert "run `python-version`, `repo-root`, `tracked`, `migrate`, `list`, and `close` by name" in rules
 
-    @pytest.mark.parametrize("row", ["python-version", "repo-root", "list", "tracked", "close"])
+    @pytest.mark.parametrize("row", ["python-version", "repo-root", "tracked", "migrate", "list", "close"])
     def test_commands_reference_has_the_row(self, row):
         # Arrange
         text = read("references", "commands.md")
@@ -215,7 +253,10 @@ class TestTickStep:
             "Skipped, unmet, stopped, and `Open:` items stay unticked",
             "Run `close` once",
             "no key → no call",
-            "`ok: false` → list it under `Open:` and go on",
+            (
+                "`ok: false` → list it under `Open:` and go on. Any other failure (exit 1 with a stderr line and no "
+                "JSON) → list its first stderr line under `Open:` and go on."
+            ),
             "No `Fixed` file → step 9, else step 7",
             "A cap stop does not count as a stop in this step",
             "A fixed item whose file is dirty at the step 1 baseline is not done: its fix stays uncommitted",
@@ -271,7 +312,7 @@ class TestTickStep:
         line = next((row for row in rules.splitlines() if row.startswith("- Never edit outside")), "")
         # Assert
         assert EXCEPTION in line
-        assert "edits nothing itself except in the Tick step" in rules
+        assert "edits nothing itself except the saved checklists (step 1c and the Tick step)" in rules
 
     def test_output_has_the_checklist_line(self):
         # Arrange
@@ -312,8 +353,12 @@ class TestSavedItemEvals:
             ("absent-code-not-ticked", "no `close` key"),
             ("absent-code-not-ticked", "counts in `left`"),
             ("tracked-not-acted-on", "with no item text"),
+            ("tracked-not-acted-on", "the saved item is classified as usual"),
+            ("tracked-symlinked-claude", "no `migrate` command"),
+            ("legacy-moved", "is printed as moved out of `.claude/open/`"),
+            ("tracked-other-claude-files", "`migrate`, then `list` run"),
             ("tracked-case-variant", ".claude/Open/x.md"),
-            ("tracked-entry-not-item", "not classified"),
+            ("tracked-entry-not-item", "The marked entry and the note are not classified"),
         ],
     )
     def test_eval_case_states_the_outcome(self, case_id, phrase):

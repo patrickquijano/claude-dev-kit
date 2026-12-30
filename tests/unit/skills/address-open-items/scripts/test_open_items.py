@@ -1,4 +1,5 @@
 import errno
+import hashlib
 import json
 import os
 from datetime import datetime
@@ -11,13 +12,42 @@ mod = load_script("skills/address-open-items/scripts/open_items.py")
 ROOT = os.path.join(os.sep, "repo")
 TMP = os.path.join(os.sep, "tmp")
 ITEMS = os.path.join(TMP, "items.json")
+HOME = os.path.join(os.sep, "home", "dev")
+CONFIG = os.path.join(HOME, ".claude")
+PROJECTS = os.path.join(CONFIG, "projects")
+PROJECT = os.path.join(PROJECTS, "-repo")
+FOLDER = os.path.join(PROJECT, "open")
 CLAUDE = os.path.join(ROOT, ".claude")
-FOLDER = os.path.join(CLAUDE, "open")
+LEGACY = os.path.join(CLAUDE, "open")
+MARK = f"<!-- project: {ROOT} -->\n\n"
+FOREIGN = f"<!-- project: {os.path.join(os.sep, 'other')} -->\n\n"
 NOW = datetime(2026, 1, 2, 3, 4, 5)
 
 
 def path_of(name):
     return os.path.join(FOLDER, name)
+
+
+def legacy(name):
+    return os.path.join(LEGACY, name)
+
+
+def parents(path):
+    found = [path]
+    while os.path.dirname(found[-1]) != found[-1]:
+        found.append(os.path.dirname(found[-1]))
+    return found
+
+
+def worktree(common, back=None, git_dir=None):
+    """The git files of a worktree at ROOT whose common directory is `common`, and their directories."""
+    git_dir = git_dir or os.path.join(common, "worktrees", "repo")
+    files = {
+        os.path.join(ROOT, ".git"): f"gitdir: {git_dir}\n",
+        os.path.join(git_dir, "commondir"): f"{os.path.relpath(common, git_dir)}\n",
+        os.path.join(git_dir, "gitdir"): f"{back or os.path.join(ROOT, '.git')}\n",
+    }
+    return {"files": files, "dirs": [common, *parents(git_dir)]}
 
 
 def saved(title, mark=" ", where="`a.py`"):
@@ -31,37 +61,46 @@ def item(title="Retry has no timeout", where=("a.py",), impact="i", fix="f"):
 class Fake:
     """An in-memory file system, clock, and output sink behind `mod.Deps`."""
 
-    def __init__(self, files=None, dirs=(), links=None, items=None):
+    def __init__(self, files=None, dirs=(), links=None, items=None, env=None):
         self.files = dict(files or {})
         self.dirs = {ROOT, TMP, *dirs}
         self.links = dict(links or {})
+        self.env = dict(env or {})
         self.logs, self.errors, self.writes = [], [], []
         if items is not None:
             self.files[ITEMS] = items if isinstance(items, str) else json.dumps(items)
-        if any(path.startswith(FOLDER + os.sep) for path in self.files):
-            self.dirs |= {CLAUDE, FOLDER}
+        for folder in (FOLDER, LEGACY):
+            if any(path.startswith(folder + os.sep) for path in self.files):
+                self.dirs.update(parents(folder))
+
+    def real(self, path):
+        path = os.path.normpath(path)
+        for link, target in self.links.items():
+            if path == link or path.startswith(link + os.sep):
+                return target + path[len(link) :]
+        return path
 
     def lexists(self, path):
-        return path in self.files or path in self.dirs or path in self.links
+        return path in self.links or self.real(path) in self.files or self.real(path) in self.dirs
 
     def realpath(self, path):
-        target = self.links.get(path, path)
+        target = self.real(path)
         if target not in self.files and target not in self.dirs:
             raise FileNotFoundError(path)
         return target
 
     def listdir(self, path):
         entries = [*self.files, *self.dirs, *self.links]
-        return [os.path.basename(p) for p in entries if os.path.dirname(p) == path]
+        return [os.path.basename(p) for p in entries if os.path.dirname(p) == self.real(path) != p]
 
     def read_file(self, path):
-        if path not in self.files:
+        if self.real(path) not in self.files:
             raise FileNotFoundError(path)
-        return self.files[path]
+        return self.files[self.real(path)]
 
     def write_file(self, path, text):
         self.writes.append(path)
-        self.files[path] = text
+        self.files[self.real(path)] = text
 
     def create_file(self, path, text):
         if self.lexists(path):
@@ -70,7 +109,12 @@ class Fake:
 
     def remove(self, path):
         self.writes.append(path)
-        del self.files[path]
+        del self.files[self.real(path)]
+
+    def rmdir(self, path):
+        assert self.listdir(path) == []
+        self.writes.append(path)
+        self.dirs.remove(self.real(path))
 
     def deps(self):
         return mod.Deps(
@@ -79,14 +123,17 @@ class Fake:
             realpath=self.realpath,
             is_symlink=lambda p: p in self.links,
             lexists=self.lexists,
-            is_dir=lambda p: self.links.get(p, p) in self.dirs,
-            is_file=lambda p: self.links.get(p, p) in self.files,
+            is_dir=lambda p: self.real(p) in self.dirs,
+            is_file=lambda p: self.real(p) in self.files,
             listdir=self.listdir,
-            makedirs=lambda p: self.dirs.update({CLAUDE, p}),
+            makedirs=lambda p: self.dirs.update(parents(self.real(p))),
             read_file=self.read_file,
             write_file=self.write_file,
             create_file=self.create_file,
             remove=self.remove,
+            rmdir=self.rmdir,
+            env=self.env,
+            home=lambda: HOME,
             now=lambda: NOW,
             tmpdirs=lambda: [TMP],
         )
@@ -97,15 +144,15 @@ class Fake:
         return code, out
 
 
-def deps_failing_at_claude(fake, number):
-    def realpath(path):
-        if path == CLAUDE:
-            raise OSError(number, "resolve failed")
-        return fake.realpath(path)
+def failing(call, bad, number):
+    """`call`, but it raises an OSError with `number` for the path `bad`."""
 
-    deps = fake.deps()
-    deps.realpath = realpath
-    return deps
+    def run(path, *args):
+        if path == bad:
+            raise OSError(number, "failed", path)
+        return call(path, *args)
+
+    return run
 
 
 class TestNormalizeTitle:
@@ -347,15 +394,14 @@ class TestRenderFile:
         # Arrange
         items = [{"title": "T", "where": ["a.py:3", "b.py"], "impact": "slow", "fix": "cache"}]
         # Act
-        text = mod.render_file(items)
+        text = mod.render_file(items, ROOT)
         # Assert
         assert text == (
-            "# Open items\n\n<!-- markdownlint-disable-file -->\n<!-- prettier-ignore-start -->\n\n"
+            f"<!-- project: {ROOT} -->\n\n# Open items\n\n"
             "- [ ] **T.**\n  - Where: `a.py:3`, `b.py`\n  - Impact: slow\n  - Fix: cache\n"
-            "\n<!-- prettier-ignore-end -->\n"
         )
 
-    def test_reads_back_the_same_fields_from_a_file_with_comments(self):
+    def test_reads_back_the_same_fields_from_a_rendered_file(self):
         # Arrange
         url = "https://example.com/a"
         items = mod.clean_items(
@@ -365,7 +411,7 @@ class TestRenderFile:
             ]
         )
         # Act
-        parsed = mod.parse_items(mod.render_file(items))
+        parsed = mod.parse_items(mod.render_file(items, ROOT))
         # Assert
         assert [{name: p[name] for name in ("title", "where", "impact", "fix")} for p in parsed] == items
 
@@ -373,7 +419,7 @@ class TestRenderFile:
         # Arrange
         items = [{"title": "T", "where": [], "impact": "i", "fix": "f"}]
         # Act
-        text = mod.render_file(items)
+        text = mod.render_file(items, ROOT)
         # Assert
         assert "  - Where: unknown\n" in text
 
@@ -381,7 +427,7 @@ class TestRenderFile:
         # Arrange
         items = mod.clean_items([item(title="*glob* `x.` ...", where=["a.py"]), item(title="Why?", where=[])])
         # Act
-        parsed = mod.parse_items(mod.render_file(items))
+        parsed = mod.parse_items(mod.render_file(items, ROOT))
         # Assert
         assert [mod.item_key(p["title"], p["where"]) for p in parsed] == [
             mod.item_key(i["title"], i["where"]) for i in items
@@ -414,7 +460,7 @@ class TestRenderFile:
         # Arrange
         items = [item(title=title)]
         # Act
-        parsed = mod.parse_items(mod.render_file(mod.clean_items(items)))
+        parsed = mod.parse_items(mod.render_file(mod.clean_items(items), ROOT))
         # Assert
         assert parsed[0]["title"] == expected
 
@@ -422,9 +468,88 @@ class TestRenderFile:
         # Arrange
         items = mod.clean_items([item(impact="x\n- [ ] injected", fix="y\n- [x] injected")])
         # Act
-        parsed = mod.parse_items(mod.render_file(items))
+        parsed = mod.parse_items(mod.render_file(items, ROOT))
         # Assert
         assert len(parsed) == 1
+
+
+class TestMarkProject:
+    def test_puts_the_marker_and_an_empty_line_in_front(self):
+        # Arrange / Act
+        result = mod.mark_project("- [ ] t\r\n", ROOT)
+        # Assert
+        assert result == MARK + "- [ ] t\r\n"
+
+    def test_puts_the_marker_after_a_bom(self):
+        # Arrange / Act
+        result = mod.mark_project("\ufeff# Open items\n", ROOT)
+        # Assert
+        assert result == "\ufeff" + MARK + "# Open items\n"
+
+    @pytest.mark.parametrize("text", [FOREIGN + "x", "\ufeff" + MARK + "x", MARK.replace("\n", "\r\n")])
+    def test_keeps_an_existing_marker(self, text):
+        # Arrange / Act
+        result = mod.mark_project(text, ROOT)
+        # Assert
+        assert result == text
+
+    def test_does_not_take_a_marker_below_the_first_line(self):
+        # Arrange / Act
+        result = mod.mark_project("# Open items\n" + FOREIGN, ROOT)
+        # Assert
+        assert result == MARK + "# Open items\n" + FOREIGN
+
+
+class TestProjectName:
+    @pytest.mark.parametrize(
+        ("project", "expected"),
+        [("/a/b-c", "-a-b-c"), ("/a/b/c", "-a-b-c"), ("C:\\dev\\app_1", "C--dev-app-1"), ("/é.x", "---x")],
+    )
+    def test_replaces_every_other_character(self, project, expected):
+        # Arrange / Act
+        result = mod.project_name(project, {})
+        # Assert
+        assert result == expected
+
+    def test_keeps_a_name_of_200_characters(self):
+        # Arrange / Act
+        result = mod.project_name("/" + "a" * 199, {})
+        # Assert
+        assert result == "-" + "a" * 199
+
+    def test_cuts_a_longer_name_and_adds_a_hash_of_the_full_path(self):
+        # Arrange
+        project = "/" + "a" * 200
+        # Act
+        result = mod.project_name(project, {})
+        # Assert
+        assert result == "-" + "a" * 199 + "-" + hashlib.sha256(project.encode()).hexdigest()[:12]
+
+    @pytest.mark.parametrize("name", ["team_A-1", "x" * 64])
+    def test_takes_a_valid_name_from_the_environment(self, name):
+        # Arrange
+        env = {"CLAUDE_CONFIG_DIR": CONFIG, "CLAUDE_CODE_PROJECT_DIR_NAME": name}
+        # Act
+        result = mod.project_name("/repo", env)
+        # Assert
+        assert result == name
+
+    @pytest.mark.parametrize(
+        "env",
+        [
+            {"CLAUDE_CODE_PROJECT_DIR_NAME": "team"},
+            {"CLAUDE_CONFIG_DIR": "", "CLAUDE_CODE_PROJECT_DIR_NAME": "team"},
+            *(
+                {"CLAUDE_CONFIG_DIR": CONFIG, "CLAUDE_CODE_PROJECT_DIR_NAME": name}
+                for name in ("", "..", "a/b", "team\n", "x" * 65)
+            ),
+        ],
+    )
+    def test_ignores_an_invalid_name_or_one_without_a_config_directory(self, env):
+        # Arrange / Act
+        result = mod.project_name("/repo", env)
+        # Assert
+        assert result == "-repo"
 
 
 class TestSetMark:
@@ -458,9 +583,9 @@ class TestMainList:
         # Assert
         assert code == 0
         assert [(i["title"], i["file"], i["line"], i["ticked"]) for i in out["items"]] == [
-            ("One", ".claude/open/1.md", 1, False),
-            ("Three", ".claude/open/1.md", 5, True),
-            ("Two", ".claude/open/2.md", 1, False),
+            ("One", path_of("1.md"), 1, False),
+            ("Three", path_of("1.md"), 5, True),
+            ("Two", path_of("2.md"), 1, False),
         ]
 
     def test_returns_no_items_for_a_missing_folder(self):
@@ -485,36 +610,82 @@ class TestMainList:
     @pytest.mark.parametrize(
         "fake",
         [
-            Fake(dirs=[CLAUDE, os.path.join(TMP, "o")], links={FOLDER: os.path.join(TMP, "o")}),
-            Fake({FOLDER: "a file"}, dirs=[CLAUDE]),
-            Fake(dirs=[os.path.join(TMP, "c")], links={CLAUDE: os.path.join(TMP, "c")}),
-            Fake({CLAUDE: "a file"}),
-            Fake(links={CLAUDE: os.path.join(TMP, "gone")}),
+            Fake(dirs=[*parents(PROJECT), os.path.join(PROJECTS, "o")], links={FOLDER: os.path.join(PROJECTS, "o")}),
+            Fake({FOLDER: "a file"}, dirs=parents(PROJECT)),
+            Fake(dirs=[*parents(PROJECTS), os.path.join(TMP, "p")], links={PROJECT: os.path.join(TMP, "p")}),
+            Fake({PROJECT: "a file"}, dirs=parents(PROJECTS)),
+            Fake(dirs=parents(PROJECTS), links={PROJECT: os.path.join(TMP, "gone")}),
+            Fake({PROJECTS: "a file"}, dirs=parents(CONFIG)),
+            Fake(dirs=parents(HOME), links={CONFIG: os.path.join(TMP, "gone")}),
         ],
-        ids=["folder-symlink", "folder-is-a-file", "claude-outside", "claude-is-a-file", "claude-dangling"],
+        ids=[
+            "folder-symlink",
+            "folder-is-a-file",
+            "project-outside",
+            "project-is-a-file",
+            "project-dangling",
+            "projects-is-a-file",
+            "config-dangling",
+        ],
     )
-    def test_refuses_an_unsafe_folder(self, fake):
+    @pytest.mark.parametrize("command", [["list"], ["add", "--items", ITEMS], ["close", "0" * 12]])
+    def test_refuses_an_unsafe_folder(self, fake, command):
+        # Arrange
+        fake.files[ITEMS] = json.dumps([item()])
         # Act
-        code, out = fake.run("list", ROOT)
+        code, out = fake.run(command[0], ROOT, *command[1:])
         # Assert
         assert (code, out["ok"], out["code"]) == (1, False, "unsafe-path")
         assert fake.writes == []
 
     def test_refuses_a_symlink_loop(self):
         # Arrange
-        fake = Fake(dirs=[CLAUDE])
-        deps = deps_failing_at_claude(fake, errno.ELOOP)
+        fake = Fake(dirs=parents(PROJECT))
+        deps = fake.deps()
+        deps.realpath = failing(fake.realpath, PROJECT, errno.ELOOP)
         # Act
         code = mod.main(["list", ROOT], deps)
         # Assert
         assert (code, json.loads(fake.logs[-1])["code"]) == (1, "unsafe-path")
 
+    @pytest.mark.parametrize("folder", [CONFIG, PROJECTS, PROJECT, FOLDER])
+    def test_accepts_a_folder_that_appears_after_the_first_resolve(self, folder):
+        # Arrange
+        fake = Fake({path_of("1.md"): saved("One")})
+        deps = fake.deps()
+        misses = [folder]
+
+        def realpath(path):
+            if path in misses:
+                misses.remove(path)
+                raise FileNotFoundError(path)
+            return fake.realpath(path)
+
+        deps.realpath = realpath
+        # Act
+        code = mod.main(["list", ROOT], deps)
+        # Assert
+        assert (code, len(json.loads(fake.logs[-1]).get("items", []))) == (0, 1)
+        assert misses == []
+
+    @pytest.mark.parametrize("folder", [CONFIG, PROJECTS, PROJECT, FOLDER])
+    def test_accepts_a_folder_that_vanishes_after_the_resolve(self, folder):
+        # Arrange
+        fake = Fake(dirs=parents(os.path.dirname(folder)))
+        deps = fake.deps()
+        deps.realpath = lambda path: path if path == folder else fake.realpath(path)
+        # Act
+        code = mod.main(["list", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])) == (0, {"ok": True, "items": []})
+
     def test_raises_other_resolve_errors(self):
         # Arrange
-        fake = Fake(dirs=[CLAUDE])
-        deps = deps_failing_at_claude(fake, errno.EACCES)
+        fake = Fake(dirs=parents(PROJECT))
+        deps = fake.deps()
+        deps.realpath = failing(fake.realpath, PROJECT, errno.EIO)
         # Act / Assert
-        with pytest.raises(PermissionError):
+        with pytest.raises(OSError, match="failed"):
             mod.main(["list", ROOT], deps)
         assert fake.logs == []
 
@@ -526,18 +697,227 @@ class TestMainList:
         # Assert
         assert (code, out["code"]) == (1, "bad-root")
 
+    def test_refuses_a_project_path_with_a_line_break(self):
+        # Arrange
+        root = os.path.join(os.sep, "a\n- [ ] b")
+        fake = Fake(dirs=[root], items=[item()])
+        # Act
+        code, out = fake.run("add", root, "--items", ITEMS)
+        # Assert
+        assert (code, out["code"], fake.writes) == (1, "bad-root", [])
+
+    def test_leaves_out_a_file_of_another_project(self):
+        # Arrange
+        files = {
+            path_of("1.md"): FOREIGN + saved("Foreign"),
+            path_of("2.md"): "\ufeff" + FOREIGN + saved("Foreign with a BOM"),
+            path_of("3.md"): MARK + saved("Marked"),
+            path_of("4.md"): saved("Unmarked"),
+        }
+        fake = Fake(files)
+        # Act
+        _code, out = fake.run("list", ROOT)
+        # Assert
+        assert [entry["title"] for entry in out["items"]] == ["Marked", "Unmarked"]
+
+
+class TestFolder:
+    """Where `add` puts a new file."""
+
+    def file_of(self, fake):
+        code, out = fake.run("add", ROOT, "--items", ITEMS)
+        assert code == 0, out
+        assert out["file"] in fake.files
+        return os.path.dirname(out["file"])
+
+    def test_uses_the_home_folder_without_a_config_variable(self):
+        # Arrange
+        fake = Fake(items=[item()], env={"CLAUDE_CONFIG_DIR": ""})
+        # Act
+        folder = self.file_of(fake)
+        # Assert
+        assert folder == FOLDER
+
+    def test_uses_the_config_variable_and_the_fixed_name(self):
+        # Arrange
+        config = os.path.join(os.sep, "cfg")
+        fake = Fake(items=[item()], env={"CLAUDE_CONFIG_DIR": config, "CLAUDE_CODE_PROJECT_DIR_NAME": "team"})
+        # Act
+        folder = self.file_of(fake)
+        # Assert
+        assert folder == os.path.join(config, "projects", "team", "open")
+
+    @pytest.mark.parametrize("config", ["cfg", os.path.join("~", ".claude"), os.path.join(".", "cfg")])
+    def test_refuses_a_relative_config_directory(self, config):
+        # Arrange
+        fake = Fake(items=[item()], env={"CLAUDE_CONFIG_DIR": config})
+        # Act
+        code, out = fake.run("add", ROOT, "--items", ITEMS)
+        # Assert
+        assert (code, out["code"], fake.writes) == (1, "bad-config", [])
+
+    @pytest.mark.parametrize("link", [CONFIG, PROJECTS])
+    def test_follows_a_symlinked_config_or_projects_folder(self, link):
+        # Arrange
+        target = os.path.join(os.sep, "dotfiles")
+        fake = Fake(dirs=[target, *parents(os.path.dirname(link))], links={link: target}, items=[item()])
+        # Act
+        code, out = fake.run("add", ROOT, "--items", ITEMS)
+        # Assert
+        assert (code, out["file"]) == (0, path_of("20260102030405.md"))
+        assert fake.real(out["file"]).startswith(target + os.sep)
+
+    @pytest.mark.parametrize(
+        ("common", "expected"),
+        [("/main/.git", "-main"), ("/srv/app.git", "-srv-app-git")],
+        ids=["main-checkout", "bare-repository"],
+    )
+    def test_a_worktree_uses_the_folder_of_the_main_checkout(self, common, expected):
+        # Arrange
+        fake = Fake(**worktree(common), items=[item()])
+        # Act
+        folder = self.file_of(fake)
+        # Assert
+        assert folder == os.path.join(PROJECTS, expected, "open")
+
+    def test_a_worktree_with_relative_links_uses_the_main_checkout(self):
+        # Arrange
+        tree = worktree("/main/.git", back="../../../../repo/.git")
+        tree["files"][os.path.join(ROOT, ".git")] = "gitdir: ../main/.git/worktrees/repo\n"
+        fake = Fake(**tree, items=[item()])
+        # Act
+        folder = self.file_of(fake)
+        # Assert
+        assert folder == os.path.join(PROJECTS, "-main", "open")
+
+    @pytest.mark.parametrize(
+        "tree",
+        [
+            {"dirs": [os.path.join(ROOT, ".git")]},
+            {"files": {"/repo/.git": "gitdir: /super/.git/modules/repo\n"}, "dirs": ["/super/.git/modules/repo"]},
+            {"files": {"/repo/.git": "gitdir: /gone\n"}},
+            {"files": {"/repo/.git": "not a git file\n"}},
+            {"files": {"/repo/.git": "gitdir: \n"}},
+            {"files": {"/repo/.git": "gitdir: /main\nsecond line\n"}},
+            worktree("/main/.git", back="/elsewhere/.git"),
+            worktree("/main/.git", git_dir="/repo/fake"),
+        ],
+        ids=[
+            "git-directory",
+            "submodule",
+            "missing-target",
+            "malformed",
+            "empty-target",
+            "two-lines",
+            "no-back-link",
+            "forged-back-link",
+        ],
+    )
+    def test_anything_else_uses_the_folder_of_the_root(self, tree):
+        # Arrange
+        fake = Fake(**tree, items=[item()])
+        # Act
+        folder = self.file_of(fake)
+        # Assert
+        assert folder == FOLDER
+
+    @pytest.mark.parametrize("missing", ["commondir", "gitdir"])
+    def test_a_worktree_without_one_of_its_git_files_uses_the_root(self, missing):
+        # Arrange
+        tree = worktree("/main/.git")
+        del tree["files"][os.path.join("/main/.git/worktrees/repo", missing)]
+        fake = Fake(**tree, items=[item()])
+        # Act
+        folder = self.file_of(fake)
+        # Assert
+        assert folder == FOLDER
+
+    def test_a_link_to_the_git_file_of_a_worktree_uses_the_root(self):
+        # Arrange
+        tree = worktree("/main/.git", back="/tree/.git")
+        tree["files"]["/tree/.git"] = tree["files"].pop(os.path.join(ROOT, ".git"))
+        fake = Fake(**tree, links={os.path.join(ROOT, ".git"): "/tree/.git"}, items=[item()])
+        # Act
+        folder = self.file_of(fake)
+        # Assert
+        assert folder == FOLDER
+
+    @pytest.mark.parametrize(("number", "expected"), [(errno.ENAMETOOLONG, 0), (errno.EACCES, 1)])
+    def test_only_a_too_long_git_path_counts_as_malformed(self, number, expected):
+        # Arrange
+        fake = Fake({os.path.join(ROOT, ".git"): "gitdir: long\n", path_of("1.md"): saved("One")})
+        deps = fake.deps()
+        deps.realpath = failing(fake.realpath, os.path.join(ROOT, "long"), number)
+        # Act
+        code = mod.main(["list", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])["ok"]) == (expected, expected == 0)
+
+
+class TestNoAccess:
+    @pytest.mark.parametrize("number", [errno.EACCES, errno.EPERM, errno.EROFS])
+    @pytest.mark.parametrize(
+        ("call", "bad"), [("makedirs", FOLDER), ("create_file", path_of("20260102030405.md")), ("realpath", CONFIG)]
+    )
+    def test_add_reports_a_blocked_path_as_json(self, call, bad, number):
+        # Arrange
+        fake = Fake(items=[item()])
+        deps = fake.deps()
+        setattr(deps, call, failing(getattr(deps, call), bad, number))
+        # Act
+        code = mod.main(["add", ROOT, "--items", ITEMS], deps)
+        # Assert
+        assert code == 1
+        assert json.loads(fake.logs[-1]) == {"ok": False, "code": "no-access", "message": f"no access to {bad}"}
+
+    @pytest.mark.parametrize("command", [["list"], ["close", "0" * 12]])
+    def test_list_and_close_report_a_blocked_folder(self, command):
+        # Arrange
+        fake = Fake({path_of("1.md"): saved("One")})
+        deps = fake.deps()
+        deps.listdir = failing(fake.listdir, FOLDER, errno.EPERM)
+        # Act
+        code = mod.main([command[0], ROOT, *command[1:]], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])["code"]) == (1, "no-access")
+
+    def test_names_the_root_when_the_error_has_no_path(self):
+        # Arrange
+        fake = Fake(items=[item()])
+        deps = fake.deps()
+
+        def denied(path):
+            raise PermissionError(errno.EACCES, "denied")
+
+        deps.makedirs = denied
+        # Act
+        mod.main(["add", ROOT, "--items", ITEMS], deps)
+        # Assert
+        assert json.loads(fake.logs[-1])["message"] == f"no access to {ROOT}"
+
+    def test_raises_another_os_error(self):
+        # Arrange
+        fake = Fake(items=[item()])
+        deps = fake.deps()
+        deps.makedirs = failing(deps.makedirs, FOLDER, errno.ENOSPC)
+        # Act / Assert
+        with pytest.raises(OSError, match="failed"):
+            mod.main(["add", ROOT, "--items", ITEMS], deps)
+        assert fake.logs == []
+
 
 class TestMainAdd:
-    def test_writes_one_file_and_the_gitignore(self):
+    def test_writes_one_marked_file_and_nothing_else(self):
         # Arrange
         fake = Fake(items=[item(), item(title="Retry has no timeout.")])
         # Act
         code, out = fake.run("add", ROOT, "--items", ITEMS)
         # Assert
         assert code == 0
-        assert out["file"] == ".claude/open/20260102030405.md"
+        assert out["file"] == path_of("20260102030405.md")
         assert [a["title"] for a in out["added"]] == ["Retry has no timeout"]
-        assert fake.files[path_of(".gitignore")] == "*\n"
+        assert fake.writes == [path_of("20260102030405.md")]
+        assert fake.files[path_of("20260102030405.md")].startswith(MARK + "# Open items\n")
         assert len(mod.parse_items(fake.files[path_of("20260102030405.md")])) == 1
 
     def test_merges_the_lines_of_two_new_items_with_one_key(self):
@@ -567,7 +947,7 @@ class TestMainAdd:
         # Act
         _code, out = fake.run("add", ROOT, "--items", ITEMS)
         # Assert
-        assert out["file"] == ".claude/open/20260102030406.md"
+        assert out["file"] == path_of("20260102030406.md")
         assert fake.files[path_of("20260102030405.md")] == saved("Old")
 
     def test_keeps_an_existing_gitignore(self):
@@ -585,7 +965,7 @@ class TestMainAdd:
         _code, out = fake.run("add", ROOT, "--items", ITEMS)
         # Assert
         assert out["file"] is None
-        assert [s["file"] for s in out["skipped"]] == [".claude/open/1.md"]
+        assert [s["file"] for s in out["skipped"]] == [path_of("1.md")]
         assert fake.writes == []
 
     def test_reopens_a_ticked_item_in_place(self):
@@ -594,7 +974,7 @@ class TestMainAdd:
         # Act
         _code, out = fake.run("add", ROOT, "--items", ITEMS)
         # Assert
-        assert [r["file"] for r in out["reopened"]] == [".claude/open/1.md"]
+        assert [r["file"] for r in out["reopened"]] == [path_of("1.md")]
         assert out["file"] is None
         assert fake.files[path_of("1.md")] == saved("Retry has no timeout")
 
@@ -605,7 +985,7 @@ class TestMainAdd:
         # Act
         _code, out = fake.run("add", ROOT, "--items", ITEMS)
         # Assert
-        assert [s["file"] for s in out["skipped"]] == [".claude/open/2.md"]
+        assert [s["file"] for s in out["skipped"]] == [path_of("2.md")]
         assert (out["reopened"], out["file"], fake.writes) == ([], None, [])
 
     def test_reopens_two_ticked_items_of_one_file(self):
@@ -647,8 +1027,42 @@ class TestMainAdd:
         # Assert
         assert (code, out["code"], fake.writes) == (1, "bad-items", [])
 
+    @pytest.mark.parametrize("mark", [" ", "x"])
+    def test_ignores_the_same_item_of_another_project(self, mark):
+        # Arrange
+        foreign = FOREIGN + saved("Retry has no timeout", mark)
+        fake = Fake({path_of("20260102030405.md"): foreign}, items=[item()])
+        # Act
+        _code, out = fake.run("add", ROOT, "--items", ITEMS)
+        # Assert
+        assert (out["file"], out["skipped"], out["reopened"]) == (path_of("20260102030406.md"), [], [])
+        assert fake.files[path_of("20260102030405.md")] == foreign
+
 
 class TestMainClose:
+    def test_ignores_the_same_item_of_another_project(self):
+        # Arrange
+        fake = Fake({path_of("1.md"): FOREIGN + saved("One")})
+        key = mod.item_key("One", ["a.py"])
+        # Act
+        _code, out = fake.run("close", ROOT, key)
+        # Assert
+        assert (out["missing"], out["ticked"], fake.writes) == ([key], [], [])
+
+    @pytest.mark.parametrize("bom", ["", "\ufeff"])
+    def test_ticks_then_deletes_a_file_that_holds_the_old_comments(self, bom):
+        # Arrange
+        before = "# Open items\n\n<!-- markdownlint-disable-file -->\n<!-- prettier-ignore-start -->\n\n"
+        text = f"{bom}{before}{saved('One')}{saved('Two')}\n<!-- prettier-ignore-end -->\n"
+        fake = Fake({path_of("1.md"): text})
+        fake.run("close", ROOT, mod.item_key("One", ["a.py"]))
+        ticked = fake.files[path_of("1.md")]
+        # Act
+        _code, out = fake.run("close", ROOT, mod.item_key("Two", ["a.py"]))
+        # Assert
+        assert ticked == text.replace("- [ ] **One", "- [x] **One")
+        assert out["deleted"] == [path_of("1.md")]
+
     def test_ticks_the_named_item_and_keeps_a_file_with_open_items(self):
         # Arrange
         text = saved("One") + saved("Two")
@@ -658,7 +1072,7 @@ class TestMainClose:
         code, out = fake.run("close", ROOT, key)
         # Assert
         assert code == 0
-        assert out == {"ok": True, "ticked": [{"key": key, "file": ".claude/open/1.md"}], "deleted": [], "missing": []}
+        assert out == {"ok": True, "ticked": [{"key": key, "file": path_of("1.md")}], "deleted": [], "missing": []}
         assert fake.files[path_of("1.md")] == saved("One") + saved("Two", "x")
 
     @pytest.mark.parametrize(
@@ -689,7 +1103,7 @@ class TestMainClose:
         # Act
         _code, out = fake.run("close", ROOT, *keys)
         # Assert
-        assert out["deleted"] == [".claude/open/1.md", ".claude/open/2.md"]
+        assert out["deleted"] == [path_of("1.md"), path_of("2.md")]
         assert [path for path in fake.files if path.endswith(".md")] == []
 
     def test_changes_only_the_checkbox_of_an_item_with_wrapped_fields(self):
@@ -704,7 +1118,7 @@ class TestMainClose:
 
     def test_keeps_a_rendered_file_while_an_item_is_open(self):
         # Arrange
-        text = mod.render_file([item(title="One"), item(title="Two")])
+        text = mod.render_file([item(title="One"), item(title="Two")], ROOT)
         fake = Fake({path_of("1.md"): text})
         # Act
         _code, out = fake.run("close", ROOT, mod.item_key("One", ["a.py"]))
@@ -714,12 +1128,12 @@ class TestMainClose:
 
     def test_deletes_a_rendered_file_after_its_last_tick(self):
         # Arrange
-        text = mod.render_file([item(title="One"), item(title="Two")])
+        text = mod.render_file([item(title="One"), item(title="Two")], ROOT)
         fake = Fake({path_of("1.md"): text.replace("- [ ] **One", "- [x] **One")})
         # Act
         _code, out = fake.run("close", ROOT, mod.item_key("Two", ["a.py"]))
         # Assert
-        assert out["deleted"] == [".claude/open/1.md"]
+        assert out["deleted"] == [path_of("1.md")]
         assert path_of("1.md") not in fake.files
 
     def test_keeps_a_file_that_holds_a_nested_open_box(self):
@@ -749,7 +1163,17 @@ class TestMainClose:
 
     @pytest.mark.parametrize(
         "argv",
-        [[], ["list"], ["list", ""], ["add", ROOT], ["close", ROOT], ["list", ROOT, "--all"], ["drop", ROOT]],
+        [
+            [],
+            ["list"],
+            ["list", ""],
+            ["add", ROOT],
+            ["close", ROOT],
+            ["list", ROOT, "--all"],
+            ["drop", ROOT],
+            ["migrate"],
+            ["migrate", ROOT, "extra"],
+        ],
     )
     def test_rejects_bad_arguments(self, argv):
         # Arrange
@@ -758,6 +1182,256 @@ class TestMainClose:
         code = mod.main(argv, fake.deps())
         # Assert
         assert (code, len(fake.errors), fake.logs) == (2, 1, [])
+
+
+class TestMainMigrate:
+    def test_moves_nothing_without_a_legacy_folder(self):
+        # Arrange
+        fake = Fake(dirs=[CLAUDE])
+        # Act
+        code, out = fake.run("migrate", ROOT)
+        # Assert
+        assert (code, out, fake.writes) == (0, {"ok": True, "moved": [], "left": []}, [])
+
+    def test_moves_each_checklist_in_order_and_cleans_up(self):
+        # Arrange
+        one, two = saved("One").replace("\n", "\r\n") + "\udcff", saved("Two", "x")
+        fake = Fake({legacy("2.md"): two, legacy("1.md"): one, legacy(".gitignore"): "*\n"})
+        # Act
+        code, out = fake.run("migrate", ROOT)
+        # Assert
+        assert (code, out) == (0, {"ok": True, "moved": [path_of("1.md"), path_of("2.md")], "left": []})
+        assert fake.files == {path_of("1.md"): MARK + one, path_of("2.md"): MARK + two}
+        assert LEGACY not in fake.dirs
+        assert CLAUDE in fake.dirs
+
+    def test_puts_the_marker_after_a_bom(self):
+        # Arrange
+        fake = Fake({legacy("1.md"): "\ufeff" + saved("One")})
+        # Act
+        fake.run("migrate", ROOT)
+        # Assert
+        assert fake.files[path_of("1.md")] == "\ufeff" + MARK + saved("One")
+
+    def test_keeps_an_existing_marker(self):
+        # Arrange
+        fake = Fake({legacy("1.md"): MARK + saved("One")})
+        # Act
+        fake.run("migrate", ROOT)
+        # Assert
+        assert fake.files[path_of("1.md")] == MARK + saved("One")
+
+    def test_takes_a_free_timestamp_when_the_name_is_taken(self):
+        # Arrange
+        files = {path: saved("Kept") for path in (path_of("1.md"), path_of("20260102030405.md"))}
+        fake = Fake({**files, legacy("1.md"): saved("One")})
+        # Act
+        _code, out = fake.run("migrate", ROOT)
+        # Assert
+        assert out["moved"] == [path_of("20260102030406.md")]
+        assert fake.files == {**files, path_of("20260102030406.md"): MARK + saved("One")}
+
+    @pytest.mark.parametrize(
+        "kept",
+        [
+            {legacy("notes.md"): "# Notes\n", legacy(".gitignore"): "*\n"},
+            {legacy("notes.txt"): saved("Text"), legacy(".gitignore"): "*\n"},
+            {legacy(".gitignore"): "mine\n"},
+        ],
+        ids=["markdown-without-items", "other-file", "changed-gitignore"],
+    )
+    def test_keeps_every_other_file(self, kept):
+        # Arrange
+        fake = Fake({**kept, legacy("1.md"): saved("One")})
+        # Act
+        _code, out = fake.run("migrate", ROOT)
+        # Assert
+        assert out["moved"] == [path_of("1.md")]
+        assert fake.files == {**kept, path_of("1.md"): MARK + saved("One")}
+        assert LEGACY in fake.dirs
+
+    def test_never_moves_a_symlinked_file(self):
+        # Arrange
+        outside = os.path.join(TMP, "out.md")
+        fake = Fake({outside: saved("Outside")}, dirs=parents(LEGACY), links={legacy("1.md"): outside})
+        # Act
+        _code, out = fake.run("migrate", ROOT)
+        # Assert
+        assert (out["moved"], fake.writes) == ([], [])
+
+    @pytest.mark.parametrize(
+        "fake",
+        [
+            Fake(dirs=[CLAUDE, os.path.join(TMP, "o")], links={LEGACY: os.path.join(TMP, "o")}),
+            Fake({LEGACY: "a file"}, dirs=[CLAUDE]),
+            Fake(dirs=[os.path.join(TMP, "c")], links={CLAUDE: os.path.join(TMP, "c")}),
+            Fake({CLAUDE: "a file"}),
+            Fake(links={CLAUDE: os.path.join(TMP, "gone")}),
+        ],
+        ids=["folder-symlink", "folder-is-a-file", "claude-outside", "claude-is-a-file", "claude-dangling"],
+    )
+    def test_refuses_an_unsafe_legacy_folder(self, fake):
+        # Act
+        code, out = fake.run("migrate", ROOT)
+        # Assert
+        assert (code, out["code"], fake.writes) == (1, "unsafe-path", [])
+
+    def test_reads_the_legacy_folder_of_the_worktree_itself(self):
+        # Arrange
+        tree = worktree("/main/.git")
+        tree["files"][legacy("1.md")] = saved("One")
+        fake = Fake(**tree)
+        # Act
+        _code, out = fake.run("migrate", ROOT)
+        # Assert
+        assert out["moved"] == [os.path.join(PROJECTS, "-main", "open", "1.md")]
+        assert fake.files[out["moved"][0]].startswith("<!-- project: /main -->\n")
+
+    def test_leaves_no_copy_when_the_legacy_file_cannot_be_removed(self):
+        # Arrange
+        fake = Fake({legacy("1.md"): saved("One")})
+        deps = fake.deps()
+        deps.remove = failing(fake.remove, legacy("1.md"), errno.EACCES)
+        # Act
+        code = mod.main(["migrate", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])["code"]) == (1, "no-access")
+        assert fake.files == {legacy("1.md"): saved("One")}
+
+    def test_keeps_the_legacy_file_when_the_new_folder_is_blocked(self):
+        # Arrange
+        fake = Fake({legacy("1.md"): saved("One")})
+        deps = fake.deps()
+        deps.makedirs = failing(deps.makedirs, FOLDER, errno.EROFS)
+        # Act
+        code = mod.main(["migrate", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])["code"]) == (1, "no-access")
+        assert fake.files == {legacy("1.md"): saved("One")}
+
+    def test_leaves_a_file_marked_for_another_project(self):
+        # Arrange
+        foreign = {
+            legacy("1.md"): FOREIGN + saved("One"),
+            legacy("no-items.md"): FOREIGN,
+            legacy(".gitignore"): "*\n",
+        }
+        fake = Fake({**foreign, legacy("2.md"): saved("Two")})
+        # Act
+        _code, out = fake.run("migrate", ROOT)
+        # Assert
+        assert (out["moved"], out["left"]) == ([path_of("2.md")], [legacy("1.md")])
+        assert fake.files == {**foreign, path_of("2.md"): MARK + saved("Two")}
+        assert LEGACY in fake.dirs
+
+    @pytest.mark.parametrize("call", ["read_file", "remove"])
+    def test_skips_a_file_that_another_run_moved_first(self, call):
+        # Arrange
+        fake = Fake({legacy("1.md"): saved("One"), legacy("2.md"): saved("Two")})
+        deps = fake.deps()
+        setattr(deps, call, failing(getattr(deps, call), legacy("1.md"), errno.ENOENT))
+        # Act
+        code = mod.main(["migrate", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])["moved"]) == (0, [path_of("2.md")])
+        assert path_of("1.md") not in fake.files
+
+    @pytest.mark.parametrize(
+        ("call", "bad"),
+        [("read_file", legacy(".gitignore")), ("remove", legacy(".gitignore")), ("rmdir", LEGACY)],
+    )
+    def test_accepts_a_cleanup_that_another_run_did_first(self, call, bad):
+        # Arrange
+        fake = Fake({legacy("1.md"): saved("One"), legacy(".gitignore"): "*\n"})
+        deps = fake.deps()
+        setattr(deps, call, failing(getattr(deps, call), bad, errno.ENOENT))
+        # Act
+        code = mod.main(["migrate", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])["moved"]) == (0, [path_of("1.md")])
+
+    @pytest.mark.parametrize("number", [errno.EACCES, errno.EPERM, errno.EROFS])
+    @pytest.mark.parametrize(
+        ("call", "bad"),
+        [("read_file", legacy(".gitignore")), ("remove", legacy(".gitignore")), ("rmdir", LEGACY)],
+    )
+    def test_ignores_a_blocked_cleanup(self, call, bad, number):
+        # Arrange
+        fake = Fake({legacy("1.md"): saved("One"), legacy(".gitignore"): "*\n"})
+        deps = fake.deps()
+        setattr(deps, call, failing(getattr(deps, call), bad, number))
+        # Act
+        code = mod.main(["migrate", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])) == (0, {"ok": True, "moved": [path_of("1.md")], "left": []})
+
+    def test_raises_another_cleanup_error(self):
+        # Arrange
+        fake = Fake({legacy("1.md"): saved("One"), legacy(".gitignore"): "*\n"})
+        deps = fake.deps()
+        deps.rmdir = failing(fake.rmdir, LEGACY, errno.EIO)
+        # Act / Assert
+        with pytest.raises(OSError, match="failed"):
+            mod.main(["migrate", ROOT], deps)
+
+    @pytest.mark.parametrize("number", [errno.EACCES, errno.EPERM, errno.EROFS])
+    @pytest.mark.parametrize(("call", "bad"), [("create_file", path_of("2.md")), ("remove", legacy("2.md"))])
+    def test_stops_at_a_blocked_file_and_reports_what_it_moved(self, call, bad, number):
+        # Arrange
+        stay = {
+            legacy("2.md"): saved("Two"),
+            legacy("3.md"): saved("Three"),
+            legacy("4.md"): FOREIGN + saved("Four"),
+            legacy("notes.md"): "# Notes\n",
+        }
+        fake = Fake({**stay, legacy("1.md"): saved("One")})
+        deps = fake.deps()
+        setattr(deps, call, failing(getattr(deps, call), bad, number))
+        # Act
+        code = mod.main(["migrate", ROOT], deps)
+        # Assert
+        left = [legacy("2.md"), legacy("3.md"), legacy("4.md")]
+        assert (code, json.loads(fake.logs[-1])) == (0, {"ok": True, "moved": [path_of("1.md")], "left": left})
+        assert fake.files == {**stay, path_of("1.md"): MARK + saved("One")}
+
+    def test_reports_no_access_when_only_a_foreign_file_came_first(self):
+        # Arrange
+        files = {legacy("1.md"): FOREIGN + saved("One"), legacy("2.md"): saved("Two")}
+        fake = Fake(files)
+        deps = fake.deps()
+        deps.remove = failing(fake.remove, legacy("2.md"), errno.EACCES)
+        # Act
+        code = mod.main(["migrate", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])["code"]) == (1, "no-access")
+        assert fake.files == files
+
+    def test_raises_another_error_after_a_move(self):
+        # Arrange
+        fake = Fake({legacy("1.md"): saved("One"), legacy("2.md"): saved("Two")})
+        deps = fake.deps()
+        deps.create_file = failing(fake.create_file, path_of("2.md"), errno.ENOSPC)
+        # Act / Assert
+        with pytest.raises(OSError, match="failed"):
+            mod.main(["migrate", ROOT], deps)
+        assert fake.logs == []
+
+    @pytest.mark.parametrize("gone_after", [legacy("1.md"), None], ids=["after-the-move", "before-the-listing"])
+    def test_accepts_a_legacy_folder_that_vanishes(self, gone_after):
+        # Arrange
+        fake = Fake({legacy("1.md"): saved("One")})
+        deps = fake.deps()
+
+        def listdir(path):
+            if path == LEGACY and gone_after not in fake.files:
+                raise FileNotFoundError(path)
+            return fake.listdir(path)
+
+        deps.listdir = listdir
+        # Act
+        code = mod.main(["migrate", ROOT], deps)
+        # Assert
+        assert (code, json.loads(fake.logs[-1])["moved"]) == (0, [path_of("1.md")] if gone_after else [])
 
 
 class TestEntry:

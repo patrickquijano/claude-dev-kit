@@ -14,9 +14,18 @@ mod = load_script("skills/record-open-items/scripts/open_items.py")
 SCRIPT = ROOT / "skills" / "record-open-items" / "scripts" / "open_items.py"
 
 
-def run(*args):
+@pytest.fixture(autouse=True)
+def config(tmp_path, monkeypatch):
+    """The Claude config directory of every run, so no test ever touches the real one."""
+    folder = tmp_path / "config"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(folder))
+    monkeypatch.delenv("CLAUDE_CODE_PROJECT_DIR_NAME", raising=False)
+    return folder
+
+
+def run(*args, script=SCRIPT):
     return subprocess.run(
-        [sys.executable, str(SCRIPT), *args], capture_output=True, text=True, encoding="utf-8", timeout=15, check=False
+        [sys.executable, str(script), *args], capture_output=True, text=True, encoding="utf-8", timeout=15, check=False
     )
 
 
@@ -28,7 +37,7 @@ def item(title="Retry has no timeout", where=("src/a.py:3",)):
 def project(tmp_path):
     root = tmp_path / "project"
     root.mkdir()
-    return root
+    return root.resolve()
 
 
 @pytest.fixture
@@ -47,8 +56,25 @@ def add(project, items):
     return json.loads(res.stdout)
 
 
+def folder_of(project):
+    name = re.sub(r"[^A-Za-z0-9]", "-", str(project.resolve()))
+    return Path(os.environ["CLAUDE_CONFIG_DIR"], "projects", name, "open")
+
+
 def markdown(project):
-    return sorted((project / ".claude" / "open").glob("*.md"))
+    return sorted(folder_of(project).glob("*.md"))
+
+
+def legacy_folder(project):
+    folder = project / ".claude" / "open"
+    folder.mkdir(parents=True)
+    return folder
+
+
+def git(*args, cwd):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", *identity, *args], cwd=cwd, env=env, capture_output=True, timeout=30, check=True)
 
 
 def symlink(link, target):
@@ -59,20 +85,21 @@ def symlink(link, target):
 
 
 class TestOpenItemsCli:
-    def test_first_add_writes_one_timestamped_file_and_the_gitignore(self, project, items_file):
+    def test_first_add_writes_one_timestamped_file_and_nothing_in_the_project(self, project, items_file):
         # Arrange
         items = items_file(item())
         # Act
         out = add(project, items)
         # Assert
-        assert re.fullmatch(r"\.claude/open/\d{14}\.md", out["file"])
-        assert (project / out["file"]).read_bytes() == (
-            b"# Open items\n\n<!-- markdownlint-disable-file -->\n<!-- prettier-ignore-start -->\n\n"
+        assert re.fullmatch(r"\d{14}\.md", Path(out["file"]).name)
+        assert Path(out["file"]).parent == folder_of(project)
+        assert Path(out["file"]).read_bytes() == (
+            b"<!-- project: " + os.fsencode(project) + b" -->\n\n# Open items\n\n"
             b"- [ ] **Retry has no timeout.**\n  - Where: `src/a.py:3`\n"
             b"  - Impact: requests hang\n  - Fix: set a timeout\n"
-            b"\n<!-- prettier-ignore-end -->\n"
         )
-        assert (project / ".claude" / "open" / ".gitignore").read_bytes() == b"*\n"
+        assert [path.name for path in folder_of(project).iterdir()] == [Path(out["file"]).name]
+        assert list(project.iterdir()) == []
 
     def test_a_repeated_list_writes_no_new_file(self, project, items_file):
         # Arrange
@@ -84,7 +111,7 @@ class TestOpenItemsCli:
 
     def test_a_ticked_item_reported_again_is_reopened_in_place(self, project, items_file):
         # Arrange
-        first = project / add(project, items_file(item()))["file"]
+        first = Path(add(project, items_file(item()))["file"])
         original = first.read_bytes()
         first.write_bytes(original.replace(b"- [ ]", b"- [x]"))
         # Act
@@ -94,7 +121,7 @@ class TestOpenItemsCli:
 
     def test_a_taken_timestamp_moves_to_the_next_second(self, project, items_file):
         # Arrange
-        folder = project / ".claude" / "open"
+        folder = folder_of(project)
         folder.mkdir(parents=True)
         (folder / "20260102030405.md").write_bytes(b"kept\n")
         deps = mod.Deps(log=lambda line: None, now=lambda: datetime(2026, 1, 2, 3, 4, 5))
@@ -108,7 +135,7 @@ class TestOpenItemsCli:
 
     def test_close_ticks_one_item_and_preserves_every_other_byte(self, project, items_file):
         # Arrange
-        path = project / add(project, items_file(item(title="One"), item(title="Two")))["file"]
+        path = Path(add(project, items_file(item(title="One"), item(title="Two")))["file"])
         before = path.read_bytes().replace(b"\n", b"\r\n") + b"\xff note"
         path.write_bytes(before)
         key = mod.item_key("Two", ["src/a.py"])
@@ -138,7 +165,7 @@ class TestOpenItemsCli:
 
     def test_parses_a_hand_written_checklist(self, project):
         # Arrange
-        folder = project / ".claude" / "open"
+        folder = folder_of(project)
         folder.mkdir(parents=True)
         (folder / "20260101000000.md").write_text(
             "# Heading\n\nSource: a run.\n\n## Open\n\n- [ ] **One.**\n  - Where: `a.py` (body), `b.py:7`\n"
@@ -158,8 +185,8 @@ class TestOpenItemsCli:
         # Arrange
         outside = tmp_path / "outside"
         outside.mkdir()
-        (project / ".claude").mkdir()
-        symlink(project / ".claude" / "open", outside)
+        folder_of(project).parent.mkdir(parents=True)
+        symlink(folder_of(project), outside)
         # Act
         res = run("add", str(project), "--items", items_file(item()))
         # Assert
@@ -168,8 +195,10 @@ class TestOpenItemsCli:
 
     def test_refuses_a_symlink_loop_as_json(self, project):
         # Arrange
+        loop = folder_of(project).parent
+        loop.parent.mkdir(parents=True)
         try:
-            (project / ".claude").symlink_to(".claude")
+            loop.symlink_to(loop.name)
         except OSError:
             pytest.skip("symlinks are not available")
         # Act
@@ -182,7 +211,7 @@ class TestOpenItemsCli:
         outside = tmp_path / "outside.md"
         outside.write_text("- [x] **Retry has no timeout.**\n  - Where: `src/a.py`\n", encoding="utf-8")
         before = outside.read_bytes()
-        folder = project / ".claude" / "open"
+        folder = folder_of(project)
         folder.mkdir(parents=True)
         symlink(folder / "20260101000000.md", outside)
         # Act
@@ -201,7 +230,7 @@ class TestOpenItemsCli:
         res = run("add", str(project), "--items", str(outside))
         # Assert
         assert (res.returncode, json.loads(res.stdout)["code"]) == (1, "bad-items")
-        assert not (project / ".claude").exists()
+        assert not folder_of(project).exists()
 
     def test_bad_arguments_exit_2(self):
         # Arrange
@@ -215,13 +244,139 @@ class TestOpenItemsCli:
         # Arrange
         copy = shutil.copy(SCRIPT, tmp_path / "open_items.py")
         # Act
-        res = subprocess.run(
-            [sys.executable, str(copy), "list", str(project)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=15,
-            check=False,
-        )
+        res = run("list", str(project), script=copy)
         # Assert
         assert json.loads(res.stdout) == {"ok": True, "items": []}
+
+    def test_a_relative_config_directory_is_refused(self, project, monkeypatch):
+        # Arrange
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", "config")
+        # Act
+        res = run("list", str(project))
+        # Assert
+        assert (res.returncode, json.loads(res.stdout)["code"]) == (1, "bad-config")
+
+    def test_without_a_config_variable_the_home_folder_is_used(self, project, items_file, tmp_path, monkeypatch):
+        # Arrange
+        monkeypatch.delenv("CLAUDE_CONFIG_DIR")
+        for name in ("HOME", "USERPROFILE"):
+            monkeypatch.setenv(name, str(tmp_path / "home"))
+        items = items_file(item())
+        # Act
+        out = add(project, items)
+        # Assert
+        assert Path(out["file"]).is_relative_to(tmp_path / "home" / ".claude" / "projects")
+
+    def test_two_projects_with_one_fixed_name_stay_apart(self, project, items_file, tmp_path, monkeypatch):
+        # Arrange
+        monkeypatch.setenv("CLAUDE_CODE_PROJECT_DIR_NAME", "shared")
+        other = tmp_path / "other"
+        other.mkdir()
+        first = add(project, items_file(item()))
+        # Act
+        second = add(other, items_file(item()))
+        # Assert
+        assert Path(first["file"]).parent == Path(second["file"]).parent
+        assert (len(second["added"]), second["skipped"]) == (1, [])
+
+    def test_a_worktree_shares_the_folder_of_the_main_checkout(self, project, items_file, tmp_path):
+        # Arrange
+        git("init", "--quiet", cwd=project)
+        git("commit", "--quiet", "--allow-empty", "-m", "chore: seed", cwd=project)
+        tree = tmp_path / "tree"
+        git("worktree", "add", "--quiet", str(tree), cwd=project)
+        saved = add(project, items_file(item()))
+        # Act
+        out = add(tree, items_file(item()))
+        # Assert
+        assert [entry["file"] for entry in out["skipped"]] == [saved["file"]]
+        assert Path(saved["file"]).parent == folder_of(project)
+
+    @pytest.mark.parametrize("plant", ["link", "too-long"])
+    def test_a_planted_git_file_never_opens_another_project(self, project, items_file, tmp_path, plant):
+        # Arrange
+        git("init", "--quiet", cwd=project)
+        git("commit", "--quiet", "--allow-empty", "-m", "chore: seed", cwd=project)
+        tree, planted = tmp_path / "tree", tmp_path / "planted"
+        git("worktree", "add", "--quiet", str(tree), cwd=project)
+        add(tree, items_file(item()))
+        planted.mkdir()
+        if plant == "link":
+            symlink(planted / ".git", tree / ".git")
+        else:
+            (planted / ".git").write_text(f"gitdir: {'x' * 5000}\n", encoding="utf-8")
+        # Act
+        res = run("list", str(planted))
+        # Assert
+        assert json.loads(res.stdout or "{}") == {"ok": True, "items": []}, res.stderr
+
+    def test_a_worktree_of_a_bare_repository_uses_its_folder(self, project, items_file, tmp_path):
+        # Arrange
+        git("init", "--quiet", cwd=project)
+        git("commit", "--quiet", "--allow-empty", "-m", "chore: seed", cwd=project)
+        bare, tree = tmp_path / "app.git", tmp_path / "tree"
+        git("clone", "--quiet", "--bare", str(project), str(bare), cwd=tmp_path)
+        git("worktree", "add", "--quiet", str(tree), cwd=bare)
+        # Act
+        out = add(tree, items_file(item()))
+        # Assert
+        assert Path(out["file"]).parent == folder_of(bare)
+
+    @pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="root ignores file modes")
+    def test_a_blocked_config_directory_is_reported_as_json(self, project, items_file, config):
+        # Arrange
+        config.mkdir(mode=0o500)
+        # Act
+        res = run("add", str(project), "--items", items_file(item()))
+        # Assert
+        assert (res.returncode, json.loads(res.stdout)["code"], res.stderr) == (1, "no-access", "")
+
+
+class TestMigrateCli:
+    LEGACY = b"\xef\xbb\xbf# Open items\r\n\r\n- [ ] **One.**\r\n  - Where: `a.py`\r\n\xff note"
+
+    def test_moves_every_byte_and_removes_the_legacy_folder(self, project):
+        # Arrange
+        folder = legacy_folder(project)
+        (folder / "20260101000000.md").write_bytes(self.LEGACY)
+        (folder / ".gitignore").write_bytes(b"*\n")
+        # Act
+        res = run("migrate", str(project))
+        # Assert
+        moved = folder_of(project) / "20260101000000.md"
+        assert json.loads(res.stdout) == {"ok": True, "moved": [str(moved)], "left": []}
+        marker = b"<!-- project: " + os.fsencode(project) + b" -->\n\n"
+        assert moved.read_bytes() == self.LEGACY[:3] + marker + self.LEGACY[3:]
+        assert list((project / ".claude").iterdir()) == []
+
+    def test_a_second_run_moves_nothing(self, project):
+        # Arrange
+        (legacy_folder(project) / "20260101000000.md").write_bytes(self.LEGACY)
+        run("migrate", str(project))
+        # Act
+        res = run("migrate", str(project))
+        # Assert
+        assert json.loads(res.stdout) == {"ok": True, "moved": [], "left": []}
+        assert len(markdown(project)) == 1
+
+    def test_without_a_legacy_folder_writes_nothing(self, project, config):
+        # Arrange
+        root = str(project)
+        # Act
+        res = run("migrate", root)
+        # Assert
+        assert json.loads(res.stdout) == {"ok": True, "moved": [], "left": []}
+        assert not config.exists()
+
+    def test_refuses_a_symlinked_legacy_folder(self, project, tmp_path):
+        # Arrange
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "1.md").write_bytes(self.LEGACY)
+        (project / ".claude").mkdir()
+        symlink(project / ".claude" / "open", outside)
+        # Act
+        res = run("migrate", str(project))
+        # Assert
+        assert (res.returncode, json.loads(res.stdout)["code"]) == (1, "unsafe-path")
+        assert (outside / "1.md").read_bytes() == self.LEGACY
