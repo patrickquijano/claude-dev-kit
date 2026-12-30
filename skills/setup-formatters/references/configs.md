@@ -8,8 +8,9 @@
 
 Identify it for every formatter the run chose or kept, before anything is written. Each formatter passes these fields to `plan` (`flow.md` `## Plan`), which prints them as one line:
 
+- `types`: the file types the tool handles in this repo, by their `tools.md` names, the types of the files in `create` included; never empty.
 - `keys`: the keys to write with their values; empty prints `tool defaults`.
-- `ignores`: the ignore paths, each with the setting that holds it; empty prints `none needed`.
+- `ignores`: the ignore paths, each with the setting that holds it, and each path the planned install will create and the tool would read, by name and marked `(after install)`, such as `node_modules/ (after install)` and `package-lock.json (after install)` for npm. Never a placeholder such as "paths found after install"; empty prints `none needed`.
 - `aligned`: the linter it follows, or `null`.
 - `config`: `new` when this run writes the tool's config for the first time, `changed` when it overwrites or extends one, `kept` when it leaves one as it is, `none` when the tool has no config file.
 - `source` and `read`: the official URL, and `true` when this run read that page, `false` for the catalog line; `source` is `null` unless `config` is `new`.
@@ -17,7 +18,7 @@ Identify it for every formatter the run chose or kept, before anything is writte
 1. Take the tool's line in `## Config files and defaults`. For each tool whose config this run writes for the first time, read its page in `## Sources` and check the line against it: the official docs win over the catalog, and an entry in `keys` names the difference. A page that cannot be read (no web access, a denied prompt) → use the catalog line. The line then ends `source: <URL> (read)` or `source: <URL> (catalog)`. A run that writes no new config reads nothing.
 2. Replace its choices with the answers of `## Setup choices`.
 3. Apply the linter's values (`linter-alignment.md`, `## YAML alignment`); on a clash the alignment wins over the catalog, and a value the user wrote wins over both.
-4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). A path an install creates is added at the ignore step.
+4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). Add the `(after install)` paths to the plan only: the ignore step writes what `ignore-paths` finds then, nothing else.
 5. Drop what the no-redundant rule drops; ignore paths stay.
 
 What counts as recommended, in this order: the tool's official docs, a published standard the tool implements (such as PER Coding Style), then the tool's own defaults. A blog post or another project's config never counts.

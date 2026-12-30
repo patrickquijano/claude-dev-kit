@@ -8,8 +8,9 @@
 
 Identify it for every linter the run chose or kept, before anything is written. Each linter passes these fields to `plan` (`flow.md` `## Plan`), which prints them as one line:
 
+- `types`: the file types the tool handles in this repo, by their `tools.md` names, the types of the files in `create` included; never empty.
 - `keys`: the keys to write with their values; empty prints `tool defaults`.
-- `ignores`: the ignore paths, each with the setting that holds it; empty prints `none needed`.
+- `ignores`: the ignore paths, each with the setting that holds it, and each path the planned install will create and the tool would read, by name and marked `(after install)`, such as `node_modules/ (after install)` and `package-lock.json (after install)` for npm. Never a placeholder such as "paths found after install"; empty prints `none needed`.
 - `aligned`: the formatter it follows, or `null`.
 - `config`: `new` when this run writes the tool's config for the first time, `changed` when it overwrites or extends one, `kept` when it leaves one as it is, `none` when the tool has no config file.
 - `source` and `read`: the official URL, and `true` when this run read that page, `false` for the catalog line; `source` is `null` unless `config` is `new`.
@@ -17,7 +18,7 @@ Identify it for every linter the run chose or kept, before anything is written. 
 1. Take the tool's line in `## Config files and defaults`. For each tool whose config this run writes for the first time, read its page in `## Sources` and check the line against it: the official docs win over the catalog, and an entry in `keys` names the difference. A page that cannot be read (no web access, a denied prompt) → use the catalog line. The line then ends `source: <URL> (read)` or `source: <URL> (catalog)`. A run that writes no new config reads nothing.
 2. Replace its choices with the answers of `## Setup choices`.
 3. Apply the formatter's values (`formatter-conflicts.md`, `## YAML alignment`); on a clash the alignment wins over the catalog, and a value the user wrote wins over both.
-4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). A path an install creates is added at the ignore step.
+4. Add the paths `ignore-paths` found for the file types it reads (`ignores.md` `## How the paths are found`). Add the `(after install)` paths to the plan only: the ignore step writes what `ignore-paths` finds then, nothing else.
 5. Drop what the no-redundant rule drops; ignore paths stay.
 
 What counts as recommended, in this order: the tool's official docs, a published standard the tool implements (such as PER Coding Style), then the tool's own defaults. A blog post or another project's config never counts.
@@ -34,7 +35,7 @@ Location: npm-tool configs and ignore files go in the package dir, all other con
 - Stylelint — `.stylelintrc.json` — `{ "extends": ["stylelint-config-standard"] }`; SCSS files → also `"overrides": [{ "files": ["**/*.scss"], "extends": ["stylelint-config-standard-scss"] }]`; Less files → also an override `{ "files": ["**/*.less"], "customSyntax": "postcss-less" }` — `<x> stylelint "**/*.{css,scss,less}"` (only the extensions present).
 - markdownlint-cli2 — `.markdownlint-cli2.jsonc` — `"config": { "MD013": false, "MD024": false, "MD025": false, "MD031": false, "MD032": false, "MD033": false, "MD041": false, "MD047": false }` (`default: true` is the default, so it is not written), each rule commented with its name (line-length, no-duplicate-heading, single-h1, blanks-around-fences, blanks-around-lists, no-inline-html, first-line-h1, single-trailing-newline; MD047 is off so Markdown files end without a final newline). MD013 is off because prose is not wrapped, so long lines are expected; markdownlint-cli2 is the only Markdown linter; a present Prettier config adds its `formatter-conflicts.md` entry, which already turns off MD013, MD031, and MD032, so a new config leaves those three out — `<x> markdownlint-cli2 "**/*.md"`; fix mode `<x> markdownlint-cli2 --fix "**/*.md"`; `.markdown` files exist → `"**/*.{md,markdown}"` in both.
 - yamllint — `.yamllint.yaml` (YAML only) — the `## YAML alignment` config: `extends: default`, line length off, formatter-controlled rules written only where they differ from yamllint's defaults — `yamllint --strict .` (warnings fail).
-- hadolint — `.hadolint.yaml` (YAML only) — `ignored:` system package pins `DL3008` (apt-get), `DL3018` (apk), `DL3033` (yum), `DL3037` (zypper), `DL3041` (dnf); package-manager pins `DL3013` (pip), `DL3016` (npm), `DL3028` (gem), `DL3062` (go), `DL3068` (pecl), `DL3069` (composer), `DL3070` (pie). Base image rules `DL3006` (untagged) and `DL3007` (`:latest`) stay on — `hadolint <Dockerfiles from the detect step>`.
+- hadolint — `.hadolint.yaml` (YAML only) — `ignored:` system package pins `DL3008` (apt-get), `DL3018` (apk), `DL3033` (yum), `DL3037` (zypper), `DL3041` (dnf); package-manager pins `DL3013` (pip), `DL3016` (npm), `DL3028` (gem), `DL3062` (go), `DL3068` (pecl), `DL3069` (composer), `DL3070` (pie). Base image rules `DL3006` (untagged) and `DL3007` (`:latest`) stay on. The file starts with `---`, so the yamllint config of this skill accepts it; leave it out only when yamlfmt strips it (`## YAML alignment`) — `hadolint <Dockerfiles from the detect step>`.
 - ShellCheck — `.shellcheckrc` — none — `shellcheck <shell files and Bats files from detect Lists:>` (it reads `.bats` by extension); `.husky/` hooks without a `#!` line in their own run: `shellcheck -s sh <files>`.
 - Ruff (lint) — `ruff.toml`, or `[tool.ruff]` in `pyproject.toml` — none (Ruff's default rule set is the recommendation) — `ruff check --no-cache .`.
 - Flake8 — `.flake8` — none — `flake8 .`.

@@ -20,8 +20,9 @@ Runs at the end of step 6, even when step 5 had nothing to do. The no-way-to-ask
   "tools": [
     {
       "tool": "eslint",
+      "types": ["JavaScript"],
       "keys": ["js.configs.recommended", "eslint-config-prettier/flat"],
-      "ignores": ["dist/ (globalIgnores)"],
+      "ignores": ["dist/ (globalIgnores)", "node_modules/ (after install)"],
       "aligned": "prettier",
       "config": "new",
       "source": "https://eslint.org/docs/latest/use/configure/configuration-files",
@@ -33,7 +34,8 @@ Runs at the end of step 6, even when step 5 had nothing to do. The no-way-to-ask
 ```
 
 - `install`: each linter to install at its resolved version, plugins included, and each native tool, with its exact command: the `tools.md` channel command for a native tool (from a read-only `command -v` check), the same command on every package one call installs. Empty when all are present.
-- `create`: a missing `package.json` and every config and ignore file to write, extend, or overwrite, with the differences in each config the request asks to overwrite. Empty when none.
+- `create`: a missing `package.json` and every config and ignore file to write, extend, or overwrite, with the differences in each config the request asks to overwrite. The ignore file or config that will hold the `(after install)` paths is in it. Empty when none.
+- The type of each file in `create` is in the `types` of one tool, or it is a no-tool type (`tools.md` `## Inventory`, and `## Choose tools` below). A type that is new to the repo gets its tool, versions, and setup choices before `plan` runs: a `.hadolint.yaml` in a repo with no other YAML file also needs yamllint and its config.
 - `tools`: one entry per chosen or kept linter, with the fields of `configs.md` `## Recommended configuration`, with each setup choice among its `keys`. A re-run with nothing to do passes the kept tools with `config` `kept`. A skipped tool stays in, with `keys` `["skipped: <reason>"]` and `config` `none`. No tool chosen or kept at all → there is nothing to plan, install, or write: skip `plan` and those steps.
 - `off`: every rule the run turns off, for a formatter or by the catalog; always passed, empty when none.
 - The missing `package.json` is created first, then the install runs, native tools included.
@@ -44,7 +46,7 @@ It prints the plan, and exits 2 with one line per problem when the input is inco
 Plan:
 - Install: <tool version, ...; exact commands> | none
 - Create: <package.json and config or ignore files> | none
-- <tool>: <keys> | ignore paths: <...> | aligned with: <...> | source: <URL> (<read | catalog>)
+- <tool> (<type, ...>): <keys> | ignore paths: <...> | aligned with: <...> | source: <URL> (<read | catalog>)
 - Turned off: <rule, reason> | none
 Config sources: <tool: URL (read | catalog), ...> | none
 ```
@@ -114,7 +116,7 @@ Run each linter's check command from `configs.md`. Then the conflict check for e
 
 - Sources: `Check:`/`Problems:`, `Skipped tools:`, `Constraints:` that caused a skip, analyst `Uncovered`, analyst `Gaps`.
 - **Each round.** Before applying round k's fix, print the round's items (cause, chosen fix) and the files each touches, then apply them.
-- Fix a config this run wrote only when it is invalid or contradictory, then re-run the check once for the touched tools. End with the settle check (`## Reconcile`). Never edit configs or ignore entries to clear a `Problems:` item; never auto-fix user code or install tools unasked.
+- Fix a config this run wrote only when it is invalid, then re-run the check once for the touched tools. End with the settle check (`## Reconcile`). Never edit configs or ignore entries to clear a `Problems:` item; never auto-fix user code or install tools unasked.
 - Everything else goes to `Open:` with its impact and recommended fix. Open items alone never change `Result:`.
 
 ## Spawn briefs

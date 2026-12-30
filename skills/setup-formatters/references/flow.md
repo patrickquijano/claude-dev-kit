@@ -20,8 +20,9 @@ Runs at the end of step 5, even when step 4 had nothing to do. The no-way-to-ask
   "tools": [
     {
       "tool": "prettier",
+      "types": ["JavaScript", "JSON"],
       "keys": ["singleQuote: true", "trailingComma: none"],
-      "ignores": ["/dist/ (.prettierignore)"],
+      "ignores": ["/dist/ (.prettierignore)", "node_modules/ (after install)", "package-lock.json (after install)"],
       "aligned": "eslint",
       "config": "new",
       "source": "https://prettier.io/docs/options",
@@ -32,7 +33,8 @@ Runs at the end of step 5, even when step 4 had nothing to do. The no-way-to-ask
 ```
 
 - `install`: each formatter to install at its resolved version, plugins included, and each native tool, with its exact command: the `tools.md` channel command for a native tool (from a read-only `command -v` check), the same command on every package one call installs. Empty when all are present.
-- `create`: the `package.json` when it is missing and an npm tool is to be installed, and every config and ignore file to write, extend, or overwrite, the `.config/dotnet-tools.json` of `dotnet-manifest` included, with the purpose of each and the differences in each config the request asks to overwrite. Empty when none.
+- `create`: the `package.json` when it is missing and an npm tool is to be installed, and every config and ignore file to write, extend, or overwrite, the `.config/dotnet-tools.json` of `dotnet-manifest` included, with the purpose of each and the differences in each config the request asks to overwrite. The ignore file or config that will hold the `(after install)` paths is in it. Empty when none.
+- The type of each file in `create` is in the `types` of one tool, or it is a no-tool type (`tools.md` `## Inventory`, and `## Choose tools` below). A type that is new to the repo gets its tool, versions, and setup choices before `plan` runs: a `pyproject.toml` in a repo with no other TOML file also needs the TOML formatter.
 - `tools`: one entry per chosen or kept formatter, with the fields of `configs.md` `## Recommended configuration`, with each setup choice among its `keys` (its answer, or the linter it is derived from). A re-run with nothing to do passes the kept tools with `config` `kept`. A skipped tool stays in, with `keys` `["skipped: <reason>"]` and `config` `none`. No tool chosen or kept at all → there is nothing to plan, install, or write: skip `plan` and those steps.
 - A `package.json` to create comes first, then the installs run, native tools included.
 
@@ -42,7 +44,7 @@ It prints the plan, and exits 2 with one line per problem when the input is inco
 Plan:
 - Install: <tool version, ...; exact commands> | none
 - Create: <package.json and config or ignore files> | none
-- <tool>: <keys> | ignore paths: <...> | aligned with: <...> | source: <URL> (<read | catalog>)
+- <tool> (<type, ...>): <keys> | ignore paths: <...> | aligned with: <...> | source: <URL> (<read | catalog>)
 Config sources: <tool: URL (read | catalog), ...> | none
 ```
 

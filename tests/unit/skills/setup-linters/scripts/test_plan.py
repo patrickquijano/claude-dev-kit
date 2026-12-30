@@ -11,6 +11,7 @@ URL = "https://eslint.org/docs"
 def tool(**changes):
     base = {
         "tool": "eslint",
+        "types": ["JavaScript"],
         "keys": [],
         "ignores": [],
         "aligned": None,
@@ -105,6 +106,11 @@ class TestFindProblems:
         [
             ({"tool": ""}, ["tools[0].tool: must not be empty"]),
             ({"tool": None}, ["tools[0].tool: must be a string"]),
+            ({"types": []}, ["tools[0].types: must not be empty"]),
+            ({"types": "YAML"}, ["tools[0].types: must be a list of strings"]),
+            ({"types": None}, ["tools[0].types: must be a list of strings"]),
+            ({"types": ["YAML", " "]}, ["tools[0].types[1]: must not be empty"]),
+            ({"types": [1]}, ["tools[0].types[0]: must be a string"]),
             ({"keys": "a"}, ["tools[0].keys: must be a list of strings"]),
             ({"ignores": [""]}, ["tools[0].ignores[0]: must not be empty"]),
             ({"aligned": ""}, ["tools[0].aligned: must not be empty"]),
@@ -123,6 +129,15 @@ class TestFindProblems:
         result = mod.find_problems(data)
         # Assert
         assert result == expected
+
+    def test_requires_the_types_of_a_tool(self):
+        # Arrange
+        entry = tool()
+        del entry["types"]
+        # Act
+        result = mod.find_problems(plan(tools=[entry]))
+        # Assert
+        assert result == ["tools[0].types: missing"]
 
     @pytest.mark.parametrize("source", ["", "catalog", "ftp://a.b", "javascript:x", "https://", "https://a b", 5])
     @pytest.mark.parametrize("config", ["new", "kept"])
@@ -152,7 +167,7 @@ class TestRenderPlan:
             "Plan:",
             "- Install: none",
             "- Create: none",
-            "- eslint: tool defaults | ignore paths: none needed | aligned with: none | source: none",
+            "- eslint (JavaScript): tool defaults | ignore paths: none needed | aligned with: none | source: none",
             "Config sources: none",
         ]
 
@@ -168,10 +183,16 @@ class TestRenderPlan:
             create=["package.json", "eslint.config.mjs"],
             tools=[
                 tool(
-                    keys=["a", "b"], ignores=["dist/", "out/"], aligned="prettier", config="new", source=URL, read=True
+                    types=["JavaScript", "JSON"],
+                    keys=["a", "b"],
+                    ignores=["dist/", "out/"],
+                    aligned="prettier",
+                    config="new",
+                    source=URL,
+                    read=True,
                 ),
-                tool(tool="yamllint", config="new", source="https://yamllint.readthedocs.io"),
-                tool(tool="ruff", config="changed", source="https://docs.astral.sh/ruff"),
+                tool(tool="yamllint", types=["YAML"], config="new", source="https://yamllint.readthedocs.io"),
+                tool(tool="ruff", types=["Python"], config="changed", source="https://docs.astral.sh/ruff"),
             ],
             off=[{"rule": "quotes", "reason": "Prettier"}, {"rule": "line-length", "reason": "catalog"}],
         )
@@ -183,9 +204,12 @@ class TestRenderPlan:
             "Plan:",
             f"- Install: eslint 9.1.0, globals 16.0.0, yamllint 1.37.0; {command}; uv tool install yamllint==1.37.0",
             "- Create: package.json, eslint.config.mjs",
-            f"- eslint: a, b | ignore paths: dist/, out/ | aligned with: prettier | source: {URL} (read)",
-            f"- yamllint: {bare} | source: https://yamllint.readthedocs.io (catalog)",
-            f"- ruff: {bare} | source: https://docs.astral.sh/ruff (catalog)",
+            (
+                "- eslint (JavaScript, JSON): a, b | ignore paths: dist/, out/ | aligned with: prettier | "
+                f"source: {URL} (read)"
+            ),
+            f"- yamllint (YAML): {bare} | source: https://yamllint.readthedocs.io (catalog)",
+            f"- ruff (Python): {bare} | source: https://docs.astral.sh/ruff (catalog)",
             "- Turned off: quotes, Prettier; line-length, catalog",
             f"Config sources: eslint: {URL} (read), yamllint: https://yamllint.readthedocs.io (catalog)",
         ]
@@ -202,7 +226,7 @@ class TestRenderPlan:
         data = plan(
             install=[{"tool": forged, "version": forged, "command": forged}],
             create=[forged],
-            tools=[tool(tool=forged, keys=[forged], ignores=[forged], aligned=forged)],
+            tools=[tool(tool=forged, types=[forged], keys=[forged], ignores=[forged], aligned=forged)],
             off=[{"rule": forged, "reason": forged}],
         )
         # Act

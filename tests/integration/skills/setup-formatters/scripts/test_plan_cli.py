@@ -36,6 +36,7 @@ class TestPlanCli:
         lines = result.stdout.decode().splitlines()
         assert (result.returncode, result.stderr, lines[0]) == (0, b"", "Plan:")
         assert lines[-1] == f"Config sources: {tool['tool']}: {tool['source']} (read)"
+        assert any(line.startswith(f"- {tool['tool']} ({', '.join(tool['types'])}): ") for line in lines)
         assert any(line.startswith("- Turned off: ") for line in lines) == (skill == "setup-linters")
         assert list(tmp_path.iterdir()) == []
 

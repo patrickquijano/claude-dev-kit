@@ -25,10 +25,12 @@ CONFIG_STATES = ("new", "changed", "kept", "none")
 UNSAFE_CATEGORIES = ("Cc", "Cf", "Cs", "Zl", "Zp")
 URL = re.compile(r"https?://[^\s/]\S*", re.IGNORECASE)
 
-# Field kinds: text, texts (list of text), text? (text or null), url? (URL or null), bool, state.
+# Field kinds: text, texts (list of text), texts+ (non-empty list of text), text? (text or null), url? (URL or null),
+# bool, state.
 INSTALL_FIELDS = {"tool": "text", "version": "text", "command": "text"}
 TOOL_FIELDS = {
     "tool": "text",
+    "types": "texts+",
     "keys": "texts",
     "ignores": "texts",
     "aligned": "text?",
@@ -60,7 +62,9 @@ def _texts_problems(value: Any, where: str) -> list[str]:
 def _field_problems(value: Any, kind: str, where: str) -> list[str]:
     if kind == "text":
         return _text_problems(value, where)
-    if kind == "texts":
+    if kind == "texts+" and value == []:
+        return [f"{where}: must not be empty"]
+    if kind in ("texts", "texts+"):
         return _texts_problems(value, where)
     if kind == "bool":
         return [] if isinstance(value, bool) else [f"{where}: must be true or false"]
@@ -150,7 +154,7 @@ def _install_line(install: list[dict[str, str]]) -> str:
 
 def _tool_line(tool: dict[str, Any]) -> str:
     parts = [
-        f"- {clean(tool['tool'])}: {_join(tool['keys'], 'tool defaults')}",
+        f"- {clean(tool['tool'])} ({_join(tool['types'], 'none')}): {_join(tool['keys'], 'tool defaults')}",
         f"ignore paths: {_join(tool['ignores'], 'none needed')}",
         f"aligned with: {_join([tool['aligned']] if tool['aligned'] else [], 'none')}",
         f"source: {_source(tool)}",
