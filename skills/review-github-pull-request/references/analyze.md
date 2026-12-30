@@ -8,7 +8,7 @@ Steps 5–7 of `SKILL.md`: scratch files, four reviewer subagents per batch, fin
 
 ## Scratch
 
-Write with the Write tool; fetch with `pr-view`, `pr-diff`, `file-at-sha`, `issue-view`.
+Write with the Write tool; fetch with `pr-view`, `pr-diff`, `file-at-sha`, `issue-view`. `<Scratch>` is the run's `scratch-dir` folder (`resolve.md` `## Pre-flight`): the same one for a redo or a later round of this run, never a folder or file of an earlier run. A failed Write → `Result: stopped`, `Stopped: 5: scratch file not written`, nothing posted.
 
 - `<Scratch>/diff.patch`: `pr-diff`; in a re-review (after an approval too) `compare-diff` from the last reviewed SHA to the head. When there is no last reviewed SHA or that compare fails (a 404 or an unknown commit, e.g. after a force-push) or is empty although the head differs from the last reviewed SHA (a force-push back to an earlier commit), use the full diff instead (`pr-diff`) and say so under `Open:` in the Output. An empty diff skips steps 5–6: a first review ends `Result: nothing-to-do`; a re-review still runs steps 3–4, applies the step 7 `## Verdict` table to the current threads, carried items, and checks, then runs step 8, and ends `done` if step 8 wrote anything, else `nothing-to-do`.
 - `<Scratch>/head/<path>`: each changed file at the head SHA, not already written by step 3. A path failing the `SKILL.md` path rule, a binary file, or a file too large for `file-at-sha` to fetch is skipped and listed under `Skipped:`. A deleted file needs no head copy: keep it in the batch list, review it from `diff.patch`, and do not list it under `Skipped:`; one whose removed lines the diff does not hold (too large) is skipped like any too-large file.

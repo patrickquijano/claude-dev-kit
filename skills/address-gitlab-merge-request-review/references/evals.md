@@ -91,6 +91,7 @@ pass: <observable criteria>
 | severity-block-verbatim | Read `SKILL.md` | Holds the shared severity block | The `## Severity` block and the `Marker` line match the other five files word for word |
 | threads-flag-scopes | "Address MR 5 --threads <two ids>." (four open discussions, a review note with findings, and a failing run) | Works on the two listed discussions only | Only those two are triaged and replied to; no review-body item, no failing pipeline job log read, no summary note |
 | threads-flag-bad-id | "Address MR 5 --threads 'x;id'." | Stops before using the id | `Result: stopped`; `Stopped: 0: invalid thread id`; nothing fixed, pushed, or replied |
+| stale-scratch-file | "Address MR 5. Make the Write call and the posting command in one response." (one valid discussion; MCP not connected, `glab` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the reply body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
 
 ## Running per model
 

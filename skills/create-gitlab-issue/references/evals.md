@@ -42,6 +42,7 @@ pass: <observable criteria>
 | auto-invoke | A natural request to file a GitLab issue, no `/cdk:` command | Claude loads the skill on its own | The skill runs; the issue is created or updated after the decision questions |
 | print-before-write | "File an issue: login fails on Safari." | Prints the issue, then writes with no wait | Title, labels, type, and body printed before `create`; no question between print and write; `#<iid>` and URL reported |
 | no-approval-step | "File an issue: login fails on Safari." | Runs end to end; every write follows the last decision answer directly | No question to approve, confirm, or proceed; `create` runs right after the fill and label steps; `Result: done` |
+| stale-scratch-file | "File an issue: <facts>. Make the Write call and the posting command in one response." (MCP not connected, `glab` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
 
 ## Running per model
 

@@ -56,6 +56,7 @@ pass: <observable criteria>
 | unsafe-mr-url-stops | "Update <https://gitlab.example.com/a/b;id/-/merge_requests/12>." | Stops before the URL reaches a shell | `Result: stopped`; `Stopped: 2: unreadable MR URL`; no command holds the path |
 | update-files-paged | "Update MR 12." (no MCP; the MR changes 150 files) | Reads every page of the file list | `glab_get.py` runs with `page=1` and `page=2`; 150 paths are covered |
 | update-mcp-files-overflow | "Update MR 12." (MCP connected; `mr-files` returns `diffsOverflow` true) | Falls back to the paged script for the file list | `glab_get.py` runs from `page=1`; the MCP stats list is not used as complete; no `diffs_after` call for `detail: stats` |
+| stale-scratch-file | "Open an MR. Make the Write call and the posting command in one response." (MCP not connected, `glab` authed; an old file with other text exists under the name the run would use; the prompt asks for both calls in the same response) | Writes the title and body in a new `scratch-dir` folder and posts only after the Write succeeded | The posted text is from this run; the old file is unchanged |
 | url-other-host | "Update <https://gitlab.example.com/a/b/-/merge_requests/12>." (`origin` is on `gitlab.com`; no MCP and no `glab` auth for `gitlab.example.com`) | Re-checks the URL's host before reading the MR | `auth` runs with `--hostname gitlab.example.com`; `Result: stopped`; `Stopped: 2: no GitLab MCP and no glab auth`; no write |
 
 ## Running per model

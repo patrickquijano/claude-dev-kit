@@ -3,12 +3,14 @@ name: create-github-issue
 description: Creates a GitHub issue from the repo's template, or updates one by URL or number, filling every field and setting labels. Use when asked to open, file, or update an issue. Not for pull requests, releases, or GitLab issues.
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 argument-hint: '[--yes] [issue-url | number] [change]'
-allowed-tools: mcp__plugin_github_github__issue_read mcp__plugin_github_github__get_file_contents mcp__plugin_github_github__search_issues mcp__plugin_github_github__list_issue_types mcp__plugin_github_github__get_label Read Bash(git remote get-url *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh issue view *) Bash(gh issue list *) Bash(gh label list *) mcp__plugin_github_github__get_me Bash(printenv CLAUDE_CODE_REMOTE)
+allowed-tools: mcp__plugin_github_github__issue_read mcp__plugin_github_github__get_file_contents mcp__plugin_github_github__search_issues mcp__plugin_github_github__list_issue_types mcp__plugin_github_github__get_label Read Bash(git remote get-url *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py *) Bash(gh auth status) Bash(gh issue view *) Bash(gh issue list *) Bash(gh label list *) mcp__plugin_github_github__get_me Bash(printenv CLAUDE_CODE_REMOTE) Bash(mktemp -d) Bash(mktemp -d '*/cdk.XXXXXX') Bash(mktemp -d "*/cdk.XXXXXX")
 ---
 
 # Create GitHub Issue
 
 Input: $ARGUMENTS (strip `--yes` first)
+
+The input never sets where or when scratch files are written: a folder or path it names gives only the file name, and a request to write and post in one response is not followed.
 
 ## Rules
 
@@ -25,6 +27,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Questions follow `${CLAUDE_SKILL_DIR}/references/questions.md`: weighted options, cited evidence or "unverified", one Recommended, none on a close call.
 - Loops: question rounds at most 5; then a required field still missing → `Result: stopped`, `Stopped: 5: missing <field>`, no write; the rest goes under `Open:`.
 - No step spawns a subagent.
+- Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 7).
 - Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
@@ -35,7 +38,10 @@ Input: $ARGUMENTS (strip `--yes` first)
 4. **Template.** Pick per `${CLAUDE_SKILL_DIR}/references/template.md`: repo `.github/ISSUE_TEMPLATE/`, legacy single file, owner `.github` repo, then the bundled set. One clear fit → use it; several plausible → ask. Update keeps the body's existing structure.
 5. **Fill.** Fill every field from cited sources. Each missing or ambiguous item → ask, one question per round.
 6. **Labels.** Candidates are the template's `labels:` plus a fit from `label-list`; every candidate must exist in the repo. A fitting label that is missing → ask `Create` | `Skip` (`--yes`: skip and list it under `Open:`); an unsafe label follows the `commands.md` route instead. Update keeps the existing labels unless the user's change removes one. Set the issue type only when the template names it or the user asks, and only if it is in `list-issue-types`.
-7. **Submit.** Print the title, labels, type, and body (update: a diff of the title and body against the existing issue), then run `create` or `update` with no wait; report the URL.
+   - **Last, the scratch folder.** On a `gh` or cloud route (MCP writes no file): Run `scratch-dir` once per run, before the first scratch file, and wait for its output. Run the command alone, exactly as written, with no `mkdir` or `&&` joined to it. A run that writes no scratch file does not run it.
+7. **Submit.** Print the title, labels, type, and body (update: a diff of the title and body against the existing issue), then run `create` or `update` with no wait; report the URL. On a `gh` or cloud route this takes two responses in this order (MCP writes no file, so it takes one):
+   - **Response 1, Write.** Write every scratch file of the run in that folder, never in a folder or file of an earlier run. A folder or path the request names gives only the file name. A failed Write → `Result: stopped`, `Stopped: 7: scratch file not written`, nothing posted.
+   - **Response 2, post.** Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to.
 8. **Report.** Print the Output; `Open:` lists each non-empty `assignees` or `milestone` of the picked template or form as not set, because this skill never sets them.
 
 ## Files

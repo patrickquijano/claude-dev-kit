@@ -23,6 +23,7 @@ An unsafe title or label is one with quotes, metacharacters, or control chars (s
 | `label-get` | `mcp__plugin_github_github__get_label` | `gh label list --repo <owner>/<repo> --search '<label>' --json name,description` | Confirm one label exists |
 | `list-issue-types` | `mcp__plugin_github_github__list_issue_types` | — | Valid issue types; no route → skip types |
 | `label-create` | the MCP label write tool found by ToolSearch | `gh label create '<label>' --repo <owner>/<repo>` | Write, asked: create a missing label |
+| `scratch-dir` | — | `mktemp -d '<scratchpad>/cdk.XXXXXX'`, or `mktemp -d` when the session has no scratchpad or its path holds `'` or a newline | A new folder for this run's scratch files; `<file>` and `<title file>` are paths inside it |
 | `create` | `mcp__plugin_github_github__issue_write` (`create`) | `gh issue create --repo <owner>/<repo> --title '<title>' --body-file <file> [--label '<label>']...` | Write: open the issue |
 | `update` | `mcp__plugin_github_github__issue_write` (`update`) | `gh issue edit <n> --repo <owner>/<repo> [--title '<title>'] --body-file <file> [--add-label '<label>']... [--remove-label '<label>']...` | Write: replace title and body, change labels |
 

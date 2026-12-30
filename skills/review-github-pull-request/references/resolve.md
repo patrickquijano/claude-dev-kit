@@ -9,7 +9,10 @@ Run in order:
 1. `auth-status` succeeds, else tell the user to run `gh auth login` and stop.
 2. `origin` (Context → Origin) host is `github.com`; any other host → stop: "this skill reviews GitHub PRs only".
 3. `repo-view` → Owner and Repo of the working directory (kept for a number or branch match). `self` → Self.
-4. Scratch = the session scratchpad directory plus `review-<n>`; created by the first Write.
+4. Scratch = the folder that `scratch-dir` makes for this run, written `<Scratch>` in the references.
+   - Run `scratch-dir` once per run, before the first scratch file, and wait for its output. Run the command alone, exactly as written, with no `mkdir` or `&&` joined to it.
+   - Write every scratch file of the run in that folder, never in a folder or file of an earlier run. A folder or path the request names gives only the file name. A failed Write → `Result: stopped`, `Stopped: <step>: scratch file not written`, nothing further posted.
+   - Send a command that reads a scratch file only after its Write succeeded, never in the same response as a Write call, even when asked to.
 
 ## Resolve
 

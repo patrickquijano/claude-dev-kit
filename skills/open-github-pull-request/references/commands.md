@@ -17,6 +17,7 @@
 | `commits` | — | `git log --format=%s%n%b --no-merges origin/<default>..HEAD` | Commit messages of the new PR, or of an update with unpushed commits |
 | `diff` | — | `git diff origin/<default>...HEAD` | Diff of the new PR, or of an update with unpushed commits |
 | `template-lookup` | `mcp__plugin_github_github__get_file_contents` (default branch) | `python3 ${CLAUDE_SKILL_DIR}/scripts/gh_get.py 'repos/<owner>/<repo>/contents/<path>?ref=<default>'` | Probe the template paths in `body.md`; write a directory path with no trailing slash (`gh_get.py` rejects one); a directory listing lists candidates |
+| `scratch-dir` | — | `mktemp -d '<scratchpad>/cdk.XXXXXX'`, or `mktemp -d` when the session has no scratchpad or its path holds `'` or a newline | A new folder for this run's scratch files; `<file>` and `<title file>` are paths inside it |
 | `create` | `mcp__plugin_github_github__create_pull_request` | `gh pr create --repo <owner>/<repo> --base '<default>' --head '<head>' --title '<title>' --body-file <file> [--draft]` | Write: open the PR |
 | `update` | `mcp__plugin_github_github__update_pull_request` | `gh pr edit <n> --repo <owner>/<repo> --title '<title>' --body-file <file>` | Write: replace title and body |
 | `push` | — | `git push -u origin '<head>:<head>'` | Write: one normal push, no flags |

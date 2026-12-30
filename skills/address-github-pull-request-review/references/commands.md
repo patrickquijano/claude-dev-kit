@@ -28,6 +28,7 @@
 | `pull-rebase` | `git pull --rebase -S origin '<head>'` | Write (local): replay the commits on the remote head, signing each | — |
 | `sig-check` | `git log --format=%G? 'origin/<head>..HEAD'` | Signature status of each replayed commit; any line other than `G` or `U` → unsigned | — |
 | `push` | `git push origin 'HEAD:<head>'` | Write: one normal push, no flags | — |
+| `scratch-dir` | `mktemp -d '<scratchpad>/cdk.XXXXXX'`, or `mktemp -d` when the session has no scratchpad or its path holds `'` or a newline | A new folder for this run's scratch files; the fix spec and `<file>` are paths inside it | — |
 | `thread-reply` | `gh api graphql -f query='mutation($t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{url}}}' -f t=<thread id> -F b=@<file>` | Write: reply on one thread; the MCP tool takes the first comment's `databaseId` | `mcp__plugin_github_github__add_reply_to_pull_request_comment` |
 | `pr-comment` | `gh pr comment <n> --repo <owner>/<repo> --body-file <file>` | Write: one PR comment listing each review-body item and its outcome | `mcp__plugin_github_github__add_issue_comment` |
 
