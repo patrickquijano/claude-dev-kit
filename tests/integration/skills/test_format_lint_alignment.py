@@ -295,11 +295,17 @@ class TestRecommendedConfiguration:
         step = next(line for line in text.splitlines() if "**Recommended configuration.**" in line)
         install = next(line for line in text.splitlines() if "**Install.**" in line)
         # Assert
-        gate = "No install or write call before the `Plan:` block is in the reply."
+        gate = "No install or write call before `plan` exits 0. Run exactly the install commands it printed."
         assert install.split("**Install.** ", 1)[1].startswith(gate)
         assert text.count(gate) == 1
-        assert re.search(r"end the step by printing the `Plan:` block .* and go to step \d with no wait\.$", step)
-        assert plan.count("Print this block in the reply before the first install or write call") == 1
+        number = step.split(".", 1)[0]
+        assert re.search(
+            r"even when step \d had nothing to do, end the step by running `plan` .* with no wait\.$", step
+        )
+        assert "never by writing the plan as reply text" in step
+        assert f"run it again, at most 3 times, then `Stopped: {number}: <first error line>`" in step
+        assert plan.count("Run `plan` (`commands.md`) before the first install or write call") == 1
+        assert "in the reply" not in plan
         assert not any("oing straight from the versions" in part for part in (text, plan))
 
     def test_the_plan_is_a_fixed_block(self, skill):
@@ -309,14 +315,70 @@ class TestRecommendedConfiguration:
             "Plan:",
             "- Install: <tool version, ...; exact commands> | none",
             "- Create: <package.json and config or ignore files> | none",
-            "- <tool>: <keys> | ignore paths: <...> | aligned with: <...> | source: <URL> (<read | catalog>)",
+            (
+                "- <tool> (<type, ...>): <keys> | ignore paths: <...> | aligned with: <...> "
+                "| source: <URL> (<read | catalog>)"
+            ),
         ]
         if skill == "setup-linters":
             expected.append("- Turned off: <rule, reason> | none")
+        expected.append("Config sources: <tool: URL (read | catalog), ...> | none")
         # Act
         block = plan.split("```text\n", 1)[1].split("\n```", 1)[0]
         # Assert
         assert block.splitlines() == expected
+
+    def test_the_plan_names_the_paths_the_install_will_create(self, skill):
+        # Arrange
+        plan = section(read(skill, "references", "flow.md"), "Plan")
+        # Act
+        rules = section(read(skill, "references", "configs.md"), "Recommended configuration")
+        # Assert
+        assert "`node_modules/ (after install)` and `package-lock.json (after install)` for npm" in rules
+        assert 'Never a placeholder such as "paths found after install"' in rules
+        assert "the ignore step writes what `ignore-paths` finds then, nothing else" in rules
+        assert "The ignore file or config that will hold the `(after install)` paths is in it." in plan
+
+    def test_the_plan_covers_the_types_of_the_files_it_creates(self, skill):
+        # Arrange
+        plan = section(read(skill, "references", "flow.md"), "Plan")
+        # Act
+        step = next(line for line in read(skill, "SKILL.md").splitlines() if re.match(r"\d+\. \*\*Choose ", line))
+        # Assert
+        assert plan.count("The type of each file in `create` is in the `types` of one tool, or it is a no-tool") == 1
+        assert "gets its tool, versions, and setup choices before `plan` runs" in plan
+        assert "a type only this run's own files add gets its" in step
+
+    def test_the_plan_is_skipped_when_no_tool_is_chosen_or_kept(self, skill):
+        # Arrange / Act
+        step = next(line for line in read(skill, "SKILL.md").splitlines() if "**Recommended configuration.**" in line)
+        # Assert
+        assert "No tool chosen or kept → skip `plan`." in step
+
+    def test_the_resolve_step_fixes_only_an_invalid_config(self, skill):
+        # Arrange / Act
+        rules = section(read(skill, "references", "flow.md"), "Resolve")
+        # Assert
+        assert "Fix a config this run wrote only when it is invalid, then" in rules
+
+    def test_the_plan_script_is_a_named_and_allowed_command(self, skill):
+        # Arrange
+        text = read(skill, "SKILL.md")
+        script = "${CLAUDE_SKILL_DIR}/scripts/plan.py"
+        # Act
+        row = next(
+            line for line in read(skill, "references", "commands.md").splitlines() if line.startswith("| `plan` |")
+        )
+        # Assert
+        assert f"`python3 {script} <<'PLAN'`" in row
+        assert f"Bash(python3 {script} *)" in text.split("\n---\n", 1)[0]
+        assert re.search(rf"run, never read\), see `{re.escape(script)}`", section(text, "Files"))
+
+    def test_the_report_takes_the_config_sources_from_the_plan_output(self, skill):
+        # Arrange / Act
+        step = next(line for line in read(skill, "SKILL.md").splitlines() if "**Report.**" in line)
+        # Assert
+        assert "`Config sources:` is the last line of the last `plan` output" in step
 
     def test_the_output_names_the_config_sources_after_the_configs(self, skill):
         # Arrange
@@ -440,6 +502,14 @@ class TestAlignment:
         text = read("setup-linters", "references", "configs.md")
         # Assert
         assert "`braces: {max-spaces-inside: 1}`" in text
+
+    def test_the_hadolint_config_passes_the_yamllint_config(self):
+        # Arrange
+        lines = section(read("setup-linters", "references", "configs.md"), "Config files and defaults").splitlines()
+        # Act
+        line = next(line for line in lines if line.startswith("- hadolint — "))
+        # Assert
+        assert "The file starts with `---`, so the yamllint config of this skill accepts it" in line
 
     def test_the_formatter_setup_never_edits_a_linter_config(self):
         # Arrange / Act
