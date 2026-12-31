@@ -8,6 +8,7 @@ SKILLS_DIR = ROOT / "skills"
 SWITCHER = "switch-branch"
 COMMITTER = "commit-changes"
 REBASE_EXEMPT = {"rebase-onto"}
+CHERRY_PICKER = "cherry-pick-commits"
 
 # A command starts at a backtick, a line start, `&& `, `; `, `$ `, or `Bash(`; "Never `git ...`" or
 # "**Never** `git ...`" (any case) is a prohibition.
@@ -24,7 +25,12 @@ COMMIT = re.compile(
     r"(?<!never )(?<!never\*\* )(?:`|^[ \t]*|&& |; |\$ |Bash\()git commit(?!-)",
     re.IGNORECASE | re.MULTILINE,
 )
-PATTERNS = {"BRANCH_SWITCH": BRANCH_SWITCH, "COMMIT": COMMIT}
+# CHERRY_PICK: `git cherry-pick` creates commits, so one skill owns it.
+CHERRY_PICK = re.compile(
+    r"(?<!never )(?<!never\*\* )(?:`|^[ \t]*|&& |; |\$ |Bash\()git cherry-pick\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+PATTERNS = {"BRANCH_SWITCH": BRANCH_SWITCH, "COMMIT": COMMIT, "CHERRY_PICK": CHERRY_PICK}
 
 
 def matches(pattern, text):
@@ -60,6 +66,9 @@ VIOLATING = [
     ("COMMIT", "```\ngit commit -S\n```"),
     ("COMMIT", "`git -c k=v commit`"),
     ("COMMIT", "allowed-tools: Bash(git commit *)"),
+    ("CHERRY_PICK", "`git cherry-pick -S <sha>`"),
+    ("CHERRY_PICK", "`git -c core.editor=true cherry-pick --continue`"),
+    ("CHERRY_PICK", "`git -c merge.directoryRenames=false -c core.commentChar='^' cherry-pick -S <sha>`"),
 ]
 ALLOWED = [
     ("BRANCH_SWITCH", "`git checkout --ours -- f`"),
@@ -76,6 +85,8 @@ ALLOWED = [
     ("COMMIT", "Never `git commit`"),
     ("COMMIT", "never `git commit`"),
     ("COMMIT", "**Never** `git commit`"),
+    ("CHERRY_PICK", "Never `git cherry-pick`"),
+    ("CHERRY_PICK", "a cherry-pick in progress"),
 ]
 
 SKILL_NAMES = sorted(entry.name for entry in SKILLS_DIR.iterdir() if entry.is_dir())
@@ -128,3 +139,22 @@ class TestGitOwnership:
         # Assert
         assert len(files) > 0
         assert hits == []
+
+    @pytest.mark.parametrize("name", [name for name in SKILL_NAMES if name != CHERRY_PICKER])
+    def test_never_cherry_picks(self, name):
+        # Arrange
+        pattern = CHERRY_PICK
+        files = files_of(name)
+        # Act
+        hits = [str(file) for file in files if matches(pattern, file.read_text(encoding="utf-8"))]
+        # Assert
+        assert len(files) > 0
+        assert hits == []
+
+    def test_the_cherry_pick_skill_owns_the_command(self):
+        # Arrange
+        files = files_of(CHERRY_PICKER)
+        # Act
+        hits = [file.name for file in files if matches(CHERRY_PICK, file.read_text(encoding="utf-8"))]
+        # Assert
+        assert "commands.md" in hits
