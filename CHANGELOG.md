@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/cdk:open-github-pull-request` and `/cdk:open-gitlab-merge-request` add the existing labels that clearly fit each pull request or merge request.
+- The two skills print the chosen labels before posting and report the added ones on a new `Labels:` line.
+- The two skills never create, remove, or replace a label, and a label problem never blocks the pull request or merge request.
+- On GitHub, adding labels needs a working `gh`, also when the pull request goes through the GitHub MCP server.
+
 ### Changed
 
 - `/cdk:open-github-pull-request` and `/cdk:open-gitlab-merge-request` read the posted title and description back once and report the result on a new `Attribution:` line.
