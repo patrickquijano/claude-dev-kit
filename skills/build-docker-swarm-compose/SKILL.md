@@ -42,7 +42,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Review mode writes nothing and runs the lint directly (`flow.md` `## Verify`).
 - Caps: at most 4 questions per AskUserQuestion call; a group may span several calls; each question asked once; Verify-fix 3 rounds. A failure before a draft exists → `Result: stopped`. Verify cap or a later failure → list the leftovers in `Open:`, `Result: stopped`, `Stopped: <step>: verify cap` (or the failure), and stop.
 - Under `--yes` with no Recommended option (close call, no signal), the choice stays unset and is listed under `Open:`.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

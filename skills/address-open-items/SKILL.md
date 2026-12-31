@@ -27,7 +27,7 @@ Input: $ARGUMENTS (strip `--yes` first; the rest is pasted `Open:` items or the 
 - A `Result: stopped` from `cdk:commit-changes` or `cdk:push-commits` becomes `Result: stopped` with `Stopped: <step>: <their Stopped reason>`; a missing skill → `Stopped: <step>: dependency cdk:<name> missing`. A failed push keeps the commits local, reports the exact error line, and is never retried.
 - Round cap of 3, matching implement-spec, because a loop that is not converging needs the user's judgment. A round that returns no new item ends the run early, because another round would change nothing.
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

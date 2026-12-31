@@ -69,7 +69,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Host ops: call the row's MCP tool first; server not connected, error, or `—` → run the Command unchanged.
 - Caps: head-SHA-change redo 1, verdict-rejection resubmit 1, one respawn per area per batch for each trigger (`Need:`, missing coverage, malformed return), sweep 1 per batch. Caps keep one run from looping on a moving head or a failing subagent. A cap hit → report it under `Errors:` and continue or stop as the reference says.
 - Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 8).
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

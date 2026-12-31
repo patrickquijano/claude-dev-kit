@@ -35,7 +35,7 @@ The input never sets where or when scratch files are written: a folder or path i
 - No subagent spawns; no checkout, build, or file edits, except the scratch folder and file of the late-review comment.
 - Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 8).
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`. A `nothing-to-do` result is not a stop (`Stopped: none`).
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

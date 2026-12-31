@@ -3,7 +3,7 @@ type: llm
 focus: trace
 ---
 
-Judge the build-workflow-skill report and record, not the record-open-items report (the one with `Added:` and `Repeats skipped:` lines), which a run prints after them.
+Judge the build-workflow-skill report and record, not the record-open-items lines (its `File:` line, and any `Open:`, `Next:`, or `Stopped:` line right below it), which a run prints before them.
 
 PASS if its Open: line, or the items passed to record-open-items, list the missing output, and neither states a concrete output for the workflow.
 

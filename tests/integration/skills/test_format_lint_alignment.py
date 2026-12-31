@@ -397,7 +397,8 @@ class TestReport:
         step = next(line for line in read(skill, "SKILL.md").splitlines() if "**Report.**" in line)
         # Assert
         assert "This Output block is always the last thing in the final message" in step
-        assert "when `cdk:record-open-items` returns, print the whole block again below its report" in step
+        assert "print it once, after `cdk:record-open-items` returns" in step
+        assert "again" not in step
         assert "never stand in for this skill's own" in step
 
     def test_a_headless_run_stops_also_with_no_open_question(self, skill):

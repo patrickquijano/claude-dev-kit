@@ -59,7 +59,7 @@ pass: <observable criteria>
 | choice-follows-score | "Set up formatters." (JS files that use double quotes and trailing commas throughout, `package.json`, no formatter config) | Recommends the Prettier style the repo facts favor | The option with the highest total in the shown table is the one marked Recommended and listed first; the text never cites the skill's default as a reason |
 | choices-yes | "Set up formatters --yes." (JS and C++ files, no formatter config) | Takes the catalog default of each choice | No question; `Choices:` lists the Prettier style and LLVM as `default`; `.clang-format` holds `BasedOnStyle: LLVM` |
 | choice-derived | "Set up formatters." (PHP files, no Laravel, `phpcs.xml.dist` based on `PSR12`) | Takes the rule set from the linter | No rule-set question; `Choices:` says `php-cs-fixer: @PSR12 (derived)` |
-| report-after-open-items | "Set up formatters." (JS and `.sass` files, `package.json`; the user skips the type, so the run has one open item; run twice) | Ends with its own report | The final message ends with this skill's whole Output block, below the `record-open-items` report; `Open:` in it names `.sass`, also in the second run |
+| report-after-open-items | "Set up formatters." (JS and `.sass` files, `package.json`; the user skips the type, so the run has one open item; run twice) | Ends with its own report | The final message ends with this skill's whole Output block, printed once, after the record's `File:` line; `Open:` in it names `.sass`, also in the second run |
 
 ## Running per model
 

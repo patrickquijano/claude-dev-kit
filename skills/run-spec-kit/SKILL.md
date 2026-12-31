@@ -28,7 +28,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - AskUserQuestion unavailable but a user can reply → ask as a numbered inline list and stop for the answer. No user to reply (headless) and no `--yes` → write nothing, `Result: stopped`, `Stopped: <step>: cannot interact`. Only `--yes` takes the Recommended option and asks nothing.
 - Leftovers (open items, skipped findings, unconverged tasks) go to `Open:` with the classifier's recommended fix. CRITICAL items are never edited without the user's choice (`--yes`: left in `Open:`); non-CRITICAL items follow `addressing.md` step 4.
 - Commands: print them for the user by name from `${CLAUDE_SKILL_DIR}/references/commands.md`; never run them or alter flags.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 
