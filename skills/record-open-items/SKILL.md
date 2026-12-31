@@ -1,6 +1,6 @@
 ---
 name: record-open-items
-description: Saves a run's Open items as an unticked checklist in the project's open/ folder in the Claude config directory, skipping ones already saved there. Use when asked to save, record, or keep open items, or as the last step of a run that reports them. Not for fixing or working through open items.
+description: Saves a run's Open items as an unticked checklist in the project's open/ folder in the Claude config directory, skipping ones already saved there. Use when asked to save, record, or keep open items, or just before the final report of a run that has them. Not for fixing or working through open items.
 argument-hint: '[--yes] [pasted Open items]'
 compatibility: Claude Code only. Uses argument-hint and CLAUDE_SKILL_DIR; claude.ai and API uploads reject unknown frontmatter keys.
 allowed-tools: Bash(git rev-parse *) Bash(git ls-files *) Bash(python3 --version) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/open_items.py *) Bash(mktemp -d *) Bash(mktemp -d)
