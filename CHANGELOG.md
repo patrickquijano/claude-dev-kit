@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `/cdk:switch-branch` switches to an existing branch that you name, such as `main`, and updates it from origin without pushing.
+- `/cdk:open-github-pull-request` and `/cdk:open-gitlab-merge-request` assign you when nobody is assigned, and report it on a new `Assignee:` line.
+- The two skills never remove or replace an assignee, and an assignee problem never blocks the pull request or merge request.
+- On GitHub, setting the assignee needs a working `gh`, also when the pull request goes through the GitHub MCP server.
 
 ### Changed
 
