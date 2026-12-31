@@ -31,7 +31,7 @@ A Context value of `<none>` means that read failed. A missing value or `[shell c
 - The audit covers the whole repo, unlike a review of one branch diff. Confirmed findings are fixed only on a `Fix now` answer (step 5), never under `--yes`; `needs_validation` and deferred items are only reported, never fixed.
 - Spawn the `cdk:security-reviewer` subagent (fallback: a read-only subagent that does that mode's security work) with the brief in `${CLAUDE_SKILL_DIR}/references/phases.md`; each spawn has an inline fallback (same work with Read, Glob, Grep). Never Explore or general-purpose, because their tool sets include shell or write access beyond read-only and the audit phases must not edit source.
 - Invoke the `cdk:implement-spec` skill (fallback: run the implement-spec skill) for every source fix (steps 5 and 7); steps 4, 5c, 6, and 7 write `findings.json` directly.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

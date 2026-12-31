@@ -28,7 +28,7 @@ Input: $ARGUMENTS (strip `--yes` and `--report-only` first)
 - Never edit outside `cdk:implement-spec`; if it is missing or fails, stop and leave the fixes under `Open:`, with no manual fix. Here "fails" means missing, not invocable, or no `Result:` line back; its `Stopped:` or `Result: cancelled` follows the fix rule above, so a cap stop goes on to step 7.
 - `Open:` lists every Fail row not fixed: declined rows and rows a stop left unfixed. Rows that are not offerable (step 5) are listed too.
 - Report failures as found; never claim a Pass from an earlier run, since any edit can change it.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

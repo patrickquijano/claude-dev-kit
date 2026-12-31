@@ -22,7 +22,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Ground API and factual claims in repo source or docs; otherwise use a placeholder.
 - Each prompt: at most 250 words (counted by `${CLAUDE_SKILL_DIR}/scripts/word_count.py`), one task, a specific verb and object; never "improve" or "clean up".
 - Loops: at most 3 clarify rounds of at most 4 questions each, and 3 review passes; then report what is left.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 
@@ -30,7 +30,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 2. **Clarify.** For each field in the `sources.md` fill-in table that the input, conversation, or confirmed rules do not already answer, research the repo first (Grep, Glob, Read; e.g. scripts in `package.json`, a `Makefile`, files matching a named symbol) to build 2–4 candidate values, then ask with the grill table, recommendation per `grill.md`, and evidence-cited descriptions. Decision questions: up to 4 per round, 2–4 options each, any Recommended option first. Grill (decision questions only): mine the conversation, files, and repo first, ask only what changes the output, and never fill a gap with an assumption. Use the structured-question tool (discover its name and limits at runtime; unavailable → a numbered inline list, then stop for the answer). A fact-dependent question gets one web search per topic, official docs preferred, URLs cited; no search tool or source → "unverified", never an invented fact, source, or number. Stop once every field is known or placeholdered. If the user skips a question, use a placeholder.
 3. **Draft.** Write five sections: Context, Task, Constraints, Done when, Guardrails. A bug input becomes a read-only investigation first, then the fix. An oversized input becomes a checkpointed sequence: write the first prompt in full and the rest as one-line stubs. Read the checklist reference for what each section holds.
 4. **Review.** Walk the six groups in the checklist reference. Each pass lists concrete issues, brainstorms fixes, redrafts, and re-counts the words: write the draft to a file in the session scratchpad with Write, then run `python3 ${CLAUDE_SKILL_DIR}/scripts/word_count.py --file <scratchpad path>` (JSON `words`, `ok`; never a heredoc or shell-quoted draft; `python3 --version` failing or below 3.12, no scratchpad, or exit 2 → count by hand). Stop early when a pass finds nothing.
-5. **Output.** Print only the Output block, with no preamble or recap; only the open-items record in Rules runs after it.
+5. **Output.** Print only the Output block, with no preamble or recap; the open-items record in Rules runs before it.
 
 ## Files
 

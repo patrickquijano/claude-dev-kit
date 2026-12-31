@@ -41,7 +41,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - `check-agent` is the source of truth for mechanical rules: never hand-check what it covers, never edit a subagent only to silence it; its findings are the fix list sent through `cdk:implement-spec`. In update and improve, an `unknown-field` finding on a field the file already had is never a fix goal; handle it per `verify.md` `## Run the check`.
 - Done means the target is written, the last `check-agent` run exits 0, and the report-only audit has no Fail; anything short of that goes to `Open:`.
 - Nothing to do means `check-agent` passes, the report-only audit has no Fail, the user requests no change, and no step wrote the target file.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 
@@ -120,7 +120,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 
 10. **Validate.** `validate-agents` and `debug-log-search` once per `verify.md` `## Validate`; what cannot run → `Not tested:`.
 11. **Delegation test.** Per `verify.md` `## Delegation test`, else `Not tested:`.
-12. **Output.** Print the block below, nothing else but the open-items record in Rules.
+12. **Output.** Print only the block below, after the open-items record in Rules.
 13. **Batch.** A plugin directory with no new-subagent purpose runs steps 1–12 once per `agents/**/*.md` subagent per `${CLAUDE_SKILL_DIR}/references/batch.md`.
 
 ## Files

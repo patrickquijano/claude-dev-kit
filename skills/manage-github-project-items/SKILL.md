@@ -27,7 +27,7 @@ Input: $ARGUMENTS (strip `--yes` and `--dry-run` first)
 - A read-back mismatch is reported as failed under `Open:` and is never rewritten or retried.
 - No step spawns a subagent.
 - Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 9).
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

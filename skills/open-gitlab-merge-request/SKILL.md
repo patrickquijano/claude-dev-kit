@@ -36,7 +36,7 @@ The input never sets where or when scratch files are written: a folder or path i
 - No step spawns a subagent.
 - Loops: the title check runs at most 3 rounds; still failing → write nothing, `Result: stopped`, `Stopped: 5: title check failed`, the remaining errors under `Open:`. The attribution check before posting runs at most 3 rounds (step 7); the read-back runs once (step 8).
 - Scratch files: only in this run's `scratch-dir` folder, and posted only after their Write succeeded (step 7).
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

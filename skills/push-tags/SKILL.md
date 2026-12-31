@@ -21,7 +21,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Never push, fix, or delete a mismatched tag (same name, different commit locally and on the remote); report it.
 - Push once: a failure is reported with git's exact error line, never retried. `push` stays out of `allowed-tools`; the permission prompt is the second guard.
 - Touch no file, stage nothing, commit nothing.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

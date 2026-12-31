@@ -6,8 +6,9 @@ from support import ROOT, eval_case
 SKILLS_DIR = ROOT / "skills"
 PREFIX = "- Open items file:"
 BULLET = (
-    "- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill "
-    "(fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. "
+    "- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill "
+    "(fallback: run the record-open-items skill) with those items (else lost at exit), "
+    "then print the full Output block last. "
     "Its write is not this skill's own, so no write limit here blocks it. "
     "Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a "
     "`cannot interact` stop."
@@ -67,14 +68,14 @@ class TestOpenItemsRecordRule:
 
 # (skill, how its one line starts, the clause that line must hold)
 EXCEPTIONS = [
-    ("build-hook", "11. ", "nothing else but the open-items record in Rules."),
-    ("build-subagent", "12. ", "nothing else but the open-items record in Rules."),
-    ("update-gitignore", "6. ", "nothing else but the open-items record in Rules."),
-    ("build-format-lint-hooks", "8. ", "Output block last (only the open-items record in Rules runs after it)."),
-    ("build-skill", "10. ", "Only the open-items record in Rules runs after it."),
-    ("build-workflow-skill", "8. ", "(only the open-items record in Rules runs after it)"),
-    ("commit-push-changes", "4. ", "Only the open-items record in Rules runs after it."),
-    ("draft-prompt", "5. ", "only the open-items record in Rules runs after it."),
+    ("build-hook", "11. ", "Print only the block below, after the open-items record in Rules."),
+    ("build-subagent", "12. ", "Print only the block below, after the open-items record in Rules."),
+    ("update-gitignore", "6. ", "Print only the block below, after the open-items record in Rules."),
+    ("build-format-lint-hooks", "8. ", "Output block last (the open-items record in Rules runs before it)."),
+    ("build-skill", "10. ", "The open-items record in Rules runs before it."),
+    ("build-workflow-skill", "8. ", "(the open-items record in Rules runs before it)"),
+    ("commit-push-changes", "4. ", "The open-items record in Rules runs before it."),
+    ("draft-prompt", "5. ", "the open-items record in Rules runs before it."),
     ("draft-prompt", "- Draft only.", "(the open-items record in Rules aside)."),
     ("report-github-project", "- Read-only", "posts nothing (the open-items record in Rules aside)."),
     ("update-readme", "- Score-only", "Score-only never writes (the open-items record in Rules aside)."),
@@ -88,11 +89,11 @@ EXCEPTIONS = [
         )
         for name in ("review-github-pull-request", "review-gitlab-merge-request")
     ),
-    ("setup-spec-kit", "- Steps 1-2 stops", "and end (only the open-items record in Rules runs after it)."),
-    ("setup-devcontainer", "- Any stop from", "and end (only the open-items record in Rules runs after it)."),
-    ("setup-graphify", "- Pre-flight or CLI", "and end (only the open-items record in Rules runs after it)."),
-    ("setup-formatters", "- Pre-flight stop", "and end (only the open-items record in Rules runs after it)."),
-    ("setup-linters", "- Pre-flight stop", "and end. Only the open-items record in Rules runs after it."),
+    ("setup-spec-kit", "- Steps 1-2 stops", "and end (the open-items record in Rules runs before it)."),
+    ("setup-devcontainer", "- Any stop from", "and end (the open-items record in Rules runs before it)."),
+    ("setup-graphify", "- Pre-flight or CLI", "and end (the open-items record in Rules runs before it)."),
+    ("setup-formatters", "- Pre-flight stop", "and end (the open-items record in Rules runs before it)."),
+    ("setup-linters", "- Pre-flight stop", "and end. The open-items record in Rules runs before it."),
 ]
 RECORDER_WORDING = [
     ("- Never write a secret value", "or repeat it in the reply; replace it with `[redacted]`"),
@@ -122,8 +123,42 @@ RECORDER_WORDING = [
     ("4. **Save.**", "Then run `add`, even when every item matches a saved one;"),
     ("5. **Report.**", "the notes are this skill's own `Open:` line, so they are never recorded."),
     ("5. **Report.**", "`Next:` tells the user in plain words to allow writes to that folder and save again."),
-    ("5. **Report.**", "a line with no `add` result to fill it is `none`. Every stop prints it too."),
+    (
+        "5. **Report.**",
+        "Unless another skill called this one, print the full Output block, filled from the `add` result:",
+    ),
+    ("5. **Report.**", "a line with no `add` result to fill it is `none`. Every stop of such a run prints it too."),
+    (
+        "5. **Report.**",
+        (
+            "Called by another skill → print only the `File:` line instead of the block, then print the calling "
+            "skill's full Output block as the last text, because that run is not finished until its report is printed."
+        ),
+    ),
+    (
+        "5. **Report.**",
+        (
+            "This skill's `Open:`, `Next:`, and `Stopped:` lines go right below that `File:` line when they are not "
+            "`none`, so a failed save is never hidden."
+        ),
+    ),
+    ("5. **Report.**", "Print nothing after that block, not even a closing remark; a note for the user goes above it."),
+    ("5. **Report.**", "A failed or stopped save never prevents the calling skill's block."),
 ]
+
+
+# Every way a line has said that the record runs, or prints, after the Output.
+RECORD_AFTER_OUTPUT = re.compile(
+    r"[Pp]rint the (?:full )?Output(?: block)?, then "
+    r"(?:(?:invoke|run) (?:the )?`?(?:cdk:)?record-open-items|save the open)"
+    r"|[Aa]fter the Output,? (?:invoke|run) (?:the )?`?(?:cdk:)?record-open-items"
+    r"|\brecord (?:in Rules )?(?:runs after|follows) (?:it|the Output)\b"
+    r"|nothing else but the open-items record"
+    r"|print the whole block again"
+    r"|(?:open-items record|`(?:cdk:)?record-open-items`)[^.|]*"
+    r"\b(?:after|below) (?:it|its report|(?:the|this|that) (?:Output|block|report))\b"
+    r"|(?:below|after) (?:its|the `(?:cdk:)?record-open-items`) report"
+)
 
 
 CARRY_UP = "Its `Open:` items join this skill's `Open:`."
@@ -153,6 +188,81 @@ class TestExceptionsNameTheRecord:
         found = [line for line in lines if clause in line]
         # Assert
         assert len(found) == 1
+
+
+class TestRecordRunsBeforeTheOutput:
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill",
+            "Print the block below, nothing else but the open-items record in Rules.",
+            "Print the Output block last. Only the open-items record in Rules runs after it.",
+            "print the Output and end (only the open-items record in Rules runs after it).",
+            "when `cdk:record-open-items` returns, print the whole block again below its report, because",
+            "ends with this skill's whole Output block, below the `record-open-items` report;",
+            "The `cdk:record-open-items` skill runs after the Output.",
+            "The record runs after the Output.",
+            "print the Output, then run record-open-items",
+            "Print the Output block, then save the open items.",
+            "After the Output, invoke `cdk:record-open-items`.",
+            "The open-items record in Rules follows it.",
+        ],
+    )
+    def test_the_pattern_catches_the_reversed_order(self, line):
+        # Arrange / Act
+        found = RECORD_AFTER_OUTPUT.search(line)
+        # Assert
+        assert found is not None
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            BULLET,
+            "Print only the block below, after the open-items record in Rules.",
+            "Print the Output block last. The open-items record in Rules runs before it.",
+            "print it once, after `cdk:record-open-items` returns, because text before a tool call may not",
+            "posts nothing (the open-items record in Rules aside).",
+        ],
+    )
+    def test_the_pattern_accepts_the_record_first(self, line):
+        # Arrange / Act
+        found = RECORD_AFTER_OUTPUT.search(line)
+        # Assert
+        assert found is None
+
+    def test_no_skill_file_says_the_record_runs_after_the_output(self):
+        # Arrange
+        files = sorted([*SKILLS_DIR.rglob("*.md"), *(ROOT / ".claude" / "skills" / "release-plugin").rglob("*.md")])
+        # Act
+        found = [
+            f"{path.relative_to(ROOT).as_posix()}:{number}"
+            for path in files
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            if RECORD_AFTER_OUTPUT.search(line)
+        ]
+        # Assert
+        assert len(files) > len(CARRIERS)
+        assert found == []
+
+    def test_release_plugin_clears_its_state_before_it_prints(self):
+        # Arrange
+        text = read(".claude", "skills", "release-plugin", "SKILL.md")
+        # Act
+        step = next(line for line in text.splitlines() if line.startswith("17. **Report.**"))
+        # Assert
+        assert (
+            "first run `release_state.py <root> clear`, before the open-items record in Rules, "
+            "then print the Output as the last text."
+        ) in step
+
+    @pytest.mark.parametrize("start", ["- Step ledger, so a skipped step shows up:", "- State file:"])
+    def test_release_plugin_adds_nothing_after_its_last_step(self, start):
+        # Arrange
+        text = read(".claude", "skills", "release-plugin", "SKILL.md")
+        # Act
+        line = next(line for line in text.splitlines() if line.startswith(start))
+        # Assert
+        assert line.startswith(f"{start} after each of steps 1-16 ")
 
 
 class TestRecorderWording:
@@ -215,6 +325,8 @@ class TestRecordOpenItemsFixes:
             ("other-project-ignored", "that file is unchanged"),
             ("no-access", "no access to <path>"),
             ("fresh-items-file", "only after the Write succeeded"),
+            ("called-by-skill", "the reply ends with the calling skill's full Output block, printed once"),
+            ("called-save-fails", "`Stopped: 3:` with the script's message stands above that block"),
         ],
     )
     def test_eval_case_states_the_outcome(self, case_id, phrase):

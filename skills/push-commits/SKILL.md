@@ -24,7 +24,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Push once: a rejected or failed push is reported with its exact error line, never retried, forced, or fixed here. A cloud session's git proxy accepts pushes only to the session's own branch (`claude/…`); any other branch fails and is reported the same way.
 - Read only what a step needs; touch no file, stage nothing, commit nothing.
 - Every stop prints the Output with `Result: stopped` and `Stopped: <step>: <reason>`.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

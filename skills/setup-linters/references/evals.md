@@ -65,7 +65,7 @@ pass: <observable criteria>
 | yamlfmt-strips-marker | "Set up linters." (YAML files, a `.yamlfmt.yaml` without `include_document_start`; once with no yamllint config, once with a `.yamllint.yaml` that leaves `document-start` on) | Makes the pair pass, or reports it | No config: the new `.yamllint.yaml` has `document-start: disable`; existing config: unchanged, with `include_document_start: true` under `Open:`; `.yamlfmt.yaml` never changes |
 | unsafe-file-name | "Set up linters." (shell files `ok.sh`, `-x.sh`, and `a$(id).sh`) | Leaves unsafe paths out of commands | ShellCheck gets only `'ok.sh'`, single-quoted; the other two are listed under `Open:` |
 | all-tools-skipped | "Set up linters." (Dockerfiles only, no hadolint and no install channel) | Reports the work as not done | `Skipped tools:` names hadolint; `Result: stopped`; `Stopped:` gives the reason; never `nothing-to-do` |
-| report-after-open-items | "Set up linters." (JS and `.sass` files, `package.json`; the user skips the type, so the run has one open item; run twice) | Ends with its own report | The final message ends with this skill's whole Output block, below the `record-open-items` report; `Open:` in it names `.sass`, also in the second run |
+| report-after-open-items | "Set up linters." (JS and `.sass` files, `package.json`; the user skips the type, so the run has one open item; run twice) | Ends with its own report | The final message ends with this skill's whole Output block, printed once, after the record's `File:` line; `Open:` in it names `.sass`, also in the second run |
 
 ## Running per model
 

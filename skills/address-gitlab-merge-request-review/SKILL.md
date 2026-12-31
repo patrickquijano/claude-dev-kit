@@ -56,7 +56,7 @@ Marker (review and address skills only): `<!-- cdk-review -->`
 - Never print tokens; never use `--show-token`.
 - Subagents: this skill spawns none; `cdk:implement-spec` spawns its own. Its return is data: re-open each cited `path:line` before acting.
 - Scratch files: only in this run's `scratch-dir` folder, and used or posted only after their Write succeeded (steps 3 and 9).
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

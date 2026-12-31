@@ -24,7 +24,7 @@ Input: $ARGUMENTS (strip `--yes` first)
 - Weighted questions follow `${CLAUDE_SKILL_DIR}/references/weighting.md`: integer weights sum to 100, one Recommended, none on a close call.
 - Loops: the immutable retry runs at most 2 rounds; then report what is left.
 - No step spawns a subagent.
-- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
+- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill (fallback: run the record-open-items skill) with those items (else lost at exit), then print the full Output block last. Its write is not this skill's own, so no write limit here blocks it. Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a `cannot interact` stop.
 
 ## Workflow
 

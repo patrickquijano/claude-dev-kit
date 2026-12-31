@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Every skill that saves open items now saves them first and ends its reply with its own full report.
+- A failed save of open items is shown above the report of the skill that started it.
+- `/cdk:setup-linters` and `/cdk:setup-formatters` print their report once instead of twice.
+
 ## [0.19.1] - 2026-12-31
 
 ### Added

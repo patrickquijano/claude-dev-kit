@@ -9,8 +9,9 @@ from support import ROOT, eval_case
 
 SKILL_DIR = ROOT / "skills" / "address-open-items"
 BULLET = (
-    "- Open items file: when `Open:` is not `none`, print the Output, then invoke the `cdk:record-open-items` skill "
-    "(fallback: run the record-open-items skill) with those items, because the list is lost when the session ends. "
+    "- Open items file: when `Open:` is not `none`, first invoke the `cdk:record-open-items` skill "
+    "(fallback: run the record-open-items skill) with those items (else lost at exit), "
+    "then print the full Output block last. "
     "Its write is not this skill's own, so no write limit here blocks it. "
     "Skip it when another skill called this one (the outermost skill records), on `--dry-run`, and on a "
     "`cannot interact` stop."
