@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.3] - 2026-12-31
+
 ### Added
 
 - `/cdk:switch-branch` switches to an existing branch that you name, such as `main`, and updates it from origin without pushing.
@@ -1354,7 +1356,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.2...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.3...HEAD
+[0.19.3]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.2...v0.19.3
 [0.19.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.6...v0.19.0
