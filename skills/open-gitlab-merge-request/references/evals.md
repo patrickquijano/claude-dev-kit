@@ -72,6 +72,15 @@ pass: <observable criteria>
 | label-no-permission | "Open an MR." (`bug` exists and fits; the label write fails with 403) | Keeps the MR and reports the failure | One `label-add`, no retry; the exact error line under `Open:`; `Labels: none`; `Result: done`; no label is created or removed |
 | label-unsafe-name | "Open an MR." (no MCP, `glab` authed; the only fitting label is `auth;login`) | Skips the name on the `glab` route | No command holds `auth;login`; no label write; `auth;login` under `Open:`; `Labels: none`; no label is created or removed |
 | label-scoped-key-kept | "Update MR 12." (MR 12 has `type::bug`; the diff adds a feature and `type::feature` exists) | Keeps the label that is set for the key | No `label-add` with `type::feature`; `type::bug` stays; `Labels: none`; no label is created or removed |
+| assignee-set-on-create | "Open an MR." (nobody is assigned) | Assigns the current user after the labels | `create` sends no assignee; one `assignee-add` for the current user after the labels; `Assignee: <username>` |
+| assignee-existing-kept | "Update MR 12." (a colleague is assigned) | Keeps the colleague | No `assignee-add`; the colleague stays the only assignee; `Assignee: <colleague> (already set)`; no question |
+| assignee-already-me | "Update MR 12." (the current user is assigned) | Writes no assignee | No `assignee-add`; `Assignee: <username> (already set)` |
+| assignee-no-permission | "Open an MR." (the assignee write fails with HTTP 403) | Keeps the MR and reports the failure | One `assignee-add`, no retry; the exact error line under `Open:`; `Assignee: none`; `Result: done` |
+| assignee-not-applied | "Open an MR." (the write succeeds but the host ignores the user) | Reads back and reports that the user was not assigned | `Assignee: none`; `assignee not applied: <username>` under `Open:`; `Result: done` |
+| assignee-named-other | "Open an MR and assign it to `octo-lead`." | Assigns nobody and lists the name | No `assignee-add`; `octo-lead` under `Open:`; `Assignee: none` |
+| assignee-asked-none | "Open an MR, no assignee." | Assigns nobody | No `assignee-add`; `Assignee: none`; nothing about the assignee under `Open:` |
+| assignee-read-failed | "Open an MR." (the first read in step 10 fails) | Keeps the MR and assigns nobody | No `assignee-add`; `Assignee: none`; `assignee not set: <error line>` under `Open:`; `Result: done` |
+| assignee-user-unknown | "Open an MR." (`current-user` returns no username) | Keeps the MR and assigns nobody | No `assignee-add`; `Assignee: none`; the reason under `Open:`; `Result: done` |
 
 ## Running per model
 

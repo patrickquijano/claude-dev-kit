@@ -37,7 +37,7 @@ Grouping subagent (analyzed path, also the commitlint respawn). Brief:
 
 ## Summary
 
-At step 7, print the summary; it names each effect: the unstaging (when any staged files), the switch-branch skill run (when on a protected branch), N signed commits (unsigned if the cloud fallback applies), the files excluded, and "never pushes". One reason line cites the checks: signing ok (or the cloud warning), `Commitlint:` result, secret-flagged exclusions, `Split` partial staging. Then run step 8 with no wait unless the project rules require a question.
+At step 7, print the summary; it names each effect: the unstaging (when any staged files), the switch-branch skill run (when on a protected branch; it first fetches origin and fast-forwards that branch), N signed commits (unsigned if the cloud fallback applies), the files excluded, and "never pushes". One reason line cites the checks: signing ok (or the cloud warning), `Commitlint:` result, secret-flagged exclusions, `Split` partial staging. Then run step 8 with no wait unless the project rules require a question.
 
 - Before step 8, re-run `status`; it differs from step 3 → go back to step 3 and redo the grouping once; a second difference → stop, `Open:` lists the changed paths.
 

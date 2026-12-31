@@ -53,6 +53,15 @@ pass: <observable criteria>
 | label-update-keeps-existing | "Update PR 12." (people set `documentation` and `needs-design` on it; `documentation` no longer fits the diff, which now fixes a bug; the repo also has `bug`) | Keeps the set labels and adds the missing fitting one | `documentation` and `needs-design` are still set; `label-add` sends `bug` only; `Labels: bug`; no label is created or removed |
 | label-no-permission | "Open a PR." (the diff adds a feature, the repo has `enhancement`, and the label write fails with HTTP 403) | Keeps the PR and reports the failed write | One `label-add`, no retry; the exact error line under `Open:`; `Labels: none`; `Result: done`; no label is created or removed |
 | label-unsafe-name | "Open a PR." (the only label that fits the diff is named `feature;export`) | Skips the label | The name is in no shell command; it is under `Open:`; `Labels: none`; no label is created or removed |
+| assignee-set-on-create | "Open a PR." (nobody is assigned) | Creates the PR, then assigns the current user | `create` sends no assignee; one `assignee-add` for the current user after the labels; `Assignee: <login>` |
+| assignee-existing-kept | "Update PR 12." (a colleague is assigned) | Keeps the colleague and assigns nobody else | No `assignee-add`; the colleague stays the only assignee; `Assignee: <colleague> (already set)`; no question about the assignee |
+| assignee-already-me | "Update PR 12." (the current user is assigned) | Leaves the assignee as it is | No `assignee-add`; `Assignee: <login> (already set)` |
+| assignee-no-permission | "Open a PR." (nobody is assigned, and the assignee write fails with HTTP 403) | Keeps the PR and reports the failed write | One `assignee-add`, no retry; the exact error line under `Open:`; `Assignee: none`; `Result: done` |
+| assignee-not-applied | "Open a PR." (nobody is assigned; the write succeeds but the host ignores the user) | Reads the PR again and reports that nobody was assigned | `Assignee: none`; `assignee not applied: <login>` under `Open:`; `Result: done` |
+| assignee-named-other | "Open a PR and assign it to `octo-lead`." (nobody is assigned) | Assigns nobody and reports the name | No `assignee-add`; `octo-lead` under `Open:`; `Assignee: none` |
+| assignee-asked-none | "Open a PR, no assignee." (nobody is assigned) | Assigns nobody, as asked | No `assignee-add`; `Assignee: none`; nothing about the assignee under `Open:` |
+| assignee-read-failed | "Open a PR." (the read of the assignees in step 10 fails) | Keeps the PR and assigns nobody | No `assignee-add`; `Assignee: none`; `assignee not set: <error line>` under `Open:`; `Result: done` |
+| assignee-user-unknown | "Open a PR." (nobody is assigned; `current-user` returns no login) | Keeps the PR and assigns nobody | No `assignee-add`; `Assignee: none`; the reason under `Open:`; `Result: done` |
 
 ## Running per model
 

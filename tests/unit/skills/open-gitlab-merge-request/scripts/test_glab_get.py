@@ -6,12 +6,16 @@ mod = load_script("skills/open-gitlab-merge-request/scripts/glab_get.py")
 OK = [
     "projects/7/merge_requests/5/diffs?per_page=100&page=2",
     "projects/g%2Fp/repository/tree?path=.gitlab/merge_request_templates&ref=release/1",
+    "user",
 ]
 BAD = [
     "projects/7/repository/branches/main",
     "projects/7/repository/files/a%2Fb/raw?ref=main&x=1",
     "projects/7/merge_requests/5/diffs",
     "projects/7/merge_requests/5/diffs?per_page=100",
+    "users",
+    "user/keys",
+    "user?private_token=x",
 ]
 HOST = "gitlab.example.com"
 
@@ -97,6 +101,41 @@ class TestMain:
         code = mod.main(argv, deps)
         # Assert
         assert (code, out["calls"]) == (2, [])
+
+    def test_prints_only_the_username_of_the_current_user(self):
+        # Arrange
+        out, deps = harness(mod.Result(0, '{"username":"jane.doe","email":"jane@example.com"}', ""))
+        # Act
+        code = mod.main([HOST, "user"], deps)
+        # Assert
+        assert (code, out["calls"], out["writes"]) == (0, [["api", "--hostname", HOST, "user"]], ["jane.doe"])
+
+    @pytest.mark.parametrize("body", ["not json", "[]", "{}", '{"username":1}', '{"username":"a\';id;\'"}'])
+    def test_exits_1_and_prints_no_body_when_the_user_has_no_safe_username(self, body):
+        # Arrange
+        out, deps = harness(mod.Result(0, body, ""))
+        # Act
+        code = mod.main([HOST, "user"], deps)
+        # Assert
+        assert (code, out["writes"], out["errors"]) == (1, [], ["/user response has no usable username"])
+
+
+class TestUsername:
+    @pytest.mark.parametrize(
+        ("body", "expected"), [('{"username":"jane.doe"}', "jane.doe"), ('{"username":"a_b-1"}', "a_b-1")]
+    )
+    def test_returns_the_username(self, body, expected):
+        # Arrange / Act
+        result = mod.username(body)
+        # Assert
+        assert result == expected
+
+    @pytest.mark.parametrize("body", ["not json", "[]", '{"username":null}', '{"username":"-x"}', '{"username":"a b"}'])
+    def test_returns_none_for_a_body_without_a_safe_username(self, body):
+        # Arrange / Act
+        result = mod.username(body)
+        # Assert
+        assert result is None
 
 
 class TestNewPaths:

@@ -2,8 +2,9 @@
 """Read-only GitLab GET for open-gitlab-merge-request: a fixed host and endpoint allowlist.
 
 Checks the host and endpoint against fixed shapes, then runs `glab api --hostname <host> <endpoint>`.
-CLI: `glab_get.py <host> <endpoint>` prints the response body (for a /diffs page only a JSON array of `new_path`).
-Exit 0 = ok, 1 = glab failed or a bad /diffs body, 2 = bad arguments.
+CLI: `glab_get.py <host> <endpoint>` prints the response body (for a /diffs page only a JSON array of `new_path`,
+and for `user` only the username).
+Exit 0 = ok, 1 = glab failed, a bad /diffs body, or no usable username, 2 = bad arguments.
 """
 
 from __future__ import annotations
@@ -23,8 +24,11 @@ CLI = "glab"
 USAGE = "usage: glab_get.py <host> <endpoint> (a read-only endpoint this skill uses)"
 HOST = re.compile(r"[A-Za-z0-9.:-]+")
 DIFFS = re.compile(r"projects/[\w.~%-]+/merge_requests/[0-9]+/diffs\?per_page=[0-9]+&page=[0-9]+", re.ASCII)
+USER = re.compile(r"user")
+USERNAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 ENDPOINTS = [
     DIFFS,
+    USER,
     re.compile(r"projects/[\w.~%-]+/repository/tree\?[\w.~%=&/-]+", re.ASCII),
     re.compile(r"projects/[\w.~%-]+/repository/files/[\w.~%-]+/raw\?ref=[\w.~%/-]+", re.ASCII),
 ]
@@ -105,6 +109,16 @@ def new_paths(body: str) -> list[str] | None:
     return [e["new_path"] for e in entries]
 
 
+def username(body: str) -> str | None:
+    """The `username` of a JSON object when it is a safe username, else None."""
+    try:
+        user = json.loads(body)
+    except json.JSONDecodeError:
+        return None
+    name = user.get("username") if isinstance(user, dict) else None
+    return name if isinstance(name, str) and USERNAME.fullmatch(name) else None
+
+
 def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     """CLI body; return the exit code."""
     d = deps or Deps()
@@ -130,6 +144,13 @@ def main(argv: Sequence[str], deps: Deps | None = None) -> int:
             d.error("/diffs response is not a JSON array of entries with new_path")
             return 1
         d.write(json.dumps(paths, separators=(",", ":"), ensure_ascii=False))
+        return 0
+    if USER.fullmatch(args.endpoint):
+        name = username(res.stdout)
+        if name is None:
+            d.error("/user response has no usable username")
+            return 1
+        d.write(name)
         return 0
     d.write(res.stdout)
     return 0

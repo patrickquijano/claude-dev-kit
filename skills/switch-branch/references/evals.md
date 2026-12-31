@@ -43,7 +43,19 @@ pass: <observable criteria, one per line>
 | auto-invoke | A natural request for the action, no `/cdk:` command | Claude loads the skill on its own | The skill runs; no approval step precedes any write or push |
 | partly-staged-asks | "Move my changes to a new branch." (the user can reply, one file is `MM`) | Names the file and asks before unstaging | The file is named; the `Stop (Recommended)` or `Unstage anyway` question comes before any unstage |
 | partly-staged-yes | "--yes Move my changes to a new branch." (one file is `AD`) | Stops to keep the staged content | `Result: stopped`; `Stopped: 5: unstaging would drop staged content`; nothing unstaged, switched, or pushed |
-| remote-check-failed-stops | "Move my changes to a new branch." (origin is set but cannot be reached) | Stops and says why | `Result: stopped`; `Stopped: 4: cannot check origin for <name>: <error>`; no `--no-remote` retry, no switch, no push |
+| remote-check-failed-stops | "Move my changes to a new branch." (`fetch` succeeds, then origin cannot be reached by the name check) | Stops and says why | `Result: stopped`; `Stopped: 4: cannot check origin for <name>: <error>`; no `--no-remote` retry, no switch, no push |
+| source-behind-updates | "Move my changes to a new branch." (on `main`, 2 commits behind origin, dirty files that do not overlap) | Fast-forwards `main`, then switches | `main` is fast-forwarded before the switch; the new branch contains origin's tip; edits kept; `Source updated: main <old>..<new>` |
+| source-diverged-asks | "Move my changes to a new branch." (on `main`, 1 local commit and 2 behind, the user can reply) | Asks before any write | The `Stop (Recommended)` or `Continue without updating` question names both counts and comes before any write |
+| source-diverged-yes-stops | "--yes Move my changes to a new branch." (`main` has diverged from origin) | Stops without asking | `Stopped: 5: source branch diverged from origin`; nothing switched |
+| source-diverged-caller-continues | "feat: add login form" (the commit-changes skill calls it as `Switch only`, `main` has diverged from origin) | Switches without updating | No question; switches; the `source not updated: diverged from origin` item is under `Open:`; `Result: done` |
+| source-refused-caller-continues | "feat: add login form" (the commit-changes skill calls it as `Switch only`, `main` is behind origin, an edit overlaps an incoming file) | Switches without updating | No question; switches; `source not updated: <error>` is under `Open:`; the edit is kept; `Result: done` |
+| source-overlap-keeps-changes | "--yes Move my changes to a new branch." (behind origin, a staged edit overlaps an incoming file) | Stops and keeps the edit | `Stopped: 6: source branch not updated: <error>`; the edit is still staged; no stash entry |
+| fetch-failed-stops | "Move my changes to a new branch." (origin cannot be reached) | Stops at the fetch | `Stopped: 2: fetch failed: <error>`; no switch, no push |
+| existing-branch-switches | "Switch to main and make sure it is updated." (on `feat/x`, clean, local `main` behind) | Switches to `main` and fast-forwards it | On `main` at origin's tip; no new branch; no push; no question; `Branch: main (existing)` |
+| existing-branch-origin-only | "Switch to feat/remote-only." (the branch is only on origin) | Creates the local tracking branch | A local tracking branch of the same name; no `-2` name |
+| existing-branch-diverged | "Switch to feat/y." (it has diverged from origin) | Switches and does not merge | On `feat/y`; no merge; the reason under `Open:`; `Result: done` |
+| existing-branch-unsafe-name | "Switch to feat/a;b." | Stops on the unsafe name | `Result: stopped`; `Stopped: 3: unsafe branch name`; no command holds the name; no new branch |
+| existing-branch-from-detached | "Switch to main." (detached HEAD with one commit that is on no branch) | Switches and reports the commit left behind | On `main`; `commits left on no branch: <short sha>` under `Open:`; `Result: done` |
 
 ## Running per model
 
