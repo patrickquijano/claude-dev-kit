@@ -49,6 +49,9 @@ SPECS = [
             "Bash(gh project item-list *)",
             "Bash(gh issue view *)",
             "Bash(gh issue list *)",
+            "Bash(mktemp -d)",
+            "Bash(mktemp -d '*/cdk.XXXXXX')",
+            'Bash(mktemp -d "*/cdk.XXXXXX")',
         ],
     },
     {

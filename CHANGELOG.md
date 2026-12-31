@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - After one of those skills runs, the block also applies to your own later `gh` and `glab` posts through Claude, until you leave the conversation.
 - To post a blocked file, have Claude write it in a new `mktemp -d` folder, then post it in a later response.
 - The block needs a working `python3`, and it still accepts a file left in an older `mktemp -d` folder.
+- `/cdk:manage-github-project-items` treats a change to a linked issue's body or title as an update, and new body text replaces the part you name.
+
+### Fixed
+
+- `/cdk:manage-github-project-items` writes issue body files in a new folder and posts them in a later response, so the new block accepts them.
 
 ## [0.18.6] - 2026-12-30
 

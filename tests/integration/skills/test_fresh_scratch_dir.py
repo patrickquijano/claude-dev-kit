@@ -52,6 +52,10 @@ REVIEW = [
     ("references/analyze.md", heading("Scratch"), ("`scratch-dir`", "scratch file not written")),
     ("references/post.md", heading("Summary comment"), (WAIT, "scratch file not written")),
 ]
+ITEMS = [
+    ("SKILL.md", step(8), (MAKE,)),
+    ("SKILL.md", step(9), (USE, WAIT, "`Stopped: 9: scratch file not written`")),
+]
 SKILLS = {
     "create-github-issue": ISSUE,
     "create-gitlab-issue": ISSUE,
@@ -63,7 +67,9 @@ SKILLS = {
     "address-gitlab-merge-request-review": ADDRESS,
     "review-github-pull-request": REVIEW,
     "review-gitlab-merge-request": REVIEW,
+    "manage-github-project-items": ITEMS,
 }
+COMMAND_FILES = {"manage-github-project-items": "references/command-cookbook.md"}
 WRITING_SECTIONS = [(skill, *section) for skill, sections in SKILLS.items() for section in sections]
 
 
@@ -74,7 +80,7 @@ def read(skill: str, path: str) -> str:
 @pytest.mark.parametrize("skill", SKILLS)
 def test_commands_define_scratch_dir(skill: str) -> None:
     # Arrange
-    text = read(skill, "references/commands.md")
+    text = read(skill, COMMAND_FILES.get(skill, "references/commands.md"))
 
     # Act
     rows = [line for line in text.splitlines() if line.startswith("| `scratch-dir` ")]

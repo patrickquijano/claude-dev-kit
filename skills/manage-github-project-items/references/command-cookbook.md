@@ -98,8 +98,12 @@ gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --title "$TITLE"
 gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --add-assignee "$LOGIN"
 gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --add-label "$LABEL"
 gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --type "$TYPE"
-gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --body-file <scratch-file>
+gh issue edit "$ISSUE" -R "$REPOOWNER/$REPO" --body-file "<file>"
 ```
+
+| Name | Command | Purpose |
+| --- | --- | --- |
+| `scratch-dir` | `mktemp -d '<scratchpad>/cdk.XXXXXX'`, or `mktemp -d` when the session has no scratchpad or its path holds `'` or a newline | A new folder for this run's scratch files; `<file>` is a path inside it |
 
 `$REPOOWNER/$REPO` is the item's `content.repository.nameWithOwner` or the issue URL, validated per conventions.md Preflight step 5 (owner `^[A-Za-z0-9-]+$`); never the project owner, which can be `@me`. `--type` and `--remove-type` exist per the CLI manual for `gh issue edit`; `--type` takes a name, so resolve id and name together from `GET /orgs/$REPOOWNER/issue-types` (quoted) (the issue's repository owner, not the project owner; API guide) and, just before `--type "$TYPE"`, confirm the chosen id still maps to that name. Issue body text goes through `--body-file`, never inline.
 
