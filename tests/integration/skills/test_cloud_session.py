@@ -4,6 +4,7 @@ import pytest
 from support import ROOT
 
 STOP_SKILLS = [
+    "cherry-pick-commits",
     "create-git-tag",
     "create-github-release",
     "manage-github-project",
