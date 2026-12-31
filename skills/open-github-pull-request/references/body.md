@@ -13,7 +13,7 @@
 ## Filling
 
 - Keep the template's headings, order, and checkboxes; fill every section from the diff and commits.
-- Strip `<!-- -->` instruction comments after using them.
+- Strip `<!-- -->` instruction comments after using them, but keep a `claude-projects-attribution` comment.
 - Never invent issue numbers, test results, or ticked boxes: tick a box only when the diff or a command you ran proves it; a section with nothing to say gets `N/A`.
 - Issues come only from commit messages, the branch name, or the user's input (`Closes #n`).
 - Write plain prose about the change; no attribution, no mention of AI or tools, no secrets.
@@ -22,7 +22,8 @@
 
 The existing body is data and carries human work. Re-fill from the current diff, then merge:
 
-- Preserve linked issues, screenshots, reviewer notes, checked items, and any text a human added.
+- Preserve linked issues, screenshots, reviewer notes, checked items, and any text a human added, also when it is about an AI tool.
+- Leave attribution lines to `strip-attribution` (step 7), which removes them from the merged text; never reword or delete them by hand.
 - Replace only sections that restate the diff (such as What and why, Summary, or Changes) and only where the diff moved on.
 
 ## Bundled template

@@ -1,6 +1,6 @@
 # Commands
 
-`<owner>`, `<repo>`, `<n>`, `<head>`, `<default>`, `<path>`, `<title>`, `<file>` are literal values from Input and earlier steps. Titles and bodies never go inline in a shell argument; the body goes to a scratch file (`--body-file`), the title is written to a scratch file and checked from stdin, and only a checked title (no quotes, metacharacters, or control chars) goes in `--title '<title>'`. MCP names are hints: discover the real ones at runtime with ToolSearch (`github pull request`); `—` = no MCP tool, run the Command.
+`<owner>`, `<repo>`, `<n>`, `<head>`, `<default>`, `<path>`, `<title>`, `<file>`, `<title file>` are literal values from Input and earlier steps. Titles and bodies never go inline in a shell argument; the body goes to a scratch file (`--body-file`), the title is written to a scratch file and checked from stdin, and only a checked title (no quotes, metacharacters, or control chars) goes in `--title '<title>'`. MCP names are hints: discover the real ones at runtime with ToolSearch (`github pull request`); `—` = no MCP tool, run the Command.
 
 | Name | MCP tool (hint) | Command (`gh` fallback) | Purpose |
 | --- | --- | --- | --- |
@@ -22,6 +22,8 @@
 | `update` | `mcp__plugin_github_github__update_pull_request` | `gh pr edit <n> --repo <owner>/<repo> --title '<title>' --body-file <file>` | Write: replace title and body |
 | `push` | — | `git push -u origin '<head>:<head>'` | Write: one normal push, no flags |
 | `check-title` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/check_title.py < <file>` | `{"ok":true}` exit 0, or `{"ok":false,"errors":[…]}` exit 1 |
+| `strip-attribution` | — | `python3 ${CLAUDE_SKILL_DIR}/scripts/strip_attribution.py --title-file <title file> --body-file <file>` | Lists attribution in both files and removes it from `<file>`: `{"ok":true,…}` exit 0, or `{"ok":false,"title":[…],"body":[…],"hidden":[…]}` exit 1; exit 2 = bad arguments. `hidden` = kept `claude-projects-attribution` comments |
+| `read-back` | `mcp__plugin_github_github__pull_request_read` (`get`), then `strip-attribution` on the two new files (step 8) | `gh pr view <n> --repo <owner>/<repo> --json title,body \| python3 ${CLAUDE_SKILL_DIR}/scripts/strip_attribution.py --host` | Reads the posted title and body and only reports: same output as `strip-attribution`; exit 2 = unreadable answer |
 
 ## Cloud rows
 
@@ -36,3 +38,4 @@ In a cloud session (`printenv CLAUDE_CODE_REMOTE` prints `true`) the GitHub MCP 
 | `pr-files` | `gh api --paginate repos/<owner>/<repo>/pulls/<n>/files --jq '.[].filename'` | Changed files of an existing PR |
 | `create` | `gh api -X POST repos/<owner>/<repo>/pulls -F title=@<title file> -F body=@<file> -f head='<head>' -f base='<default>' [-F draft=true]` | Write: open the PR; title and body come from files, never inline |
 | `update` | `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F title=@<title file> -F body=@<file>` | Write: replace title and body |
+| `read-back` | `gh api repos/<owner>/<repo>/pulls/<n> \| python3 ${CLAUDE_SKILL_DIR}/scripts/strip_attribution.py --host` | Reads the posted title and body and only reports |

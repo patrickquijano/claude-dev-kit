@@ -41,6 +41,7 @@ KEPT = [
     "Co-authored-by: Jane Doe <jane@example.com>",
     "Co-authored-by: Claude Monet <claude.monet@example.fr>",
     "Co-authored-by: Ann <ann@notanthropic.com>",
+    "Co-authored-by: Claude <claude@example.fr>",
     "Claude-Session: is the trailer this change removes",
     "_Requested by **Octo** · [project thread](https://claude.ai/code/project/chan_1?thread=cmsg_1)_",
     HIDDEN,
@@ -79,7 +80,7 @@ class TestStrip:
             ("a\n\n---\n\nb\n\n---\n" + FOOTER + "\n", "a\n\n---\n\nb\n"),
             ("a\n\n---\n" + FOOTER + "\n\n---\n" + FOOTER + "\n", "a\n"),
             ("a\n\n" + FOOTER + "\n\nClaude-Session: x1\n", "a\n"),
-            ("Co-authored-by: Claude <x@y.z>\nCo-authored-by: Jo <jo@y.z>\n", "Co-authored-by: Jo <jo@y.z>\n"),
+            ("Co-authored-by: Claude Code <x@y.z>\nCo-authored-by: Jo <jo@y.z>\n", "Co-authored-by: Jo <jo@y.z>\n"),
             (HIDDEN + "\na\n\n---\n" + FOOTER + "\n", HIDDEN + "\na\n"),
             ("a\n\n```sh\nb\n" + FOOTER + "\n", "a\n\n```sh\nb\n"),
             ("a\u2028b\x0bc\n\n" + FOOTER + "\n", "a\u2028b\x0bc\n"),
@@ -105,6 +106,14 @@ class TestStrip:
         result = mod.strip(text)
         # Assert
         assert result == (text, [])
+
+    def test_finds_a_closed_fence_after_an_unclosed_longer_one(self):
+        # Arrange
+        text = f"````\na\n```\n{FOOTER}\n```\n~~~\n{FOOTER}\n"
+        # Act
+        result, _found = mod.strip(text)
+        # Assert
+        assert result == f"````\na\n```\n{FOOTER}\n```\n~~~\n"
 
     @pytest.mark.parametrize("text", ["", "\n", "a", "a\n\n\n", "a\n\n---\n"])
     def test_keeps_empty_and_clean_text(self, text):
@@ -158,7 +167,6 @@ def run(argv, files=None, stdin=""):
 
 TITLE_FILE, BODY_FILE = f"{FOLDER}/title.txt", f"{FOLDER}/body.md"
 LOCAL = ["--title-file", TITLE_FILE, "--body-file", BODY_FILE]
-HOST = ["--host", "--body-file", BODY_FILE]
 
 
 class TestMain:
@@ -190,27 +198,27 @@ class TestMain:
         assert stored == files
 
     @pytest.mark.parametrize("key", ["body", "description"])
-    def test_host_mode_writes_the_cleaned_host_text(self, key):
+    def test_host_mode_reports_attribution_and_writes_nothing(self, key):
         # Arrange
         stdin = json.dumps({"title": "feat: x", key: f"a\r\n\r\n---\r\n{FOOTER}"})
         # Act
-        code, report, _err, stored = run(HOST, stdin=stdin)
+        code, report, _err, stored = run(["--host"], stdin=stdin)
         # Assert
-        assert (code, report["body"], stored) == (1, [FOOTER], {BODY_FILE: "a\r\n"})
+        assert (code, report["body"], stored) == (1, [FOOTER], {})
 
     @pytest.mark.parametrize("body", ["a\n", "", None])
-    def test_host_mode_writes_nothing_for_clean_text(self, body):
+    def test_host_mode_returns_0_for_clean_text(self, body):
         # Arrange / Act
-        code, report, _err, stored = run(HOST, stdin=json.dumps({"title": "feat: x", "body": body}))
+        code, report, _err, _stored = run(["--host"], stdin=json.dumps({"title": "feat: x", "body": body}))
         # Assert
-        assert (code, report["ok"], stored) == (0, True, {})
+        assert (code, report["ok"]) == (0, True)
 
     @pytest.mark.parametrize(
         "stdin", ["", "HTTP 403", "[]", '{"title":"feat: x"}', '{"body":"a"}', '{"title":1,"body":"a"}']
     )
     def test_host_mode_returns_2_for_an_unreadable_answer(self, stdin):
         # Arrange / Act
-        code, report, err, stored = run(HOST, stdin=stdin)
+        code, report, err, stored = run(["--host"], stdin=stdin)
         # Assert
         assert (code, report, len(err), stored) == (2, None, 1, {})
 
@@ -221,8 +229,8 @@ class TestMain:
             ["--body-file", BODY_FILE],
             ["--title-file", TITLE_FILE],
             [*LOCAL, "--host"],
-            ["--host", "--body-file", "/home/user/README.md"],
-            ["--host", "--body-file", f"{FOLDER}/../body.md"],
+            ["--title-file", TITLE_FILE, "--body-file", "/home/user/README.md"],
+            ["--title-file", TITLE_FILE, "--body-file", f"{FOLDER}/../cdk.Ab12Cd/body.md"],
             ["--title-file", TITLE_FILE, "--body-file", "body.md"],
         ],
     )
