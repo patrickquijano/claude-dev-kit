@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-31
+
 ### Fixed
 
 - Every skill that saves open items now saves them first and ends its reply with its own full report.
@@ -1337,7 +1339,8 @@ The plugin ships skills, subagents, and hooks for Git and GitLab workflows (sign
 
 - `cdk:review-change-request` squash merges now use the PR or MR title as the commit subject with an empty body, so the squash commit passes commitlint instead of carrying a list of every commit subject.
 
-[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.1...HEAD
+[unreleased]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.2...HEAD
+[0.19.2]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.6...v0.19.0
 [0.18.6]: https://github.com/patrickquijano/claude-dev-kit/compare/v0.18.5...v0.18.6
